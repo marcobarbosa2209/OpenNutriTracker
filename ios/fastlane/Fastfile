@@ -81,7 +81,7 @@ platform :ios do
     update_code_signing_settings(
       use_automatic_signing: false,
       path: 'Runner.xcodeproj',
-      team_id: '79AJPC6DP3',
+      team_id: 'P7ST795XXT',
       bundle_identifier: 'com.opennutritracker.ont.opennutritracker',
       targets: ['Runner'],
       build_configurations: ['Release-full', 'Profile-full'],
@@ -93,7 +93,7 @@ platform :ios do
     update_code_signing_settings(
       use_automatic_signing: false,
       path: 'Runner.xcodeproj',
-      team_id: '79AJPC6DP3',
+      team_id: 'P7ST795XXT',
       bundle_identifier: 'com.opennutritracker.ont.opennutritracker.widget',
       targets: ['CalorieWidget'],
       build_configurations: ['Release-full', 'Profile-full'],
