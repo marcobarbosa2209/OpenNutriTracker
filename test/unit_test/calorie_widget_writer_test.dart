@@ -252,19 +252,15 @@ void main() {
   group('the App Group follows the flavour', () {
     test('the App Store bundle id gets the production group', () {
       expect(
-        CalorieWidgetSnapshot.appGroupIdFor(
-          'com.opennutritracker.ont.opennutritracker',
-        ),
-        'group.com.opennutritracker.ont.opennutritracker',
+        CalorieWidgetSnapshot.appGroupIdFor('app.kilo.gym'),
+        'group.app.kilo.gym',
       );
     });
 
     test('the develop bundle id gets a group of its own', () {
       expect(
-        CalorieWidgetSnapshot.appGroupIdFor(
-          'com.opennutritracker.ont.opennutritracker.develop',
-        ),
-        'group.com.opennutritracker.ont.opennutritracker.develop',
+        CalorieWidgetSnapshot.appGroupIdFor('app.kilo.gym.develop'),
+        'group.app.kilo.gym.develop',
       );
     });
 
@@ -272,8 +268,7 @@ void main() {
       // `just dev_seed` next to the App Store build: its demo figures and
       // its wipe must stay in the develop group.
       final store = HomeWidgetCalorieStore(
-        bundleId: () async =>
-            'com.opennutritracker.ont.opennutritracker.develop',
+        bundleId: () async => 'app.kilo.gym.develop',
       );
 
       await store.write(snapshot, german);

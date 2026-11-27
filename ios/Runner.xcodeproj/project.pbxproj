@@ -483,10 +483,10 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				ONT_APP_GROUP_ID = group.com.opennutritracker.ont.opennutritracker;
-				PRODUCT_BUNDLE_IDENTIFIER = com.opennutritracker.ont.opennutritracker;
+				ONT_APP_GROUP_ID = group.app.kilo.gym;
+				PRODUCT_BUNDLE_IDENTIFIER = app.kilo.gym;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				PROVISIONING_PROFILE_SPECIFIER = "match AppStore com.opennutritracker.ont.opennutritracker";
+				PROVISIONING_PROFILE_SPECIFIER = "match AppStore app.kilo.gym";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
@@ -624,8 +624,8 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				ONT_APP_GROUP_ID = group.com.opennutritracker.ont.opennutritracker;
-				PRODUCT_BUNDLE_IDENTIFIER = com.opennutritracker.ont.opennutritracker;
+				ONT_APP_GROUP_ID = group.app.kilo.gym;
+				PRODUCT_BUNDLE_IDENTIFIER = app.kilo.gym;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -659,10 +659,10 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				ONT_APP_GROUP_ID = group.com.opennutritracker.ont.opennutritracker;
-				PRODUCT_BUNDLE_IDENTIFIER = com.opennutritracker.ont.opennutritracker;
+				ONT_APP_GROUP_ID = group.app.kilo.gym;
+				PRODUCT_BUNDLE_IDENTIFIER = app.kilo.gym;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				PROVISIONING_PROFILE_SPECIFIER = "match AppStore com.opennutritracker.ont.opennutritracker";
+				PROVISIONING_PROFILE_SPECIFIER = "match AppStore app.kilo.gym";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
@@ -850,8 +850,8 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				ONT_APP_GROUP_ID = group.com.opennutritracker.ont.opennutritracker.develop;
-				PRODUCT_BUNDLE_IDENTIFIER = com.opennutritracker.ont.opennutritracker.develop;
+				ONT_APP_GROUP_ID = group.app.kilo.gym.develop;
+				PRODUCT_BUNDLE_IDENTIFIER = app.kilo.gym.develop;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -885,8 +885,8 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				ONT_APP_GROUP_ID = group.com.opennutritracker.ont.opennutritracker.develop;
-				PRODUCT_BUNDLE_IDENTIFIER = com.opennutritracker.ont.opennutritracker.develop;
+				ONT_APP_GROUP_ID = group.app.kilo.gym.develop;
+				PRODUCT_BUNDLE_IDENTIFIER = app.kilo.gym.develop;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -919,8 +919,8 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				ONT_APP_GROUP_ID = group.com.opennutritracker.ont.opennutritracker.develop;
-				PRODUCT_BUNDLE_IDENTIFIER = com.opennutritracker.ont.opennutritracker.develop;
+				ONT_APP_GROUP_ID = group.app.kilo.gym.develop;
+				PRODUCT_BUNDLE_IDENTIFIER = app.kilo.gym.develop;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -954,8 +954,8 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
-				ONT_APP_GROUP_ID = group.com.opennutritracker.ont.opennutritracker;
-				PRODUCT_BUNDLE_IDENTIFIER = com.opennutritracker.ont.opennutritracker.widget;
+				ONT_APP_GROUP_ID = group.app.kilo.gym;
+				PRODUCT_BUNDLE_IDENTIFIER = app.kilo.gym.widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_VERSION = 5.0;
@@ -984,10 +984,10 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
-				ONT_APP_GROUP_ID = group.com.opennutritracker.ont.opennutritracker;
-				PRODUCT_BUNDLE_IDENTIFIER = com.opennutritracker.ont.opennutritracker.widget;
+				ONT_APP_GROUP_ID = group.app.kilo.gym;
+				PRODUCT_BUNDLE_IDENTIFIER = app.kilo.gym.widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				PROVISIONING_PROFILE_SPECIFIER = "match AppStore com.opennutritracker.ont.opennutritracker.widget";
+				PROVISIONING_PROFILE_SPECIFIER = "match AppStore app.kilo.gym.widget";
 				SKIP_INSTALL = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -1015,10 +1015,10 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
-				ONT_APP_GROUP_ID = group.com.opennutritracker.ont.opennutritracker;
-				PRODUCT_BUNDLE_IDENTIFIER = com.opennutritracker.ont.opennutritracker.widget;
+				ONT_APP_GROUP_ID = group.app.kilo.gym;
+				PRODUCT_BUNDLE_IDENTIFIER = app.kilo.gym.widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				PROVISIONING_PROFILE_SPECIFIER = "match AppStore com.opennutritracker.ont.opennutritracker.widget";
+				PROVISIONING_PROFILE_SPECIFIER = "match AppStore app.kilo.gym.widget";
 				SKIP_INSTALL = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -1046,8 +1046,8 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
-				ONT_APP_GROUP_ID = group.com.opennutritracker.ont.opennutritracker.develop;
-				PRODUCT_BUNDLE_IDENTIFIER = com.opennutritracker.ont.opennutritracker.develop.widget;
+				ONT_APP_GROUP_ID = group.app.kilo.gym.develop;
+				PRODUCT_BUNDLE_IDENTIFIER = app.kilo.gym.develop.widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_VERSION = 5.0;
@@ -1076,8 +1076,8 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
-				ONT_APP_GROUP_ID = group.com.opennutritracker.ont.opennutritracker.develop;
-				PRODUCT_BUNDLE_IDENTIFIER = com.opennutritracker.ont.opennutritracker.develop.widget;
+				ONT_APP_GROUP_ID = group.app.kilo.gym.develop;
+				PRODUCT_BUNDLE_IDENTIFIER = app.kilo.gym.develop.widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_VERSION = 5.0;
@@ -1106,8 +1106,8 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
-				ONT_APP_GROUP_ID = group.com.opennutritracker.ont.opennutritracker.develop;
-				PRODUCT_BUNDLE_IDENTIFIER = com.opennutritracker.ont.opennutritracker.develop.widget;
+				ONT_APP_GROUP_ID = group.app.kilo.gym.develop;
+				PRODUCT_BUNDLE_IDENTIFIER = app.kilo.gym.develop.widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_VERSION = 5.0;

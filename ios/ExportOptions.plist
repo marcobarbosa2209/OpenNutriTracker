@@ -21,10 +21,10 @@
 	<string>Apple Distribution</string>
 	<key>provisioningProfiles</key>
 	<dict>
-		<key>com.opennutritracker.ont.opennutritracker</key>
-		<string>match AppStore com.opennutritracker.ont.opennutritracker</string>
-		<key>com.opennutritracker.ont.opennutritracker.widget</key>
-		<string>match AppStore com.opennutritracker.ont.opennutritracker.widget</string>
+		<key>app.kilo.gym</key>
+		<string>match AppStore app.kilo.gym</string>
+		<key>app.kilo.gym.widget</key>
+		<string>match AppStore app.kilo.gym.widget</string>
 	</dict>
 </dict>
 </plist>
