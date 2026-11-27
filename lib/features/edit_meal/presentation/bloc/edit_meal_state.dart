@@ -15,14 +15,10 @@ class EditMealLoadingState extends EditMealState {
 }
 
 class EditMealLoadedState extends EditMealState {
-  final bool usesImperialUnits;
   final CustomMealFormMode formMode;
 
-  const EditMealLoadedState({
-    this.usesImperialUnits = false,
-    this.formMode = CustomMealFormMode.simple,
-  });
+  const EditMealLoadedState({this.formMode = CustomMealFormMode.simple});
 
   @override
-  List<Object?> get props => [usesImperialUnits, formMode];
+  List<Object?> get props => [formMode];
 }

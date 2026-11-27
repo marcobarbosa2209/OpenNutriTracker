@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:logging/logging.dart';
@@ -17,16 +16,12 @@ import 'package:opennutritracker/core/presentation/widgets/keyboard_dismisser.da
 import 'package:opennutritracker/core/design/kilo_theme.dart';
 import 'package:opennutritracker/core/utils/app_locale_service.dart';
 import 'package:opennutritracker/core/utils/app_locale_sync.dart';
-import 'package:opennutritracker/core/utils/daily_reminder_scheduler.dart';
 import 'package:opennutritracker/core/utils/widget/calorie_widget_writer.dart';
-import 'package:opennutritracker/core/utils/env.dart';
 import 'package:opennutritracker/core/utils/hive_storage_integrity_exception.dart';
 import 'package:opennutritracker/core/utils/ai_credential_storage.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/core/utils/logger_config.dart';
-import 'package:opennutritracker/core/utils/sentry_config.dart';
 import 'package:opennutritracker/core/utils/navigation_options.dart';
-import 'package:opennutritracker/core/utils/energy_unit_provider.dart';
 import 'package:opennutritracker/core/utils/locale_provider.dart';
 import 'package:opennutritracker/core/utils/theme_mode_provider.dart';
 import 'package:opennutritracker/features/activity_detail/activity_detail_screen.dart';
@@ -35,34 +30,22 @@ import 'package:opennutritracker/features/add_meal/presentation/screens/bulk_add
 import 'package:opennutritracker/features/add_activity/presentation/add_activity_screen.dart';
 import 'package:opennutritracker/features/edit_meal/presentation/edit_meal_screen.dart';
 import 'package:opennutritracker/features/onboarding/onboarding_screen.dart';
-import 'package:opennutritracker/features/fasting/presentation/fasting_screen.dart';
 import 'package:opennutritracker/features/profile/presentation/screens/manage_profiles_screen.dart';
 import 'package:opennutritracker/features/profile/presentation/weight_history_screen.dart';
-import 'package:opennutritracker/features/recipes/presentation/screens/import_recipe_scanner_screen.dart';
 import 'package:opennutritracker/features/recipes/presentation/screens/recipe_builder_screen.dart';
 import 'package:opennutritracker/features/recipes/presentation/screens/recipe_detail_screen.dart';
 import 'package:opennutritracker/features/recipes/presentation/screens/recipes_page.dart';
-import 'package:opennutritracker/features/home/presentation/screens/import_activity_scanner_screen.dart';
-import 'package:opennutritracker/features/home/presentation/screens/import_meal_scanner_screen.dart';
 import 'package:opennutritracker/features/scanner/scanner_screen.dart';
 import 'package:opennutritracker/features/meal_detail/meal_detail_screen.dart';
 import 'package:opennutritracker/features/settings/presentation/bloc/settings_bloc.dart';
-import 'package:opennutritracker/features/settings/presentation/bloc/tip_jar_cubit.dart';
-import 'package:opennutritracker/features/settings/presentation/widgets/health_sync_screen.dart';
 import 'package:opennutritracker/features/settings/settings_screen.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 import 'package:provider/provider.dart';
-import 'package:sentry_flutter/sentry_flutter.dart';
 
 /// The locales the app resolves against: gen-l10n's list narrowed to the
 /// shipped languages, computed once (WidgetsApp compares the list by
 /// identity, so a fresh list per build would re-resolve on every rebuild).
 final _appLocales = appLocales(S.supportedLocales);
-
-/// Best-effort: a notification plugin that fails is logged, never allowed to
-/// keep the app from opening or to escape a language change.
-Future<void> _refreshDailyReminder(Locale? locale) =>
-    locator<DailyReminderScheduler>().refresh(locale: locale);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -75,25 +58,17 @@ Future<void> _bootstrapApp() async {
   try {
     await initLocator();
   } on HiveStorageIntegrityException catch (error, stackTrace) {
-    // Consent (and thus Sentry) lives in the encrypted Config Hive box, so it
-    // cannot be read on this path. Keep diagnostics local and preserve the
-    // database files while giving the user a safe, retryable recovery screen.
+    // Keep diagnostics local and preserve the database files while giving
+    // the user a safe, retryable recovery screen.
     log.severe(
       'Local database integrity failure during bootstrap '
-      '(code=${error.code}). Not reporting to Sentry before consent.',
+      '(code=${error.code}).',
       error,
       stackTrace,
     );
     runApp(StorageRecoveryApp(errorCode: error.code, onRetry: _bootstrapApp));
     return;
   }
-
-  // Finish tip purchases an earlier run left open, and on Google Play
-  // consume leftover tips, before anything else can buy one (#1536).
-  // Again on every return to the foreground, for a payment that cleared
-  // while the app was in the background.
-  unawaited(locator<TipJarCubit>().start());
-  locator<TipJarCubit>().watchAppResumes();
 
   // Drop cached remote-search results that haven't been touched in 90
   // days. Done once per app start; no need to schedule a recurring task.
@@ -107,7 +82,6 @@ Future<void> _bootstrapApp() async {
   final isUserInitialized = await locator<UserDataSource>().hasUserData();
   final configRepo = locator<ConfigRepository>();
 
-  final config = await configRepo.getConfig();
   // Android's own per-app language picker and ours are two doors into the
   // same setting, so ask the system what it holds before trusting what we
   // saved. See [reconcileAppLocale] for which side wins and why.
@@ -125,65 +99,16 @@ Future<void> _bootstrapApp() async {
     clearLocaleSyncSeeded: configRepo.clearLocaleSyncSeeded,
   );
   final savedLocale = localeCode != null ? Locale(localeCode) : null;
-
-  // #312: Restore scheduled notifications after app start / device reboot,
-  // in the user's language. Android re-applies the channel name/description
-  // on every (re)registration, and they surface in the OS settings, so this
-  // keeps them from reverting to English on each launch. Runs after
-  // [reconcileAppLocale] so it uses the language the app ends up in, not the
-  // one saved before the OS was consulted. A language change while the app
-  // runs reschedules through [LocaleProvider] (#1366).
-  // Not awaited: it queues on the scheduler at once, so Settings still runs
-  // after it, but start-up never waits on (or fails with) the plugin.
-  unawaited(_refreshDailyReminder(savedLocale));
-  final hasAcceptedAnonymousData = await configRepo
-      .getConfigHasAcceptedAnonymousData();
   final savedAppTheme = await configRepo.getConfigAppTheme();
-  final savedUsesKilojoules = config.usesKilojoules;
 
-  // If the user has accepted anonymous data collection, run the app with
-  // sentry enabled, else run without it
-  if (kReleaseMode && hasAcceptedAnonymousData) {
-    log.info('Starting App with Sentry enabled ...');
-    _runAppWithSentryReporting(
-      isUserInitialized,
-      savedAppTheme,
-      savedLocale,
-      savedUsesKilojoules,
-    );
-  } else {
-    log.info('Starting App ...');
-    runAppWithChangeNotifiers(
-      isUserInitialized,
-      savedAppTheme,
-      savedLocale,
-      savedUsesKilojoules,
-    );
-  }
-}
-
-void _runAppWithSentryReporting(
-  bool isUserInitialized,
-  AppThemeEntity savedAppTheme,
-  Locale? savedLocale,
-  bool savedUsesKilojoules,
-) async {
-  await SentryFlutter.init(
-    (options) => configureSentryOptions(options, dsn: Env.sentryDns),
-    appRunner: () => runAppWithChangeNotifiers(
-      isUserInitialized,
-      savedAppTheme,
-      savedLocale,
-      savedUsesKilojoules,
-    ),
-  );
+  log.info('Starting App ...');
+  runAppWithChangeNotifiers(isUserInitialized, savedAppTheme, savedLocale);
 }
 
 void runAppWithChangeNotifiers(
   bool userInitialized,
   AppThemeEntity savedAppTheme,
   Locale? savedLocale,
-  bool savedUsesKilojoules,
 ) => runApp(
   MultiProvider(
     providers: [
@@ -193,13 +118,9 @@ void runAppWithChangeNotifiers(
       ChangeNotifierProvider(
         create: (_) => LocaleProvider(
           locale: savedLocale,
-          onChanged: (locale) => unawaited(_refreshDailyReminder(locale)),
           calorieWidgetStore: locator<CalorieWidgetStore>(),
           relabelCalorieWidget: !userInitialized,
         ),
-      ),
-      ChangeNotifierProvider(
-        create: (_) => EnergyUnitProvider(usesKilojoules: savedUsesKilojoules),
       ),
     ],
     child: OpenNutriTrackerApp(userInitialized: userInitialized),
@@ -298,7 +219,7 @@ class _OpenNutriTrackerAppState extends State<OpenNutriTrackerApp>
     if (localeProvider.locale?.languageCode == localeCode) {
       // Reconciliation kept the in-app language. While that is "System
       // default", this event may be a device language change: MaterialApp
-      // follows it by itself; the reminder the OS holds does not (#1366).
+      // follows it by itself.
       localeProvider.systemLocalesChanged();
       return;
     }
@@ -338,7 +259,6 @@ class _OpenNutriTrackerAppState extends State<OpenNutriTrackerApp>
         NavigationOptions.onboardingRoute: (context) =>
             const OnboardingScreen(),
         NavigationOptions.settingsRoute: (context) => const SettingsScreen(),
-        NavigationOptions.healthSyncRoute: (context) => const HealthSyncScreen(),
         NavigationOptions.addMealRoute: (context) => const AddMealScreen(),
         NavigationOptions.bulkAddRoute: (context) => const BulkAddScreen(),
         NavigationOptions.scannerRoute: (context) => const ScannerScreen(),
@@ -351,20 +271,13 @@ class _OpenNutriTrackerAppState extends State<OpenNutriTrackerApp>
             const ActivityDetailScreen(),
         NavigationOptions.imageFullScreenRoute: (context) =>
             const ImageFullScreen(),
-        NavigationOptions.importMealScannerRoute: (context) =>
-            const ImportMealScannerScreen(),
-        NavigationOptions.importActivityScannerRoute: (context) =>
-            const ImportActivityScannerScreen(),
         NavigationOptions.recipesRoute: (context) => const RecipesPage(),
         NavigationOptions.recipeBuilderRoute: (context) =>
             const RecipeBuilderScreen(),
         NavigationOptions.recipeDetailRoute: (context) =>
             const RecipeDetailScreen(),
-        NavigationOptions.importRecipeScannerRoute: (context) =>
-            const ImportRecipeScannerScreen(),
         NavigationOptions.weightHistoryRoute: (context) =>
             const WeightHistoryScreen(),
-        NavigationOptions.fastingRoute: (context) => const FastingScreen(),
         NavigationOptions.manageProfilesRoute: (context) =>
             const ManageProfilesScreen(),
       },

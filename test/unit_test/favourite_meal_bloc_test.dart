@@ -1,22 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:opennutritracker/core/domain/entity/app_theme_entity.dart';
-import 'package:opennutritracker/core/domain/entity/config_entity.dart';
-import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_nutriments_entity.dart';
 import 'package:opennutritracker/features/add_meal/presentation/bloc/favourite_meal_bloc.dart';
 
 import '../helpers/fake_favourites.dart';
-
-class _FakeGetConfigUsecase implements GetConfigUsecase {
-  @override
-  Future<ConfigEntity> getConfig() async =>
-      const ConfigEntity(true, true, false, AppThemeEntity.system);
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      throw UnimplementedError('Unexpected call: ${invocation.memberName}');
-}
 
 MealEntity _meal(String code, String name, {String? brands}) => MealEntity(
   code: code,
@@ -41,7 +28,7 @@ void main() {
 
   setUp(() {
     favourites = FakeFavourites();
-    bloc = FavouriteMealBloc(favourites.get, _FakeGetConfigUsecase());
+    bloc = FavouriteMealBloc(favourites.get);
   });
 
   tearDown(() async {

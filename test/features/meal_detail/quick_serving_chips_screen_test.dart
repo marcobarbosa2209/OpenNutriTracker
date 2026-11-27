@@ -15,7 +15,6 @@ import 'package:opennutritracker/core/domain/usecase/get_intake_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_kcal_goal_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_macro_goal_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_tracked_day_usecase.dart';
-import 'package:opennutritracker/core/utils/energy_unit_provider.dart';
 import 'package:opennutritracker/core/utils/navigation_options.dart';
 import 'package:opennutritracker/features/add_meal/data/repository/products_repository.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
@@ -27,7 +26,6 @@ import 'package:opennutritracker/features/home/presentation/bloc/home_bloc.dart'
 import 'package:opennutritracker/features/meal_detail/meal_detail_screen.dart';
 import 'package:opennutritracker/features/meal_detail/presentation/bloc/meal_detail_bloc.dart';
 import 'package:opennutritracker/generated/l10n.dart';
-import 'package:provider/provider.dart';
 
 import '../../helpers/fake_favourites.dart';
 import '../../helpers/test_l10n.dart';
@@ -50,17 +48,17 @@ const _nutriments = MealNutrimentsEntity(
 );
 
 MealEntity _solidThirtyGramServing() => MealEntity(
-      code: 'chip-screen-test',
-      name: 'Test product',
-      url: null,
-      mealQuantity: null,
-      mealUnit: 'g',
-      servingQuantity: 30,
-      servingUnit: 'g',
-      servingSize: '30 g',
-      nutriments: _nutriments,
-      source: MealSourceEntity.custom,
-    );
+  code: 'chip-screen-test',
+  name: 'Test product',
+  url: null,
+  mealQuantity: null,
+  mealUnit: 'g',
+  servingQuantity: 30,
+  servingUnit: 'g',
+  servingSize: '30 g',
+  nutriments: _nutriments,
+  source: MealSourceEntity.custom,
+);
 
 void main() {
   final getIt = GetIt.instance;
@@ -111,36 +109,32 @@ void main() {
     }
 
     await tester.pumpWidget(
-      ChangeNotifierProvider<EnergyUnitProvider>(
-        create: (_) => EnergyUnitProvider(),
-        child: MaterialApp(
-          navigatorKey: navigatorKey,
-          localizationsDelegates: const [S.delegate],
-          supportedLocales: S.supportedLocales,
-          initialRoute: NavigationOptions.mealDetailRoute,
-          onGenerateInitialRoutes: (_) => [
-            routeFor(
-              RouteSettings(
-                name: NavigationOptions.mealDetailRoute,
-                arguments: MealDetailScreenArguments(
-                  meal,
-                  IntakeTypeEntity.breakfast,
-                  DateTime(2026, 9, 14),
-                  false,
-                ),
+      MaterialApp(
+        navigatorKey: navigatorKey,
+        localizationsDelegates: const [S.delegate],
+        supportedLocales: S.supportedLocales,
+        initialRoute: NavigationOptions.mealDetailRoute,
+        onGenerateInitialRoutes: (_) => [
+          routeFor(
+            RouteSettings(
+              name: NavigationOptions.mealDetailRoute,
+              arguments: MealDetailScreenArguments(
+                meal,
+                IntakeTypeEntity.breakfast,
+                DateTime(2026, 9, 14),
               ),
             ),
-          ],
-          onGenerateRoute: routeFor,
-        ),
+          ),
+        ],
+        onGenerateRoute: routeFor,
       ),
     );
     await tester.pumpAndSettle();
   }
 
   Finder chip(String id) => find.byWidgetPredicate(
-        (w) => w is Semantics && w.properties.identifier == 'meal-detail-chip-$id',
-      );
+    (w) => w is Semantics && w.properties.identifier == 'meal-detail-chip-$id',
+  );
 
   testWidgets(
     '0.5x on a 30 g serving lands 15 g in state.totalQuantityConverted',
@@ -160,27 +154,24 @@ void main() {
     },
   );
 
-  testWidgets(
-    'typing after tapping the half-serving chip keeps the chip unit '
-    'and recomputes against it',
-    (tester) async {
-      await pumpMealDetail(tester, _solidThirtyGramServing());
+  testWidgets('typing after tapping the half-serving chip keeps the chip unit '
+      'and recomputes against it', (tester) async {
+    await pumpMealDetail(tester, _solidThirtyGramServing());
 
-      await tester.tap(chip('half-serving'));
-      await tester.pumpAndSettle();
-      expect(bloc!.state.totalQuantityConverted, '15.0');
+    await tester.tap(chip('half-serving'));
+    await tester.pumpAndSettle();
+    expect(bloc!.state.totalQuantityConverted, '15.0');
 
-      // The bottom-sheet quantity field is the enabled TextFormField; typing
-      // '3' replaces the chip's 0.5 and recomputes 3 x 30 g = 90 g while the
-      // unit stays 'serving'.
-      final field = find.byType(TextFormField).first;
-      await tester.enterText(field, '3');
-      await tester.pumpAndSettle();
+    // The bottom-sheet quantity field is the enabled TextFormField; typing
+    // '3' replaces the chip's 0.5 and recomputes 3 x 30 g = 90 g while the
+    // unit stays 'serving'.
+    final field = find.byType(TextFormField).first;
+    await tester.enterText(field, '3');
+    await tester.pumpAndSettle();
 
-      expect(bloc!.state.selectedUnit, 'serving');
-      expect(bloc!.state.totalQuantityConverted, '90.0');
-    },
-  );
+    expect(bloc!.state.selectedUnit, 'serving');
+    expect(bloc!.state.totalQuantityConverted, '90.0');
+  });
 
   testWidgets(
     '100 g chip from a serving unit switches state.selectedUnit to g',
@@ -205,8 +196,7 @@ void main() {
     await pumpMealDetail(tester, meal);
     final star = find.byWidgetPredicate(
       (w) =>
-          w is Semantics &&
-          w.properties.identifier == 'meal-detail-favourite',
+          w is Semantics && w.properties.identifier == 'meal-detail-favourite',
     );
     expect(find.byTooltip(l10nEn.favouriteAddTooltip), findsOneWidget);
 
@@ -317,8 +307,7 @@ class _FakeGetIntakeUsecase implements GetIntakeUsecase {
     DateTime day, {
     int dayStartOffsetHours = 0,
     int dayStartOffsetMinutes = 0,
-  }) async =>
-      [];
+  }) async => [];
 
   @override
   dynamic noSuchMethod(Invocation invocation) =>
@@ -359,8 +348,7 @@ class _FakeCacheManager implements CacheManager {
     String? key,
     Map<String, String>? headers,
     bool withProgress = false,
-  }) =>
-      const Stream<FileResponse>.empty();
+  }) => const Stream<FileResponse>.empty();
 
   @override
   dynamic noSuchMethod(Invocation invocation) =>

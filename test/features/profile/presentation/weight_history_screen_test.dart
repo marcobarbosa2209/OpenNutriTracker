@@ -2,9 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fl_chart/fl_chart.dart';
-import 'package:opennutritracker/core/data/repository/config_repository.dart';
-import 'package:opennutritracker/core/domain/entity/app_theme_entity.dart';
-import 'package:opennutritracker/core/domain/entity/config_entity.dart';
 import 'package:opennutritracker/core/domain/entity/user_entity.dart';
 import 'package:opennutritracker/core/domain/entity/user_gender_entity.dart';
 import 'package:opennutritracker/core/domain/entity/user_pal_entity.dart';
@@ -52,13 +49,6 @@ class _FakeDeleteWeightLogUsecase extends Fake
   Future<void> deleteEntry(WeightLogEntity entry) async => deleted.add(entry);
 }
 
-class _FakeConfigRepository extends Fake implements ConfigRepository {
-  @override
-  Future<ConfigEntity> getConfig() async {
-    return ConfigEntity(false, false, false, AppThemeEntity.system);
-  }
-}
-
 class _FakeGetUserUsecase extends Fake implements GetUserUsecase {
   _FakeGetUserUsecase(this.weightKg);
 
@@ -96,7 +86,6 @@ Widget _buildScreen(
     getUsecase: _FakeGetWeightLogUsecase(entries),
     addUsecase: _FakeAddWeightLogUsecase(),
     deleteUsecase: deleteUsecase ?? _FakeDeleteWeightLogUsecase(),
-    configRepository: _FakeConfigRepository(),
   );
 }
 
@@ -246,7 +235,6 @@ void main() {
             getUsecase: _FakeGetWeightLogUsecase(entries),
             addUsecase: _FakeAddWeightLogUsecase(),
             deleteUsecase: _FakeDeleteWeightLogUsecase(),
-            configRepository: _FakeConfigRepository(),
             getUserUsecase: profileKg == null
                 ? null
                 : _FakeGetUserUsecase(profileKg),

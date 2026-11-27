@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
-import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
 import 'package:opennutritracker/core/domain/entity/user_bmi_entity.dart';
 import 'package:opennutritracker/core/domain/entity/user_entity.dart';
 import 'package:opennutritracker/core/domain/entity/profile_entity.dart';
@@ -107,8 +106,6 @@ void main() {
           nutritionalStatus: UserNutritionalStatus.normalWeight,
         ),
         userEntity: user,
-        bodyWeightUnit: BodyWeightUnit.kg,
-        usesImperialHeightUnits: false,
         effectiveWaterGoalMl: 2000,
       ),
     );

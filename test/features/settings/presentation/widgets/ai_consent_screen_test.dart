@@ -10,17 +10,19 @@ import 'package:opennutritracker/generated/l10n.dart';
 
 import '../../../../helpers/test_l10n.dart';
 
-Widget _app(AiProvider provider, {String endpoint = 'http://192.168.1.5:11434'}) =>
-    MaterialApp(
-      localizationsDelegates: const [
-        S.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
-      supportedLocales: S.supportedLocales,
-      home: AiConsentScreen(provider: provider, typedEndpoint: endpoint),
-    );
+Widget _app(
+  AiProvider provider, {
+  String endpoint = 'http://192.168.1.5:11434',
+}) => MaterialApp(
+  localizationsDelegates: const [
+    S.delegate,
+    GlobalMaterialLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
+    GlobalCupertinoLocalizations.delegate,
+  ],
+  supportedLocales: S.supportedLocales,
+  home: AiConsentScreen(provider: provider, typedEndpoint: endpoint),
+);
 
 void main() {
   group('what the consent screen promises about sending (#985)', () {
@@ -74,7 +76,8 @@ void main() {
       expect(
         note.contains('you type or photograph'),
         isTrue,
-        reason: 'an unqualified "nothing is sent" is false for a user-run '
+        reason:
+            'an unqualified "nothing is sent" is false for a user-run '
             'server — see #985',
       );
       expect(find.text(note), findsOneWidget);

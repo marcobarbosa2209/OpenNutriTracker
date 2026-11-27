@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:opennutritracker/core/utils/energy_unit_provider.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_nutriments_entity.dart';
 import 'package:opennutritracker/features/meal_detail/presentation/widgets/meal_detail_nutriments_table.dart';
 import 'package:opennutritracker/generated/l10n.dart';
-import 'package:provider/provider.dart';
 
 import '../../../../helpers/test_l10n.dart';
 
@@ -53,18 +51,14 @@ Future<void> _pump(
   required bool showMicronutrients,
 }) async {
   await tester.pumpWidget(
-    ChangeNotifierProvider(
-      create: (_) => EnergyUnitProvider(),
-      child: MaterialApp(
-        localizationsDelegates: const [S.delegate],
-        supportedLocales: S.supportedLocales,
-        home: Scaffold(
-          body: SingleChildScrollView(
-            child: MealDetailNutrimentsTable(
-              product: _meal(nutriments),
-              usesImperialUnits: false,
-              showMicronutrients: showMicronutrients,
-            ),
+    MaterialApp(
+      localizationsDelegates: const [S.delegate],
+      supportedLocales: S.supportedLocales,
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: MealDetailNutrimentsTable(
+            product: _meal(nutriments),
+            showMicronutrients: showMicronutrients,
           ),
         ),
       ),

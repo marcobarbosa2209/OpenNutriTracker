@@ -8,18 +8,13 @@ import 'package:opennutritracker/core/utils/hive_db_provider.dart';
 /// Reads and writes the app config, which is split across two boxes:
 ///
 /// - the **shared** [HiveDBProvider.appConfigBox] holds everything that is
-///   a device-wide preference (theme, accent, language, units, energy unit,
-///   notifications, anonymous-data consent, legal acceptances, and the
+///   a device-wide preference (theme, language,
+///   legal acceptances, and the
 ///   various view toggles), so it stays consistent whichever profile is
 ///   active;
 /// - the **per-profile** [HiveDBProvider.configBox] holds the personal
 ///   nutrition goals (kcal adjustment, macro split, per-meal kcal shares and
-///   the daily water goal) plus the health-import settings (opt-in flag,
-///   calorie-credit multiplier, import watermark), which differ from one
-///   profile to the next. The health settings belong here because the
-///   activity box they write into is itself per-profile
-///   ([HiveDBProvider.perProfileBoxNames]): each profile opts in for itself,
-///   imports its own copy of a workout, and tracks its own watermark.
+///   the daily water goal), which differ from one profile to the next.
 ///   The boundary the profile's tracked-day rows are keyed by is here for
 ///   the same reason: the rows are per-profile too.
 ///
@@ -59,28 +54,16 @@ class ConfigDataSource {
       merged.userFatGoalPct = profile.userFatGoalPct;
       merged.mealKcalSharesPct = profile.mealKcalSharesPct;
       merged.dailyWaterGoalMl = profile.dailyWaterGoalMl;
-      merged.healthImportEnabled = profile.healthImportEnabled;
-      merged.healthWorkoutKcalMultiplier = profile.healthWorkoutKcalMultiplier;
-      merged.healthLastImportAt = profile.healthLastImportAt;
-      merged.healthDeletedExternalIds = profile.healthDeletedExternalIds;
-      merged.healthDeletedWorkouts = profile.healthDeletedWorkouts;
       merged.trackedDaysOffsetMinutes = profile.trackedDaysOffsetMinutes;
     } else {
       // Explicitly clear personal fields so they don't leak from the
-      // app box after a profile reset. A fresh profile therefore reads as
-      // opted out of the health import with no watermark of its own, which
-      // is what it is.
+      // app box after a profile reset.
       merged.userKcalAdjustment = null;
       merged.userCarbGoalPct = null;
       merged.userProteinGoalPct = null;
       merged.userFatGoalPct = null;
       merged.mealKcalSharesPct = null;
       merged.dailyWaterGoalMl = null;
-      merged.healthImportEnabled = null;
-      merged.healthWorkoutKcalMultiplier = null;
-      merged.healthLastImportAt = null;
-      merged.healthDeletedExternalIds = null;
-      merged.healthDeletedWorkouts = null;
       merged.trackedDaysOffsetMinutes = null;
     }
     return merged;
@@ -145,14 +128,6 @@ class ConfigDataSource {
     await _update((c) => c.hasAcceptedDisclaimer = hasAcceptedDisclaimer);
   }
 
-  Future<void> setConfigAcceptedAnonymousData(
-    bool hasAcceptedAnonymousData,
-  ) async {
-    await _update(
-      (c) => c.hasAcceptedSendAnonymousData = hasAcceptedAnonymousData,
-    );
-  }
-
   Future<void> setConfigAcceptedPolicy(bool hasAcceptedPolicy) async {
     await _update((c) => c.hasAcceptedPolicy = hasAcceptedPolicy);
   }
@@ -169,29 +144,6 @@ class ConfigDataSource {
 
   Future<void> setConfigAppTheme(AppThemeDBO appTheme) async {
     await _update((c) => c.selectedAppTheme = appTheme);
-  }
-
-  Future<void> setConfigUsesImperialUnits(bool usesImperialUnits) async {
-    await _update((c) => c.usesImperialUnits = usesImperialUnits);
-  }
-
-  Future<void> setConfigUsesImperialFoodUnits(bool usesImperial) async {
-    // Mirror the legacy single flag to the food choice so a downgrade to an
-    // older build (which only knows usesImperialUnits) still reads a coherent
-    // value. Height and body weight can't be expressed by one bool, so they
-    // don't mirror.
-    await _update((c) {
-      c.usesImperialFoodUnits = usesImperial;
-      c.usesImperialUnits = usesImperial;
-    });
-  }
-
-  Future<void> setConfigUsesImperialHeightUnits(bool usesImperial) async {
-    await _update((c) => c.usesImperialHeightUnits = usesImperial);
-  }
-
-  Future<void> setConfigBodyWeightUnitIndex(int index) async {
-    await _update((c) => c.bodyWeightUnitIndex = index);
   }
 
   Future<double> getKcalAdjustment() async =>
@@ -221,17 +173,6 @@ class ConfigDataSource {
     await _update((c) => c.showMealMacros = show);
   }
 
-  Future<void> setNotificationsEnabled(bool enabled) async {
-    await _update((c) => c.notificationsEnabled = enabled);
-  }
-
-  Future<void> setNotificationTime(int hour, int minute) async {
-    await _update((c) {
-      c.notificationHour = hour;
-      c.notificationMinute = minute;
-    });
-  }
-
   Future<String?> getSelectedLocale() async {
     final raw = _readMerged().selectedLocale;
     // Backward-compat: the project used to ship Czech as 'cz' (non-standard).
@@ -258,36 +199,8 @@ class ConfigDataSource {
     await _update((c) => c.localeSyncSeeded = null);
   }
 
-  /// Whether a tip has gone through on this device (#1536).
-  ///
-  /// Read and written on the shared app box alone, never through
-  /// [_readMerged] / [_writeBoth]: a payment can complete while a profile
-  /// switch has the per-profile box closed, and recording it must not fail
-  /// then. The stale copy [_writeBoth] leaves in a profile box is ignored —
-  /// this field is not in the personal-field overlay — and the next
-  /// [_update] copies the app box's value over it.
-  Future<bool> getHasLeftTip() async =>
-      _appBox.get(_configKey)?.hasLeftTip ?? false;
-
-  Future<void> setHasLeftTip() => _updateAppOnly((c) => c.hasLeftTip = true);
-
-  Future<void> clearHasLeftTip() => _updateAppOnly((c) => c.hasLeftTip = null);
-
-  Future<void> _updateAppOnly(void Function(ConfigDBO config) mutate) async {
-    final stored = _appBox.get(_configKey);
-    final config = stored != null
-        ? ConfigDBO.fromJson(stored.toJson())
-        : ConfigDBO.empty();
-    mutate(config);
-    await _appBox.put(_configKey, config);
-  }
-
   Future<void> setConfigShowMicronutrients(bool show) async {
     await _update((c) => c.showMicronutrients = show);
-  }
-
-  Future<void> setConfigUsesKilojoules(bool usesKilojoules) async {
-    await _update((c) => c.usesKilojoules = usesKilojoules);
   }
 
   Future<void> setConfigDefaultToRawFoodUnits(bool value) async {
@@ -306,24 +219,6 @@ class ConfigDataSource {
     await _update((c) => c.customMealFormMode = mode);
   }
 
-  Future<Map<String, int>?> getDiarySortPreferences() async {
-    final stored = _readMerged().diarySortPreferences;
-    if (stored == null) return null;
-    // Eagerly copy into a concrete Map<String, int> rather than handing back
-    // a lazy cast view that could throw on access.
-    return Map<String, int>.from(stored);
-  }
-
-  Future<void> setDiarySortPreference(String mealKey, int sortIndex) async {
-    await _update((c) {
-      final current = c.diarySortPreferences;
-      c.diarySortPreferences = <String, int>{
-        if (current != null) ...Map<String, int>.from(current),
-        mealKey: sortIndex,
-      };
-    });
-  }
-
   Future<void> setConfigNutrientPanelVisibility(
     Map<String, bool> visibility,
   ) async {
@@ -334,27 +229,8 @@ class ConfigDataSource {
     );
   }
 
-  Future<void> setConfigDayStartOffsetHours(int hours) async {
-    await _update((c) => c.dayStartOffsetHours = hours);
-  }
-
-  Future<void> setConfigDayStartOffsetMinutes(int minutes) async {
-    await _update((c) => c.dayStartOffsetMinutes = minutes);
-  }
-
   /// Sets both halves of the day boundary in one write.
   ///
-  /// Like every setter here, the new value is in the box before the
-  /// returned future is first awaited (see [_writeBoth]);
-  /// `moveDayBoundary` relies on that to regroup the tracked-day rows in
-  /// the same synchronous step (#1317).
-  Future<void> setConfigDayStartOffset(int hours, int minutes) async {
-    await _update((c) {
-      c.dayStartOffsetHours = hours;
-      c.dayStartOffsetMinutes = minutes;
-    });
-  }
-
   /// Records the day boundary the active profile's tracked-day rows are
   /// now keyed by (#1317). See [ConfigDBO.trackedDaysOffsetMinutes].
   ///
@@ -389,10 +265,6 @@ class ConfigDataSource {
           : Map<String, int>.from(mealKcalSharesPct);
       c.dailyWaterGoalMl = dailyWaterGoalMl;
     });
-  }
-
-  Future<void> setFastingWarningAcknowledged(bool acknowledged) async {
-    await _update((c) => c.fastingWarningAcknowledged = acknowledged);
   }
 
   Future<void> setMealSlots(List<MealSlotDBO> slots) async {
@@ -435,60 +307,11 @@ class ConfigDataSource {
     await _update((c) => c.foodSourceToggles = Map<String, bool>.from(toggles));
   }
 
-  Future<void> setConfigHealthImportEnabled(bool enabled) async {
-    await _update((c) => c.healthImportEnabled = enabled);
-  }
-
-  Future<void> setConfigHealthWorkoutKcalMultiplier(double multiplier) async {
-    await _update((c) => c.healthWorkoutKcalMultiplier = multiplier);
-  }
-
-  Future<void> setConfigHealthLastImportAt(DateTime? importedAt) async {
-    await _update((c) => c.healthLastImportAt = importedAt);
-  }
-
   /// Records that the imported workout behind [externalId], which started at
   /// [startedAt], was deleted — so the importer stops re-creating it.
   ///
-  /// [startedAt] is the workout's own start time rather than the moment of
-  /// deletion, because it is what the import window is compared against: the
-  /// tombstone stops being useful when the *workout* falls out of range, not
-  /// when the deletion does. Writes a fresh map so Hive sees a distinct object
-  /// reference on save.
-  Future<void> addConfigHealthDeletedWorkout(
-    String externalId,
-    DateTime startedAt,
-  ) async {
-    await _update((c) {
-      final current = _mergedDeletedWorkouts(c);
-      if (current[externalId] == startedAt) return;
-      c.healthDeletedWorkouts = {...current, externalId: startedAt};
-      c.healthDeletedExternalIds = null;
-    });
-  }
-
   /// Drops tombstones for workouts that started before [cutoff].
   ///
-  /// Those can never match again — the platform will not return them for any
-  /// window a future import asks for — so they are dead weight rather than
-  /// protection. See `ConfigEntity.oldestUsefulTombstone` for how the caller
-  /// arrives at [cutoff]. A no-op when nothing is stale, so the common case
-  /// costs no write.
-  Future<void> pruneConfigHealthDeletedWorkouts(DateTime cutoff) async {
-    await _update((c) {
-      final current = _mergedDeletedWorkouts(c);
-      final kept = <String, DateTime>{
-        for (final entry in current.entries)
-          if (!entry.value.isBefore(cutoff)) entry.key: entry.value,
-      };
-      if (kept.length == current.length && c.healthDeletedExternalIds == null) {
-        return;
-      }
-      c.healthDeletedWorkouts = kept;
-      c.healthDeletedExternalIds = null;
-    });
-  }
-
   /// The dated tombstones, with any undated legacy ids folded in.
   ///
   /// Before #768 a tombstone was an id with no date, so there is nothing to
@@ -496,23 +319,10 @@ class ConfigDataSource {
   /// for one more full window and then lets it drain — erring toward keeping a
   /// deletion honoured, which is the direction that cannot annoy anyone.
   ///
-  /// Only pre-release installs can carry any: #651 has not shipped. This can
-  /// be deleted once 2.1.0 is out and no dev build predates it.
-  static Map<String, DateTime> _mergedDeletedWorkouts(ConfigDBO config) {
-    final dated = config.healthDeletedWorkouts ?? const <String, DateTime>{};
-    final legacy = config.healthDeletedExternalIds;
-    if (legacy == null || legacy.isEmpty) return dated;
-    final now = DateTime.now();
-    return {for (final id in legacy) id: now, ...dated};
-  }
-
   Future<ConfigDBO> getConfig() async => _readMerged();
 
   /// [getConfig] without the yield, for a caller that has to read the
   /// config and write what depends on it before any other code runs
   /// (#1317).
   ConfigDBO getConfigNow() => _readMerged();
-
-  Future<bool> getHasAcceptedAnonymousData() async =>
-      _readMerged().hasAcceptedSendAnonymousData;
 }

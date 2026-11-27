@@ -21,12 +21,9 @@ class TrendsLoaded extends TrendsState {
   final List<TrackedDayEntity> days; // tracked days over the selected window
   final List<TrackedDayEntity> priorWeek; // the 7 days before this week
   final List<WeightLogEntity> weight; // full weight history, windowed in the UI
-  final BodyWeightUnit bodyWeightUnit;
   final double? targetWeightKg; // user's #119 target, for the chart reference
   final Map<DateTime, int> waterByDay; // ml logged per calendar day
   final int waterGoalMl;
-  // #1306: water amounts follow the food unit preference (ml / fl oz).
-  final bool usesImperialFoodUnits;
 
   const TrendsLoaded({
     required this.rangeDays,
@@ -34,26 +31,22 @@ class TrendsLoaded extends TrendsState {
     required this.days,
     required this.priorWeek,
     required this.weight,
-    required this.bodyWeightUnit,
     required this.targetWeightKg,
     required this.waterByDay,
     required this.waterGoalMl,
-    this.usesImperialFoodUnits = false,
   });
 
   @override
   List<Object?> get props => [
-        rangeDays,
-        windowDays,
-        days,
-        priorWeek,
-        weight,
-        bodyWeightUnit,
-        targetWeightKg,
-        waterByDay,
-        waterGoalMl,
-        usesImperialFoodUnits,
-      ];
+    rangeDays,
+    windowDays,
+    days,
+    priorWeek,
+    weight,
+    targetWeightKg,
+    waterByDay,
+    waterGoalMl,
+  ];
 }
 
 class TrendsFailed extends TrendsState {

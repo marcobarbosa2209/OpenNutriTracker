@@ -15,12 +15,10 @@ class OnboardingIntroPageBody extends StatefulWidget {
     super.key,
     required this.setPageContent,
     this.initialAcceptedPolicy = false,
-    this.initialAcceptedDataCollection = false,
   });
 
-  final Function(bool active, bool acceptedDataCollection) setPageContent;
+  final Function(bool active) setPageContent;
   final bool initialAcceptedPolicy;
-  final bool initialAcceptedDataCollection;
 
   @override
   State<OnboardingIntroPageBody> createState() =>
@@ -29,7 +27,6 @@ class OnboardingIntroPageBody extends StatefulWidget {
 
 class _OnboardingIntroPageBodyState extends State<OnboardingIntroPageBody> {
   late bool _acceptedPolicy = widget.initialAcceptedPolicy;
-  late bool _acceptedDataCollection = widget.initialAcceptedDataCollection;
   bool _seedingDemo = false;
 
   @override
@@ -90,21 +87,6 @@ class _OnboardingIntroPageBodyState extends State<OnboardingIntroPageBody> {
                           _togglePolicy();
                         }
                       },
-                    ),
-                  ),
-                ),
-                ListTile(
-                  onTap: () => _toggleDataCollection(),
-                  title: Text(
-                    S.of(context).dataCollectionLabel,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                  leading: Semantics(
-                    identifier: 'onboarding-checkbox-data',
-                    child: Checkbox(
-                      value: _acceptedDataCollection,
-                      onChanged: (value) => _toggleDataCollection(),
                     ),
                   ),
                 ),
@@ -171,14 +153,7 @@ class _OnboardingIntroPageBodyState extends State<OnboardingIntroPageBody> {
   void _togglePolicy() {
     setState(() {
       _acceptedPolicy = !_acceptedPolicy;
-      widget.setPageContent(_acceptedPolicy, _acceptedDataCollection);
-    });
-  }
-
-  void _toggleDataCollection() {
-    setState(() {
-      _acceptedDataCollection = !_acceptedDataCollection;
-      widget.setPageContent(_acceptedPolicy, _acceptedDataCollection);
+      widget.setPageContent(_acceptedPolicy);
     });
   }
 
@@ -201,9 +176,7 @@ class _OnboardingIntroPageBodyState extends State<OnboardingIntroPageBody> {
 
   /// Seeds the active profile with sample data and jumps straight to Home.
   /// Requires the privacy-policy checkbox (same bar as Start) so demo entry
-  /// still records legal acceptance; anonymous crash reporting stays off
-  /// unless the user opts in later from Settings (and is locked while demo
-  /// data is active). Data-collection checkbox is intentionally independent.
+  /// still records legal acceptance.
   Future<void> _tryDemo() async {
     if (!_acceptedPolicy) return;
     setState(() => _seedingDemo = true);
@@ -228,21 +201,9 @@ class _OnboardingIntroPageBodyState extends State<OnboardingIntroPageBody> {
   }
 
   Future<void> _launchUrl() async {
-    // Read the locale before the await; the context must not be touched
-    // afterwards without a mounted check.
-    final policy = URLConst.privacyPolicyFor(
-      Localizations.localeOf(context).languageCode,
-    );
-
-    // A device with no browser is the case worth reporting: this link is the
-    // only way to read the policy the checkbox below asks you to accept, and
-    // silently doing nothing reads as a broken tap.
-    final opened = await tryLaunchExternalUrl(policy);
-
-    if (opened || !mounted) return;
-
-    ScaffoldMessenger.of(
+    await openUrlOrShowError(
       context,
-    ).showSnackBar(SnackBar(content: Text(S.of(context).errorOpeningBrowser)));
+      URLConst.privacyPolicyFor(Localizations.localeOf(context).languageCode),
+    );
   }
 }

@@ -7,7 +7,6 @@ class MealValueUnitText extends StatelessWidget {
   final double value;
   final MealEntity meal;
   final String? displayUnit;
-  final bool usesImperialUnits;
   final TextStyle? textStyle;
   final String? prefix;
 
@@ -16,7 +15,6 @@ class MealValueUnitText extends StatelessWidget {
     required this.value,
     required this.meal,
     this.displayUnit,
-    required this.usesImperialUnits,
     this.textStyle,
     this.prefix = '',
   });
@@ -42,8 +40,8 @@ class MealValueUnitText extends StatelessWidget {
     // Convert to base unit first (g or ml)
     double baseValue = _convertToBaseUnit(value, fromUnit);
 
-    // Then convert from base unit to target unit
-    return _convertFromBaseUnit(baseValue, toUnit);
+    // Metric only: the target is the base unit itself.
+    return baseValue;
   }
 
   double _convertToBaseUnit(double value, String fromUnit) {
@@ -57,27 +55,12 @@ class MealValueUnitText extends StatelessWidget {
     }
   }
 
-  double _convertFromBaseUnit(double value, String toUnit) {
-    switch (toUnit) {
-      case 'oz':
-        return UnitCalc.gToOz(value);
-      case 'fl oz' || 'fl.oz':
-        return UnitCalc.mlToFlOz(value);
-      default:
-        return value;
-    }
-  }
-
   String _convertUnit(BuildContext context, String unit) {
     switch (unit) {
       case 'g':
-        return usesImperialUnits
-            ? S.of(context).ozUnit
-            : S.of(context).gramUnit;
+        return S.of(context).gramUnit;
       case 'ml':
-        return usesImperialUnits
-            ? S.of(context).flOzUnit
-            : S.of(context).milliliterUnit;
+        return S.of(context).milliliterUnit;
       case 'gml':
         // Generic "per 100 g/ml" base unit; show the friendly label rather
         // than the raw token (which read as "100 gml" on cards).

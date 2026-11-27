@@ -24,13 +24,11 @@ class DiaryBloc extends Bloc<DiaryEvent, DiaryState> {
     this._getDayTrackedUsecase,
     this._getConfigUsecase,
     this._getIntakeUsecase,
-  )
-      : super(DiaryInitial()) {
+  ) : super(DiaryInitial()) {
     on<LoadDiaryYearEvent>((event, emit) async {
       emit(DiaryLoadingState());
 
       final config = await _getConfigUsecase.getConfig();
-      final usesImperialUnits = config.usesImperialFoodUnits;
       final showMealMacros = config.showMealMacros;
       final showActivityTracking = config.showActivityTracking;
 
@@ -59,13 +57,14 @@ class DiaryBloc extends Bloc<DiaryEvent, DiaryState> {
         config.dayStartOffsetTotalMinutes,
       );
 
-      emit(DiaryLoadedState(
-        trackedDaysMap,
-        usesImperialUnits,
-        daysWithEntries: daysWithEntries,
-        showMealMacros: showMealMacros,
-        showActivityTracking: showActivityTracking,
-      ));
+      emit(
+        DiaryLoadedState(
+          trackedDaysMap,
+          daysWithEntries: daysWithEntries,
+          showMealMacros: showMealMacros,
+          showActivityTracking: showActivityTracking,
+        ),
+      );
     });
   }
 

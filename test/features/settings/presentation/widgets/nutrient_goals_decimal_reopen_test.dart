@@ -99,10 +99,8 @@ void main() {
         magnesiumGoal: magnesiumGoal,
       );
 
-  String textOf(WidgetTester tester, int row) => tester
-      .widget<TextField>(find.byType(TextField).at(row))
-      .controller!
-      .text;
+  String textOf(WidgetTester tester, int row) =>
+      tester.widget<TextField>(find.byType(TextField).at(row)).controller!.text;
 
   testWidgets('a saved iron goal of 12.5 reopens as "12.5"', (tester) async {
     await openScreen(tester, _FakeSettingsBloc(storedWith(ironGoal: 12.5)));

@@ -68,8 +68,6 @@ dependencies:
   fl_chart: ^1.2.0
 
   mobile_scanner: ^7.4.1
-  qr_flutter: ^4.1.0
-  share_plus: ^13.3.1
   image_picker: ^1.2.4
   flutter_image_compress: ^2.5.1
 
@@ -81,20 +79,9 @@ dependencies:
   hive_ce: ^2.20.2
   hive_ce_flutter: ^2.4.0
 
-  sentry_flutter: ^9.30.0
   synchronized: ^3.4.2
 
   supabase_flutter: ^2.17.2
-  flutter_local_notifications: ^22.3.1
-  timezone: ^0.11.1
-  flutter_timezone: ^5.1.1
-
-  # Health Connect (Android) / Apple Health (iOS) workout import. Every call
-  # sits behind HealthService so the plugin never loads under `flutter test`.
-  health: ^13.3.2
-  in_app_purchase: ^3.3.1
-  in_app_purchase_storekit: ^0.4.17
-  in_app_purchase_android: ^0.5.5
 
   # Dictating a meal on the Describe fields. Uses the platform recognizer
   # (Android SpeechRecognizer / iOS SFSpeech); no audio is sent by the app.
@@ -115,9 +102,6 @@ dev_dependencies:
   # Transitively required by image_picker; declared explicitly so tests
   # can stub PathProviderPlatform.instance for filesystem round-trips.
   path_provider_platform_interface: ^2.1.3
-  # Transitively required by share_plus; declared explicitly so widget tests
-  # can verify ShareParams at the plugin boundary.
-  share_plus_platform_interface: ^7.2.0
   plugin_platform_interface: ^2.1.8
 
 flutter:

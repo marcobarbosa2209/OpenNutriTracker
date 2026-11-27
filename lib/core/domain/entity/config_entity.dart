@@ -2,7 +2,6 @@ import 'package:opennutritracker/core/domain/entity/meal_slot_entity.dart';
 import 'package:equatable/equatable.dart';
 import 'package:opennutritracker/core/data/dbo/config_dbo.dart';
 import 'package:opennutritracker/core/domain/entity/app_theme_entity.dart';
-import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
 import 'package:opennutritracker/core/domain/entity/calories_profile_entity.dart';
 import 'package:opennutritracker/core/domain/entity/user_gender_entity.dart';
 
@@ -29,46 +28,25 @@ class ConfigEntity extends Equatable {
   final bool hasAcceptedPolicy;
   final bool hasAcceptedSendAnonymousData;
   final AppThemeEntity appTheme;
-  // Legacy single switch, kept as the fallback the three split preferences
-  // derive from when the user has never touched them (see [fromConfigDBO]).
-  final bool usesImperialUnits;
-  // Three independent unit preferences. Food covers serving (g/oz) and volume
-  // (ml/fl oz); height covers cm/ft; body weight is a three-way kg/lb/st.
-  final bool usesImperialFoodUnits;
-  final bool usesImperialHeightUnits;
-  final BodyWeightUnit bodyWeightUnit;
   final double? userKcalAdjustment;
   final double? userCarbGoalPct;
   final double? userProteinGoalPct;
   final double? userFatGoalPct;
   final bool showActivityTracking;
   final bool showMealMacros;
-  final bool notificationsEnabled;
-  final int notificationHour;
-  final int notificationMinute;
   final String? selectedLocale;
   final bool showMicronutrients; // #237
-  final bool usesKilojoules; // #177
   final Map<String, int> mealKcalSharesPct; // #150
-  final Map<String, int>? diarySortPreferences;
   // #160 follow-up: per-nutrient show/hide overrides for the daily panel.
   // Keys are nutrient identifiers (see `DailyNutrientPanel.nutrientKeys`),
   // values are explicit user overrides. A nutrient not present in this map
   // falls back to the default, which is currently "visible" for every
   // nutrient — see [isNutrientVisible].
   final Map<String, bool> nutrientPanelVisibility;
-  final int dayStartOffsetHours; // #139: 0-23, default 0 (wall-clock midnight)
-  final int
-  dayStartOffsetMinutes; // #139 follow-up: 0-59, composes additively with hours
   // #32: nullable so "I haven't picked yet" can fall back to a
   // gendered default at read time. Once the user has touched the
   // setting, their override is persisted and survives a profile edit.
   final int? dailyWaterGoalMl;
-  // #84: whether the user has acknowledged the one-time content warning
-  // shown before the fasting timer becomes usable. Defaults to false; the
-  // warning is shown until the user explicitly taps "I understand, enable
-  // timer", which flips this to true.
-  final bool fastingWarningAcknowledged;
   // #165: explicit user override for the scanner's portrait lock. Null means
   // "follow the device" — the scanner falls back to locking portrait on
   // phone-sized screens and leaving rotation free on tablets. Once the user
@@ -86,79 +64,6 @@ class ConfigEntity extends Equatable {
   /// `lib/core/utils/demo/demo_seeder.dart`.
   final bool isDemoData;
 
-  /// Whether workouts are imported from Health Connect / Apple Health.
-  /// Off until the user opts in, so no health data is read by default.
-  final bool healthImportEnabled;
-
-  /// Share of an imported workout's device-reported energy that counts
-  /// toward the daily goal, as a fraction in [minHealthWorkoutKcalMultiplier]
-  /// .. [maxHealthWorkoutKcalMultiplier]. Null means the user has not been
-  /// given a suggestion yet — read it through
-  /// [effectiveHealthWorkoutKcalMultiplier], never directly.
-  final double? healthWorkoutKcalMultiplier;
-
-  /// End of the window covered by the last successful import, or null if
-  /// nothing has been imported yet (which backfills
-  /// [healthImportBackfillDays] on the first run).
-  final DateTime? healthLastImportAt;
-
-  /// External record ids of imported workouts the user deleted, mapped to the
-  /// workout's own start time. The importer skips them, so a deletion sticks
-  /// instead of being undone by the next overlapping read. Empty when nothing
-  /// has been deleted.
-  ///
-  /// The date is what bounds the list (#768): see
-  /// [oldestUsefulTombstone] for the instant before which a tombstone can
-  /// never match again.
-  final Map<String, DateTime> healthDeletedWorkouts;
-
-  /// Undated tombstones from before #768, which only a pre-release install can
-  /// have. Kept separate rather than given an invented date, so that mapping a
-  /// stored config into an entity stays a pure function of that config.
-  ///
-  /// They are folded into the dated map — and cleared — by the next write
-  /// through `ConfigDataSource`. Until then they still have to be *visible*,
-  /// which is what [healthDeletedExternalIds] is for: a read path that ignored
-  /// them would re-import every workout the user had already deleted.
-  final Set<String> legacyHealthDeletedExternalIds;
-
-  /// Every id the importer must skip, dated or not. All its dedupe set needs.
-  Set<String> get healthDeletedExternalIds => {
-    ...healthDeletedWorkouts.keys,
-    ...legacyHealthDeletedExternalIds,
-  };
-
-  /// The earliest instant any future import could ask the platform about, and
-  /// therefore the point before which a tombstone is dead weight rather than
-  /// protection.
-  ///
-  /// Two windows have to be survivable, so this is the earlier of them:
-  ///
-  ///  * the window the *next* run will use — [healthLastImportAt] pushed back
-  ///    by the importer's overlap tolerance;
-  ///  * a full backfill, which is what a run with no watermark asks for.
-  ///
-  /// The watermark only ever moves forward, so the first of those advances and
-  /// the list drains. The second is the floor: if a watermark were ever lost
-  /// without the tombstones going with it, the next run would reach back
-  /// [healthImportBackfillDays] and needs its tombstones intact. Taking the
-  /// earlier of the two costs a few stale entries and cannot prune one that is
-  /// still doing work.
-  static DateTime oldestUsefulTombstone({
-    required DateTime now,
-    required DateTime? lastImportAt,
-    required Duration overlapTolerance,
-  }) {
-    final backfillFloor = now
-        .subtract(const Duration(days: healthImportBackfillDays))
-        .subtract(overlapTolerance);
-    if (lastImportAt == null) return backfillFloor;
-    final nextWindowStart = lastImportAt.subtract(overlapTolerance);
-    return nextWindowStart.isBefore(backfillFloor)
-        ? nextWindowStart
-        : backfillFloor;
-  }
-
   /// #1126: default the meal-detail unit dropdown to weight/volume even
   /// when the food has a scalable serving. False = keep the pre-existing
   /// behaviour (prefer serving whenever one exists) — flipped only from
@@ -173,16 +78,6 @@ class ConfigEntity extends Equatable {
   /// checkbox is an acknowledgement and no legal basis rests on it, so there
   /// is nothing here to re-collect — this only answers "have they been told".
   final int policyNoticeRevisionSeen;
-
-  /// Bounds on the calorie-credit multiplier. The floor sits at 50% because
-  /// even the most compensating decile in Careau et al. 2021 keeps roughly
-  /// half of the exercise deficit; the ceiling is "credit every calorie",
-  /// which is what the app did before the setting existed.
-  static const double minHealthWorkoutKcalMultiplier = 0.5;
-  static const double maxHealthWorkoutKcalMultiplier = 1.0;
-
-  /// How far back the very first import reaches when there is no watermark.
-  static const int healthImportBackfillDays = 30;
 
   /// Default daily water goal in millilitres for the home chip when the
   /// user has not picked one yet.
@@ -263,46 +158,23 @@ class ConfigEntity extends Equatable {
     this.todaySectionOrder = todaySectionIds,
     this.todaySectionVisibility = const <String, bool>{},
     this.showFoodPhotos = true,
-    this.usesImperialUnits = false,
-    this.usesImperialFoodUnits = false,
-    this.usesImperialHeightUnits = false,
-    this.bodyWeightUnit = BodyWeightUnit.kg,
     this.userKcalAdjustment,
     this.userCarbGoalPct,
     this.userProteinGoalPct,
     this.userFatGoalPct,
     this.showActivityTracking = true,
     this.showMealMacros = true,
-    this.notificationsEnabled = false,
-    this.notificationHour = 8,
-    this.notificationMinute = 0,
     this.selectedLocale,
     this.showMicronutrients = false,
-    this.usesKilojoules = false,
     this.mealKcalSharesPct = defaultMealKcalSharesPct,
-    this.diarySortPreferences,
     this.nutrientPanelVisibility = const <String, bool>{},
-    this.dayStartOffsetHours = 0,
-    this.dayStartOffsetMinutes = 0,
     this.dailyWaterGoalMl,
-    this.fastingWarningAcknowledged = false,
     this.scannerPortraitLock,
     this.foodSourceToggles = const <String, bool>{},
     this.isDemoData = false,
-    this.healthImportEnabled = false,
-    this.healthWorkoutKcalMultiplier,
-    this.healthLastImportAt,
-    this.healthDeletedWorkouts = const <String, DateTime>{},
-    this.legacyHealthDeletedExternalIds = const <String>{},
     this.policyNoticeRevisionSeen = 0,
     this.defaultToRawFoodUnits = false,
   });
-
-  /// The multiplier the importer actually applies. Falls back to crediting
-  /// every device-reported calorie, which is what a user who has never seen
-  /// the setting would expect from the rest of the app.
-  double get effectiveHealthWorkoutKcalMultiplier =>
-      healthWorkoutKcalMultiplier ?? maxHealthWorkoutKcalMultiplier;
 
   /// Resolves the daily water goal for the home chip. Returns the user's
   /// stored override if one exists, otherwise the gendered seed default
@@ -355,12 +227,11 @@ class ConfigEntity extends Equatable {
   bool isFoodSourceEnabled(String sourceCode) =>
       foodSourceToggles[sourceCode] ?? true;
 
-  /// The combined day-start offset in minutes — what callers actually need
-  /// when comparing two `DateTime`s under the configured boundary. Hours and
-  /// minutes compose additively, so 4 h + 30 m and 0 h + 270 m both resolve
-  /// to the same 270-minute shift.
-  int get dayStartOffsetTotalMinutes =>
-      dayStartOffsetHours * 60 + dayStartOffsetMinutes;
+  /// Kilo: the day always starts at midnight. The data layer still takes a
+  /// day boundary as parameters, so these stay as constants: always 0.
+  int get dayStartOffsetHours => 0;
+  int get dayStartOffsetMinutes => 0;
+  int get dayStartOffsetTotalMinutes => 0;
 
   factory ConfigEntity.fromConfigDBO(ConfigDBO dbo) => ConfigEntity(
     dbo.hasAcceptedDisclaimer,
@@ -376,54 +247,25 @@ class ConfigEntity extends Equatable {
         ? Map<String, bool>.from(dbo.todaySectionVisibility!)
         : const <String, bool>{},
     showFoodPhotos: dbo.showFoodPhotos ?? true,
-    usesImperialUnits: dbo.usesImperialUnits ?? false,
-    usesImperialFoodUnits:
-        dbo.usesImperialFoodUnits ?? (dbo.usesImperialUnits ?? false),
-    usesImperialHeightUnits:
-        dbo.usesImperialHeightUnits ?? (dbo.usesImperialUnits ?? false),
-    bodyWeightUnit: dbo.bodyWeightUnitIndex != null
-        ? BodyWeightUnit.fromIndex(dbo.bodyWeightUnitIndex!)
-        : ((dbo.usesImperialUnits ?? false)
-              ? BodyWeightUnit.lb
-              : BodyWeightUnit.kg),
     userKcalAdjustment: dbo.userKcalAdjustment,
     userCarbGoalPct: dbo.userCarbGoalPct,
     userProteinGoalPct: dbo.userProteinGoalPct,
     userFatGoalPct: dbo.userFatGoalPct,
     showActivityTracking: dbo.showActivityTracking ?? true,
     showMealMacros: dbo.showMealMacros ?? true,
-    notificationsEnabled: dbo.notificationsEnabled ?? false,
-    notificationHour: dbo.notificationHour ?? 8,
-    notificationMinute: dbo.notificationMinute ?? 0,
     selectedLocale: dbo.selectedLocale,
     showMicronutrients: dbo.showMicronutrients ?? false,
-    usesKilojoules: dbo.usesKilojoules ?? false,
     mealKcalSharesPct:
         _sanitiseShares(dbo.mealKcalSharesPct) ?? defaultMealKcalSharesPct,
-    diarySortPreferences: dbo.diarySortPreferences,
     nutrientPanelVisibility:
         dbo.nutrientPanelVisibility ?? const <String, bool>{},
-    dayStartOffsetHours: _normaliseOffsetHours(dbo.dayStartOffsetHours),
-    dayStartOffsetMinutes: _normaliseOffsetMinutes(dbo.dayStartOffsetMinutes),
     dailyWaterGoalMl: _normaliseWaterGoal(dbo.dailyWaterGoalMl),
-    fastingWarningAcknowledged: dbo.fastingWarningAcknowledged ?? false,
     scannerPortraitLock: dbo.scannerPortraitLock,
     foodSourceToggles: dbo.foodSourceToggles != null
         ? Map<String, bool>.from(dbo.foodSourceToggles!)
         : const <String, bool>{},
     isDemoData: dbo.isDemoData ?? false,
-    healthImportEnabled: dbo.healthImportEnabled ?? false,
-    healthWorkoutKcalMultiplier: _normaliseHealthMultiplier(
-      dbo.healthWorkoutKcalMultiplier,
-    ),
-    healthLastImportAt: dbo.healthLastImportAt,
     policyNoticeRevisionSeen: dbo.policyNoticeRevisionSeen ?? 0,
-    healthDeletedWorkouts: dbo.healthDeletedWorkouts != null
-        ? Map<String, DateTime>.from(dbo.healthDeletedWorkouts!)
-        : const <String, DateTime>{},
-    legacyHealthDeletedExternalIds: dbo.healthDeletedExternalIds != null
-        ? Set<String>.from(dbo.healthDeletedExternalIds!)
-        : const <String>{},
     defaultToRawFoodUnits: dbo.defaultToRawFoodUnits ?? false,
   );
 
@@ -443,21 +285,6 @@ class ConfigEntity extends Equatable {
     return {for (final k in keys) k: raw[k] ?? 0};
   }
 
-  static int _normaliseOffsetHours(int? raw) {
-    if (raw == null) return 0;
-    if (raw < 0 || raw > 23) return 0;
-    return raw;
-  }
-
-  // Defensive clamp so a corrupt or hand-edited Hive value can't push the
-  // total offset past the next wall-clock day. 0-59 is the supported range.
-  static int _normaliseOffsetMinutes(int? raw) {
-    if (raw == null) return 0;
-    if (raw < 0) return 0;
-    if (raw > 59) return 59;
-    return raw;
-  }
-
   // Defensive clamp on the persisted water goal. null means "no
   // override stored" — caller falls back to the gendered seed in
   // [seedWaterGoalForGender]. A non-null value outside 100–10000 ml is
@@ -468,24 +295,6 @@ class ConfigEntity extends Equatable {
     return raw;
   }
 
-  // Defensive clamp on the persisted calorie-credit multiplier. Null means
-  // "no suggestion stored" — [effectiveHealthWorkoutKcalMultiplier] then
-  // credits the full device figure. A stored value outside the supported
-  // range is treated as corrupt and dropped to null rather than silently
-  // scaling every future import by a nonsense factor.
-  static double? _normaliseHealthMultiplier(double? raw) {
-    if (raw == null) return null;
-    if (raw < minHealthWorkoutKcalMultiplier ||
-        raw > maxHealthWorkoutKcalMultiplier) {
-      return null;
-    }
-    return raw;
-  }
-
-  // Defensive clamp on the persisted accent colour. Null means "no custom
-  // colour stored" — the platform default kicks in. Anything else is
-  // accepted as a 32-bit ARGB int (negative values come from packing the
-  // top byte's alpha=0xFF, so don't try to reject them on range).
   /// Keeps a stored order but adds sections it does not know yet (at
   /// the end) and drops ids that no longer exist.
   static List<String> _normaliseTodayOrder(List<String>? stored) {
@@ -506,37 +315,20 @@ class ConfigEntity extends Equatable {
     hasAcceptedDisclaimer,
     hasAcceptedPolicy,
     hasAcceptedSendAnonymousData,
-    usesImperialUnits,
-    usesImperialFoodUnits,
-    usesImperialHeightUnits,
-    bodyWeightUnit,
     userKcalAdjustment,
     userCarbGoalPct,
     userProteinGoalPct,
     userFatGoalPct,
     showActivityTracking,
     showMealMacros,
-    notificationsEnabled,
-    notificationHour,
-    notificationMinute,
     selectedLocale,
     showMicronutrients,
-    usesKilojoules,
     mealKcalSharesPct,
-    diarySortPreferences,
     nutrientPanelVisibility,
-    dayStartOffsetHours,
-    dayStartOffsetMinutes,
     dailyWaterGoalMl,
-    fastingWarningAcknowledged,
     scannerPortraitLock,
     foodSourceToggles,
     isDemoData,
-    healthImportEnabled,
-    healthWorkoutKcalMultiplier,
-    healthLastImportAt,
-    healthDeletedWorkouts,
-    legacyHealthDeletedExternalIds,
     policyNoticeRevisionSeen,
     defaultToRawFoodUnits,
   ];

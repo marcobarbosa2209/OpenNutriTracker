@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
 import 'package:opennutritracker/core/utils/locale_units.dart';
 import 'package:opennutritracker/core/utils/off_country.dart';
 import 'package:opennutritracker/features/add_meal/data/dto/sp/sp_const.dart';
@@ -33,54 +32,6 @@ void main() {
     test('returns null for an unmapped or country-less locale', () {
       expect(OffCountry.fromLocale('en'), isNull);
       expect(OffCountry.fromLocale('xx_ZZ'), isNull);
-    });
-  });
-
-  group('LocaleUnitDefaults.fromLocale', () {
-    test('US is fully imperial', () {
-      final defaults = LocaleUnitDefaults.fromLocale('en_US');
-
-      expect(defaults.heightUsesImperial, isTrue);
-      expect(defaults.bodyWeightUnit, BodyWeightUnit.lb);
-      expect(defaults.foodUsesImperial, isTrue);
-    });
-
-    test('Liberia and Myanmar match the US', () {
-      for (final locale in ['en_LR', 'my_MM']) {
-        final defaults = LocaleUnitDefaults.fromLocale(locale);
-        expect(defaults.heightUsesImperial, isTrue, reason: locale);
-        expect(defaults.bodyWeightUnit, BodyWeightUnit.lb, reason: locale);
-        expect(defaults.foodUsesImperial, isTrue, reason: locale);
-      }
-    });
-
-    test('GB gets feet and stones but metric food', () {
-      final defaults = LocaleUnitDefaults.fromLocale('en_GB');
-
-      expect(defaults.heightUsesImperial, isTrue);
-      expect(defaults.bodyWeightUnit, BodyWeightUnit.st);
-      expect(
-        defaults.foodUsesImperial,
-        isFalse,
-        reason: 'UK food labelling is metric',
-      );
-    });
-
-    test('unlisted countries stay metric', () {
-      for (final locale in ['de_DE', 'fr_FR', 'en_CA', 'en_AU', 'ja_JP']) {
-        final defaults = LocaleUnitDefaults.fromLocale(locale);
-        expect(defaults.heightUsesImperial, isFalse, reason: locale);
-        expect(defaults.bodyWeightUnit, BodyWeightUnit.kg, reason: locale);
-        expect(defaults.foodUsesImperial, isFalse, reason: locale);
-      }
-    });
-
-    test('a locale without a country falls back to metric', () {
-      for (final locale in ['en', 'C', '']) {
-        final defaults = LocaleUnitDefaults.fromLocale(locale);
-        expect(defaults.heightUsesImperial, isFalse, reason: locale);
-        expect(defaults.bodyWeightUnit, BodyWeightUnit.kg, reason: locale);
-      }
     });
   });
 

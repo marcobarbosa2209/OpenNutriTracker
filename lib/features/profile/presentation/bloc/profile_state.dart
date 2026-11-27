@@ -18,12 +18,6 @@ class ProfileLoadedState extends ProfileState {
   final UserBMIEntity userBMI;
   final UserEntity userEntity;
 
-  // Granular unit preferences. Height (cm/ft) and body weight (kg/lb/st) are
-  // chosen independently of the food unit preference.
-  final BodyWeightUnit bodyWeightUnit;
-  final bool usesImperialHeightUnits;
-  // #1306: water amounts follow the food unit preference (ml / fl oz).
-  final bool usesImperialFoodUnits;
   // #32: resolved daily water goal in millilitres, with the user's
   // override applied (or the gendered seed if none is stored yet). The
   // profile entry subtitle shows this so the user sees the value the
@@ -33,19 +27,9 @@ class ProfileLoadedState extends ProfileState {
   const ProfileLoadedState({
     required this.userBMI,
     required this.userEntity,
-    required this.bodyWeightUnit,
-    required this.usesImperialHeightUnits,
-    this.usesImperialFoodUnits = false,
     required this.effectiveWaterGoalMl,
   });
 
   @override
-  List<Object?> get props => [
-        userBMI,
-        userEntity,
-        bodyWeightUnit,
-        usesImperialHeightUnits,
-        usesImperialFoodUnits,
-        effectiveWaterGoalMl,
-      ];
+  List<Object?> get props => [userBMI, userEntity, effectiveWaterGoalMl];
 }

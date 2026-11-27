@@ -231,7 +231,7 @@ class BulkAddRow extends Equatable {
   /// The gap [amountNeedsCheck] cannot see, and deliberately so: that getter
   /// requires `resolved.parsed.quantity != null`, so it only ever speaks about
   /// a number somebody supplied. When nobody supplies one the row falls to
-  /// 100 g (1 oz imperial) and says nothing at all — the case where the app
+  /// 100 g and says nothing at all — the case where the app
   /// guesses hardest is the one case it stayed quiet about. #864.
   ///
   /// **Weaker than [amountNeedsCheck], and rendered more quietly.** That flag
@@ -452,7 +452,6 @@ class BulkAddBloc extends Bloc<BulkAddEvent, BulkAddState> {
       reading.result,
       emit,
       attempt: attempt,
-      usesImperialUnits: event.usesImperialUnits,
       source: reading.usedModel
           ? BulkAddReadSource.model
           : BulkAddReadSource.parser,
@@ -503,7 +502,6 @@ class BulkAddBloc extends Bloc<BulkAddEvent, BulkAddState> {
           result,
           emit,
           attempt: attempt,
-          usesImperialUnits: event.usesImperialUnits,
           source: BulkAddReadSource.photo,
         );
     }
@@ -532,7 +530,6 @@ class BulkAddBloc extends Bloc<BulkAddEvent, BulkAddState> {
     MealTextParseResult parsed,
     Emitter<BulkAddState> emit, {
     required int attempt,
-    required bool usesImperialUnits,
     required BulkAddReadSource source,
     MealTextModelFailure? modelFailure,
   }) async {
@@ -543,7 +540,6 @@ class BulkAddBloc extends Bloc<BulkAddEvent, BulkAddState> {
         BulkAddLoadedState(
           rows: const [],
           parseErrors: parsed.errors,
-          usesImperialUnits: usesImperialUnits,
           source: source,
           modelFailure: modelFailure,
         ),
@@ -562,21 +558,12 @@ class BulkAddBloc extends Bloc<BulkAddEvent, BulkAddState> {
               BulkAddRow(
                 resolved: item,
                 selectedIndex: item.selectedIndex,
-                amountText: _initialAmount(
-                  item.parsed,
-                  item.selected,
-                  usesImperialUnits,
-                ),
-                unit: _initialUnit(
-                  item.parsed,
-                  item.selected,
-                  usesImperialUnits,
-                ),
+                amountText: _initialAmount(item.parsed, item.selected),
+                unit: _initialUnit(item.parsed, item.selected),
                 fromPhoto: source == BulkAddReadSource.photo,
               ),
           ],
           parseErrors: parsed.errors,
-          usesImperialUnits: usesImperialUnits,
           source: source,
           modelFailure: modelFailure,
         ),
@@ -591,11 +578,7 @@ class BulkAddBloc extends Bloc<BulkAddEvent, BulkAddState> {
   /// The parser leaves quantity null when the user stated none. Fall back to
   /// the same defaults the meal-detail screen already applies, so a bulk row
   /// and a hand-added row of the same food start from the same number.
-  String _initialAmount(
-    ParsedMealItem parsed,
-    MealEntity? meal,
-    bool usesImperialUnits,
-  ) {
+  String _initialAmount(ParsedMealItem parsed, MealEntity? meal) {
     final parsedQuantity = parsed.quantity;
     if (parsedQuantity != null) return _amountText(parsedQuantity);
 
@@ -603,20 +586,14 @@ class BulkAddBloc extends Bloc<BulkAddEvent, BulkAddState> {
       final serving = meal.servingQuantity;
       if (serving != null) return _amountText(serving);
     }
-    return usesImperialUnits ? '1' : '100';
+    return '100';
   }
 
-  String _initialUnit(
-    ParsedMealItem parsed,
-    MealEntity? meal,
-    bool usesImperialUnits,
-  ) {
+  String _initialUnit(ParsedMealItem parsed, MealEntity? meal) {
     final parsedUnit = parsed.unit;
     if (parsedUnit != null) return parsedUnit;
 
-    final fallback = usesImperialUnits
-        ? UnitDropdownItem.oz.toString()
-        : UnitDropdownItem.gml.toString();
+    final fallback = UnitDropdownItem.gml.toString();
     if (meal == null) return fallback;
 
     // The user named a portion, so their word decides which — "3 slices of
@@ -662,8 +639,8 @@ class BulkAddBloc extends Bloc<BulkAddEvent, BulkAddState> {
 
   /// Formats a quantity for the amount field, which accepts at most two
   /// decimals — [bulkAddQuantityPattern] is both the submit check and the
-  /// field's input formatter. A converted imperial quantity has
-  /// many more: `1 lb` is 453.59237 g. Prefilling that verbatim produced a row
+  /// field's input formatter. A converted quantity can have
+  /// many more. Prefilling that verbatim produced a row
   /// the submit check refused, with a message naming only the field, and
   /// because that check aborts the batch, one such row blocked every correct
   /// row beside it. The pattern is anchored, so the formatter then rejected
@@ -685,9 +662,6 @@ class BulkAddBloc extends Bloc<BulkAddEvent, BulkAddState> {
     ChangeRowCandidateEvent event,
     Emitter<BulkAddState> emit,
   ) {
-    final current = state;
-    final imperial = current is BulkAddLoadedState && current.usesImperialUnits;
-
     _updateRow(event.rowIndex, emit, (row) {
       final moved = row.copyWith(selectedIndex: event.candidateIndex);
       // A different food means different defaults. Re-derive them, or the
@@ -698,8 +672,8 @@ class BulkAddBloc extends Bloc<BulkAddEvent, BulkAddState> {
       // row: anything the user typed or chose outranks a default.
       if (!moved.isPristine) return moved;
       return moved.copyWith(
-        amountText: _initialAmount(row.resolved.parsed, moved.meal, imperial),
-        unit: _initialUnit(row.resolved.parsed, moved.meal, imperial),
+        amountText: _initialAmount(row.resolved.parsed, moved.meal),
+        unit: _initialUnit(row.resolved.parsed, moved.meal),
       );
     });
   }

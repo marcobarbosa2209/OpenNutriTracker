@@ -2,10 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
-import 'package:opennutritracker/core/data/data_source/user_activity_data_source.dart';
 import 'package:opennutritracker/core/data/data_source/user_activity_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/config_dbo.dart';
-import 'package:opennutritracker/core/data/dbo/fasting_session_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/favourite_meal_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/intake_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/meal_dbo.dart';
@@ -14,21 +12,14 @@ import 'package:opennutritracker/core/data/dbo/user_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/water_intake_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/weight_log_dbo.dart';
 import 'package:opennutritracker/core/domain/usecase/delete_all_user_data_usecase.dart';
-import 'package:opennutritracker/core/data/data_source/config_data_source.dart';
-import 'package:opennutritracker/core/data/repository/config_repository.dart';
-import 'package:opennutritracker/core/domain/entity/user_activity_entity.dart';
 import 'package:opennutritracker/core/utils/ai_credential_storage.dart';
-import 'package:opennutritracker/core/utils/daily_reminder_scheduler.dart';
-import 'package:opennutritracker/core/utils/notification_service.dart';
 import 'package:opennutritracker/core/utils/hive_db_provider.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
-import 'package:opennutritracker/core/utils/tracked_day_reconciler.dart';
 import 'package:opennutritracker/core/utils/widget/calorie_widget_labels.dart';
 import 'package:opennutritracker/core/utils/widget/calorie_widget_snapshot.dart';
 import 'package:opennutritracker/core/utils/widget/calorie_widget_writer.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
-import '../fixture/physical_activity_entity_fixtures.dart';
 import '../helpers/hive_test_setup.dart';
 
 /// In-memory stand-in for the platform keystore. The AI credentials live
@@ -93,11 +84,6 @@ class _MemoryStorage implements FlutterSecureStorage {
 /// reaches the platform plugin, which is not available here — and
 /// `_stopScheduledNotifications` wraps its calls in `_bestEffort`, so a
 /// throwing stand-in would be swallowed and prove nothing either way.
-class _SilentNotificationService extends NotificationService {
-  @override
-  Future<void> cancelAllScheduled() async {}
-}
-
 /// Records whether the wipe reached the iOS widget's copy of the figures,
 /// which lives in the App Group rather than in Hive.
 class _RecordingWidgetStore implements CalorieWidgetStore {
@@ -147,7 +133,6 @@ class _TestHiveDBProvider extends HiveDBProvider {
   final Box<TrackedDayDBO> trackedDay;
   final Box<WeightLogDBO> weight;
   final Box<WaterIntakeDBO> water;
-  final Box<FastingSessionDBO> fasting;
   final Box<FavouriteMealDBO> favourites;
   final Box<ConfigDBO> sharedAppConfig;
 
@@ -159,7 +144,6 @@ class _TestHiveDBProvider extends HiveDBProvider {
     required this.trackedDay,
     required this.weight,
     required this.water,
-    required this.fasting,
     required this.favourites,
     required this.sharedAppConfig,
   });
@@ -178,8 +162,6 @@ class _TestHiveDBProvider extends HiveDBProvider {
   Box<WeightLogDBO> get weightLogBox => weight;
   @override
   Box<WaterIntakeDBO> get waterIntakeBox => water;
-  @override
-  Box<FastingSessionDBO> get fastingBox => fasting;
   @override
   Box<FavouriteMealDBO> get favouriteMealBox => favourites;
   @override
@@ -214,7 +196,6 @@ void main() {
       trackedDay: await Hive.openBox<TrackedDayDBO>('wipe_tracked_$tag'),
       weight: await Hive.openBox<WeightLogDBO>('wipe_weight_$tag'),
       water: await Hive.openBox<WaterIntakeDBO>('wipe_water_$tag'),
-      fasting: await Hive.openBox<FastingSessionDBO>('wipe_fasting_$tag'),
       favourites: favouriteBox = await Hive.openBox<FavouriteMealDBO>(
         'wipe_favourites_$tag',
       ),
@@ -226,10 +207,6 @@ void main() {
     widgetStore = _RecordingWidgetStore();
     sut = DeleteAllUserDataUsecase(
       provider,
-      DailyReminderScheduler(
-        ConfigRepository(ConfigDataSource(provider)),
-        _SilentNotificationService(),
-      ),
       credentials,
       calorieWidgetStore: widgetStore,
     );
@@ -292,9 +269,7 @@ void main() {
   test('still clears the active profile boxes', () async {
     await configBox.put(
       'ConfigKey',
-      ConfigDBO.empty()
-        ..userKcalAdjustment = 300
-        ..healthImportEnabled = true,
+      ConfigDBO.empty()..userKcalAdjustment = 300,
     );
     await provider.trackedDay.put('2026-10-04', _row(DateTime(2026, 10, 4)));
 
@@ -303,45 +278,7 @@ void main() {
     // All the profile config keeps is the boundary its rows are keyed by.
     final config = configBox.get('ConfigKey')!;
     expect(config.userKcalAdjustment, isNull);
-    expect(config.healthImportEnabled, isNull);
     expect(provider.trackedDay.isEmpty, isTrue);
-  });
-
-  test('a profile reset, re-onboarded under a kept 04:00 boundary, does not '
-      'credit an activity before the boundary twice on activation', () async {
-    // #1317. The boundary is app-wide, so the reset keeps it, and the
-    // reset profile's rows are keyed by it from the first entry on.
-    final configs = ConfigDataSource(provider);
-    await configs.initializeConfig();
-    await configs.setConfigDayStartOffsetHours(4);
-    await configs.setConfigTrackedDaysOffsetMinutes(240);
-
-    await sut.deleteAll();
-    expect(configs.getConfigNow().trackedDaysOffsetMinutes, 240);
-
-    // Re-onboarded, then a 150 kcal walk logged from Home at 02:00: the
-    // Diary lists it on the 4th, so it raised the 4th's goal from 2000.
-    final at = DateTime(2026, 10, 5, 2);
-    await UserActivityDataSource(provider).addUserActivity(
-      UserActivityDBO.fromUserActivityEntity(
-        UserActivityEntity(
-          'walk',
-          30,
-          150,
-          at,
-          PhysicalActivityFixtures.moderateBicycling,
-        ),
-      ),
-    );
-    await provider.trackedDay.put(
-      '2026-10-04',
-      _row(DateTime(2026, 10, 4), calorieGoal: 2150),
-    );
-
-    await ensureTrackedDaysMatchEntries(provider, configs);
-
-    expect(provider.trackedDay.length, 1);
-    expect(provider.trackedDay.get('2026-10-04')!.calorieGoal, 2150);
   });
 
   test('clears the active profile\'s favourites', () async {
@@ -379,10 +316,6 @@ void main() {
 
     await DeleteAllUserDataUsecase(
       provider,
-      DailyReminderScheduler(
-        ConfigRepository(ConfigDataSource(provider)),
-        _SilentNotificationService(),
-      ),
       credentials,
       calorieWidgetStore: failing,
     ).deleteAll();
@@ -403,49 +336,5 @@ void main() {
     await sut.deleteAll();
 
     expect(appConfigBox.isNotEmpty, isTrue);
-  });
-
-  test('tells the running tip jar to forget its record before clearing the '
-      'flag, so a pending retry cannot save it back', () async {
-    await appConfigBox.put('ConfigKey', ConfigDBO.empty()..hasLeftTip = true);
-    await configBox.put('ConfigKey', ConfigDBO.empty());
-    final flagWhenTold = <bool?>[];
-    final withHook = DeleteAllUserDataUsecase(
-      provider,
-      DailyReminderScheduler(
-        ConfigRepository(ConfigDataSource(provider)),
-        _SilentNotificationService(),
-      ),
-      credentials,
-      calorieWidgetStore: widgetStore,
-      forgetTipRecord: () =>
-          flagWhenTold.add(appConfigBox.get('ConfigKey')!.hasLeftTip),
-    );
-
-    await withHook.deleteAll();
-
-    expect(flagWhenTold, [isTrue]);
-    expect(appConfigBox.get('ConfigKey')!.hasLeftTip, isNull);
-  });
-
-  test('clears the "you left a tip" line, and only that, from the shared '
-      'app box', () async {
-    // #1536: the Support page keeps one fact about tips, device-wide, beside
-    // the shared settings this reset otherwise leaves alone.
-    await appConfigBox.put(
-      'ConfigKey',
-      ConfigDBO.empty()
-        ..hasLeftTip = true
-        ..selectedLocale = 'de',
-    );
-    await configBox.put('ConfigKey', ConfigDBO.empty());
-    final configs = ConfigDataSource(provider);
-    expect(await configs.getHasLeftTip(), isTrue);
-
-    await sut.deleteAll();
-
-    expect(await configs.getHasLeftTip(), isFalse);
-    expect(appConfigBox.get('ConfigKey')!.hasLeftTip, isNull);
-    expect(appConfigBox.get('ConfigKey')!.selectedLocale, 'de');
   });
 }

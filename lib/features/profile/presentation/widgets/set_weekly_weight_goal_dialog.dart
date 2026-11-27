@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
 /// #284: Dialog for setting the weekly weight change rate. The dialog
@@ -38,21 +37,15 @@ class WeeklyWeightGoalSet extends WeeklyWeightGoalResult {
 
 class SetWeeklyWeightGoalDialog extends StatefulWidget {
   final double? currentGoalKg;
-  final BodyWeightUnit bodyWeightUnit;
 
-  const SetWeeklyWeightGoalDialog({
-    super.key,
-    required this.currentGoalKg,
-    required this.bodyWeightUnit,
-  });
+  const SetWeeklyWeightGoalDialog({super.key, required this.currentGoalKg});
 
   @override
   State<SetWeeklyWeightGoalDialog> createState() =>
       _SetWeeklyWeightGoalDialogState();
 }
 
-class _SetWeeklyWeightGoalDialogState
-    extends State<SetWeeklyWeightGoalDialog> {
+class _SetWeeklyWeightGoalDialogState extends State<SetWeeklyWeightGoalDialog> {
   // Slider range in kg/week: -1.0 (lose 1 kg/wk) to +1.0 (gain 1 kg/wk)
   static const double _minKg = -1.0;
   static const double _maxKg = 1.0;
@@ -67,55 +60,16 @@ class _SetWeeklyWeightGoalDialogState
     _selectedKg = _selectedKg.clamp(_minKg, _maxKg);
   }
 
-  double get _displayValue {
-    switch (widget.bodyWeightUnit) {
-      case BodyWeightUnit.kg:
-        return _selectedKg;
-      case BodyWeightUnit.lb:
-        return _selectedKg * 2.20462;
-      case BodyWeightUnit.st:
-        // For rates, show as decimal stones (total lbs / 14) with 'st' label.
-        return _selectedKg * 2.20462 / 14;
-    }
-  }
-
   String get _displayLabel {
     if (_selectedKg == 0.0) return S.of(context).goalMaintainWeight;
-    final sign = _displayValue > 0 ? '+' : '';
-    switch (widget.bodyWeightUnit) {
-      case BodyWeightUnit.kg:
-        final formatted = '$sign${_displayValue.toStringAsFixed(2)}';
-        return S.of(context).weeklyWeightGoalKgPerWeek(formatted);
-      case BodyWeightUnit.lb:
-        final formatted = '$sign${_displayValue.toStringAsFixed(2)}';
-        return S.of(context).weeklyWeightGoalLbsPerWeek(formatted);
-      case BodyWeightUnit.st:
-        final formatted = '$sign${_displayValue.toStringAsFixed(2)}';
-        return '$formatted ${S.of(context).stLabel}${S.of(context).trendsPerWeekSuffix}';
-    }
+    final sign = _selectedKg > 0 ? '+' : '';
+    final formatted = '$sign${_selectedKg.toStringAsFixed(2)}';
+    return S.of(context).weeklyWeightGoalKgPerWeek(formatted);
   }
 
-  String get _minLabel {
-    switch (widget.bodyWeightUnit) {
-      case BodyWeightUnit.kg:
-        return '-1.0 kg';
-      case BodyWeightUnit.lb:
-        return '-2.2 lbs';
-      case BodyWeightUnit.st:
-        return '-0.16 st';
-    }
-  }
+  String get _minLabel => '-1.0 kg';
 
-  String get _maxLabel {
-    switch (widget.bodyWeightUnit) {
-      case BodyWeightUnit.kg:
-        return '+1.0 kg';
-      case BodyWeightUnit.lb:
-        return '+2.2 lbs';
-      case BodyWeightUnit.st:
-        return '+0.16 st';
-    }
-  }
+  String get _maxLabel => '+1.0 kg';
 
   @override
   Widget build(BuildContext context) {
@@ -124,10 +78,7 @@ class _SetWeeklyWeightGoalDialogState
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            _displayLabel,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
+          Text(_displayLabel, style: Theme.of(context).textTheme.titleMedium),
           Slider(
             min: _minKg,
             max: _maxKg,
@@ -139,35 +90,32 @@ class _SetWeeklyWeightGoalDialogState
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                _minLabel,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-              Text(
-                _maxLabel,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
+              Text(_minLabel, style: Theme.of(context).textTheme.bodySmall),
+              Text(_maxLabel, style: Theme.of(context).textTheme.bodySmall),
             ],
           ),
         ],
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.of(context)
-              .pop<WeeklyWeightGoalResult>(const WeeklyWeightGoalCancelled()),
+          onPressed: () => Navigator.of(
+            context,
+          ).pop<WeeklyWeightGoalResult>(const WeeklyWeightGoalCancelled()),
           child: Text(S.of(context).dialogCancelLabel),
         ),
         // Always offer Reset — users need a way to fall back to the
         // overall weight goal (lose / maintain / gain) even if they
         // opened the slider once and never set an explicit weekly rate.
         TextButton(
-          onPressed: () => Navigator.of(context)
-              .pop<WeeklyWeightGoalResult>(const WeeklyWeightGoalCleared()),
+          onPressed: () => Navigator.of(
+            context,
+          ).pop<WeeklyWeightGoalResult>(const WeeklyWeightGoalCleared()),
           child: Text(S.of(context).buttonResetLabel),
         ),
         TextButton(
-          onPressed: () => Navigator.of(context)
-              .pop<WeeklyWeightGoalResult>(WeeklyWeightGoalSet(_selectedKg)),
+          onPressed: () => Navigator.of(
+            context,
+          ).pop<WeeklyWeightGoalResult>(WeeklyWeightGoalSet(_selectedKg)),
           child: Text(S.of(context).dialogOKLabel),
         ),
       ],

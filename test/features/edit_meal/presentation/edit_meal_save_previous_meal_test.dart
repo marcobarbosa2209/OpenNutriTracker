@@ -8,17 +8,12 @@ import 'package:opennutritracker/core/data/dbo/meal_dbo.dart';
 import 'package:opennutritracker/core/data/repository/config_repository.dart';
 import 'package:opennutritracker/core/data/repository/favourite_meal_repository.dart';
 import 'package:opennutritracker/core/data/repository/intake_repository.dart';
-import 'package:opennutritracker/core/domain/entity/app_theme_entity.dart';
-import 'package:opennutritracker/core/domain/entity/config_entity.dart';
 import 'package:opennutritracker/core/domain/entity/intake_type_entity.dart';
-import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
-import 'package:opennutritracker/core/utils/energy_unit_provider.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_nutriments_entity.dart';
 import 'package:opennutritracker/features/edit_meal/presentation/bloc/edit_meal_bloc.dart';
 import 'package:opennutritracker/features/edit_meal/presentation/edit_meal_screen.dart';
 import 'package:opennutritracker/generated/l10n.dart';
-import 'package:provider/provider.dart';
 
 import '../../../helpers/test_l10n.dart';
 
@@ -36,7 +31,6 @@ void main() {
     intakeRepository = _RecordingIntakeRepository();
     getIt.registerFactory<EditMealBloc>(
       () => EditMealBloc(
-        _FakeGetConfigUsecase(),
         dataSource,
         _FakeConfigRepository(),
         _FakeFavouriteMealRepository(),
@@ -79,45 +73,40 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
-      ChangeNotifierProvider<EnergyUnitProvider>(
-        create: (_) => EnergyUnitProvider(),
-        child: MaterialApp(
-          localizationsDelegates: const [S.delegate],
-          supportedLocales: S.supportedLocales,
-          onGenerateInitialRoutes: (_) => [
-            MaterialPageRoute<void>(
-              builder: (_) => const Scaffold(body: Text('custom meals')),
-            ),
-            MaterialPageRoute<void>(
-              settings: RouteSettings(
-                arguments: EditMealScreenArguments(
-                  DateTime(2026, 10, 18),
-                  meal,
-                  IntakeTypeEntity.breakfast,
-                  false,
-                  editOnly: true,
-                ),
+      MaterialApp(
+        localizationsDelegates: const [S.delegate],
+        supportedLocales: S.supportedLocales,
+        onGenerateInitialRoutes: (_) => [
+          MaterialPageRoute<void>(
+            builder: (_) => const Scaffold(body: Text('custom meals')),
+          ),
+          MaterialPageRoute<void>(
+            settings: RouteSettings(
+              arguments: EditMealScreenArguments(
+                DateTime(2026, 10, 18),
+                meal,
+                IntakeTypeEntity.breakfast,
+                editOnly: true,
               ),
-              builder: (_) => const EditMealScreen(),
             ),
-          ],
-          // Without a route factory MaterialApp builds no Navigator at all.
-          onGenerateRoute: (_) => null,
-        ),
+            builder: (_) => const EditMealScreen(),
+          ),
+        ],
+        // Without a route factory MaterialApp builds no Navigator at all.
+        onGenerateRoute: (_) => null,
       ),
     );
     await tester.pumpAndSettle();
   }
 
   Future<void> save(WidgetTester tester) async {
-    await tester.tap(
-      find.widgetWithText(FilledButton, l10nEn.buttonSaveLabel),
-    );
+    await tester.tap(find.widgetWithText(FilledButton, l10nEn.buttonSaveLabel));
     await tester.pumpAndSettle();
   }
 
-  testWidgets('adding a barcode saves with the meal as it was before',
-      (tester) async {
+  testWidgets('adding a barcode saves with the meal as it was before', (
+    tester,
+  ) async {
     await pumpEditor(tester, customMeal(code: 'uuid-oats', name: 'Oats'));
 
     await tester.enterText(
@@ -137,8 +126,9 @@ void main() {
     expect(find.text('custom meals'), findsOneWidget);
   });
 
-  testWidgets('renaming a meal without a code saves with its old name',
-      (tester) async {
+  testWidgets('renaming a meal without a code saves with its old name', (
+    tester,
+  ) async {
     await pumpEditor(tester, customMeal(code: null, name: 'Banana'));
 
     await tester.enterText(
@@ -157,8 +147,7 @@ void main() {
     expect(intakeRepository.moves.single.$2.name, equals('Banana, ripe'));
   });
 
-  testWidgets('blanking the barcode field removes the barcode',
-      (tester) async {
+  testWidgets('blanking the barcode field removes the barcode', (tester) async {
     await pumpEditor(tester, customMeal(code: '4006381333931', name: 'Oats'));
 
     await tester.enterText(
@@ -174,8 +163,9 @@ void main() {
     expect(previous?.code, equals('4006381333931'));
   });
 
-  testWidgets('a second tap on Save while the first is saving does nothing',
-      (tester) async {
+  testWidgets('a second tap on Save while the first is saving does nothing', (
+    tester,
+  ) async {
     await pumpEditor(tester, customMeal(code: '4006381333931', name: 'Oats'));
     await tester.enterText(
       find.widgetWithText(TextFormField, l10nEn.customMealBarcodeLabel),
@@ -183,8 +173,10 @@ void main() {
     );
     dataSource.gate = Completer<void>();
 
-    final saveButton =
-        find.widgetWithText(FilledButton, l10nEn.buttonSaveLabel);
+    final saveButton = find.widgetWithText(
+      FilledButton,
+      l10nEn.buttonSaveLabel,
+    );
     await tester.tap(saveButton);
     await tester.pump();
     await tester.tap(saveButton);
@@ -232,16 +224,6 @@ class _RecordingIntakeRepository implements IntakeRepository {
     moves.add((fromMealKey, toMeal));
     return 0;
   }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      throw UnimplementedError('Unexpected call: ${invocation.memberName}');
-}
-
-class _FakeGetConfigUsecase implements GetConfigUsecase {
-  @override
-  Future<ConfigEntity> getConfig() async =>
-      const ConfigEntity(true, true, false, AppThemeEntity.system);
 
   @override
   dynamic noSuchMethod(Invocation invocation) =>

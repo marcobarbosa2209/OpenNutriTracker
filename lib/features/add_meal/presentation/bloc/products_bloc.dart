@@ -1,7 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:logging/logging.dart';
-import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
 import 'package:opennutritracker/features/add_meal/domain/usecase/search_products_usecase.dart';
 import 'package:opennutritracker/features/add_meal/presentation/bloc/search_debounce.dart';
@@ -14,7 +13,6 @@ class ProductsBloc extends Bloc<ProductsEvent, ProductsState> {
   final log = Logger('ProductsBloc');
 
   final SearchProductsUseCase _searchProductUseCase;
-  final GetConfigUsecase _getConfigUsecase;
 
   String _searchString = "";
 
@@ -32,8 +30,7 @@ class ProductsBloc extends Bloc<ProductsEvent, ProductsState> {
   /// still the latest.
   int _generation = 0;
 
-  ProductsBloc(this._searchProductUseCase, this._getConfigUsecase)
-      : super(ProductsInitial()) {
+  ProductsBloc(this._searchProductUseCase) : super(ProductsInitial()) {
     on<LoadProductsEvent>(
       (event, emit) => _loadProducts(event.searchString, emit, force: true),
     );
@@ -98,7 +95,6 @@ class ProductsBloc extends Bloc<ProductsEvent, ProductsState> {
       final result = await _searchProductUseCase.searchOFFProductsByString(
         searchString,
       );
-      final config = await _getConfigUsecase.getConfig();
       // Cancelled by a newer debounced event while awaiting: the emit below
       // would be a no-op, so this run must not register as completed. A
       // newer run of another event type (submit, Retry, typing) is not
@@ -107,7 +103,6 @@ class ProductsBloc extends Bloc<ProductsEvent, ProductsState> {
       emit(
         ProductsLoadedState(
           products: result.meals,
-          usesImperialUnits: config.usesImperialFoodUnits,
           remoteSourceEmpty: result.remoteSourceEmpty,
           remoteSourceFailed: result.remoteSourceFailed,
           query: searchString,

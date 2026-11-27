@@ -13,7 +13,7 @@ void main() {
         localizationsDelegates: const [S.delegate],
         home: Scaffold(
           body: OnboardingBodyMeasurementsPageBody(
-            setButtonContent: (_, _, _, _, _, _, _) {},
+            setButtonContent: (_, _, _, _) {},
             showErrorsSignal: showErrors,
           ),
         ),
@@ -34,70 +34,6 @@ void main() {
     expect(find.text(l10nEn.onboardingWrongHeightLabel), findsOneWidget);
   });
 
-  testWidgets(
-    'Case 2: imperial height shows feet and inches fields, empty is not ready',
-    (WidgetTester tester) async {
-      bool? lastActive;
-      await tester.pumpWidget(
-        MaterialApp(
-          localizationsDelegates: const [S.delegate],
-          home: Scaffold(
-            body: OnboardingBodyMeasurementsPageBody(
-              setButtonContent: (active, _, _, _, _, _, _) =>
-                  lastActive = active,
-            ),
-          ),
-        ),
-      );
-
-      final imperialButton = find.byType(ToggleButtons).first;
-      await tester.tap(
-        find.descendant(
-          of: imperialButton,
-          matching: find.text(l10nEn.ftLabel),
-        ),
-      );
-      await tester.pump();
-
-      // Two coupled fields appear: feet (also matched by the toggle) and inches.
-      expect(find.text(l10nEn.ftLabel), findsWidgets);
-      expect(find.text(l10nEn.inLabel), findsOneWidget);
-      // Nothing entered yet, so the page is not ready to proceed.
-      expect(lastActive ?? false, isFalse);
-    },
-  );
-
-  testWidgets('Case 3: imperial feet field strips non-digits', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: const [S.delegate],
-        home: Scaffold(
-          body: OnboardingBodyMeasurementsPageBody(
-            setButtonContent: (_, _, _, _, _, _, _) {},
-          ),
-        ),
-      ),
-    );
-
-    await tester.tap(
-      find.descendant(
-        of: find.byType(ToggleButtons).first,
-        matching: find.text(l10nEn.ftLabel),
-      ),
-    );
-    await tester.pump();
-
-    // The feet field is the first raw TextField (the inches field is second).
-    final feetField = find.byType(TextField).at(0);
-    await tester.enterText(feetField, '5a-9@');
-    await tester.pump();
-
-    // digitsOnly leaves just the digits.
-    expect(find.text('59'), findsOneWidget);
-  });
-
   testWidgets('Case 5: Value is empty string with decimal units', (
     WidgetTester tester,
   ) async {
@@ -108,18 +44,12 @@ void main() {
         localizationsDelegates: const [S.delegate],
         home: Scaffold(
           body: OnboardingBodyMeasurementsPageBody(
-            setButtonContent: (_, _, _, _, _, _, _) {},
+            setButtonContent: (_, _, _, _) {},
             showErrorsSignal: showErrors,
           ),
         ),
       ),
     );
-
-    final metricButton = find.byType(ToggleButtons).first;
-    await tester.tap(
-      find.descendant(of: metricButton, matching: find.text(l10nEn.cmLabel)),
-    );
-    await tester.pump();
 
     final heightField = find.byType(TextFormField).first;
     await tester.enterText(heightField, '');
@@ -144,18 +74,12 @@ void main() {
         localizationsDelegates: const [S.delegate],
         home: Scaffold(
           body: OnboardingBodyMeasurementsPageBody(
-            setButtonContent: (_, _, _, _, _, _, _) {},
+            setButtonContent: (_, _, _, _) {},
             showErrorsSignal: showErrors,
           ),
         ),
       ),
     );
-
-    final metricButton = find.byType(ToggleButtons).first;
-    await tester.tap(
-      find.descendant(of: metricButton, matching: find.text(l10nEn.cmLabel)),
-    );
-    await tester.pump();
 
     final heightField = find.byType(TextFormField).first;
     await tester.enterText(heightField, '9');
@@ -165,40 +89,6 @@ void main() {
     await tester.pump();
 
     expect(find.text(l10nEn.onboardingWrongHeightLabel), findsOneWidget);
-  });
-
-  testWidgets('Case 4: imperial feet + inches with a weight is accepted', (
-    WidgetTester tester,
-  ) async {
-    bool? lastActive;
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: const [S.delegate],
-        home: Scaffold(
-          body: OnboardingBodyMeasurementsPageBody(
-            setButtonContent: (active, _, _, _, _, _, _) => lastActive = active,
-          ),
-        ),
-      ),
-    );
-
-    await tester.tap(
-      find.descendant(
-        of: find.byType(ToggleButtons).first,
-        matching: find.text(l10nEn.ftLabel),
-      ),
-    );
-    await tester.pump();
-
-    // Feet and inches are the first two raw TextFields; weight stays a kg
-    // TextFormField.
-    await tester.enterText(find.byType(TextField).at(0), '5'); // feet
-    await tester.enterText(find.byType(TextField).at(1), '9'); // inches
-    await tester.pump();
-    await tester.enterText(find.byType(TextFormField).at(0), '70'); // weight kg
-    await tester.pump();
-
-    expect(lastActive, isTrue);
   });
 
   testWidgets('Case 7: Metric selected and value is 6.7 (should be valid)', (
@@ -211,18 +101,12 @@ void main() {
         localizationsDelegates: const [S.delegate],
         home: Scaffold(
           body: OnboardingBodyMeasurementsPageBody(
-            setButtonContent: (_, _, _, _, _, _, _) {},
+            setButtonContent: (_, _, _, _) {},
             showErrorsSignal: showErrors,
           ),
         ),
       ),
     );
-
-    final metricButton = find.byType(ToggleButtons).first;
-    await tester.tap(
-      find.descendant(of: metricButton, matching: find.text(l10nEn.cmLabel)),
-    );
-    await tester.pump();
 
     final heightField = find.byType(TextFormField).first;
     await tester.enterText(heightField, '6.7');
@@ -253,7 +137,7 @@ void main() {
         localizationsDelegates: const [S.delegate],
         home: Scaffold(
           body: OnboardingBodyMeasurementsPageBody(
-            setButtonContent: (_, _, _, _, _, _, _) {},
+            setButtonContent: (_, _, _, _) {},
           ),
         ),
       ),
@@ -282,7 +166,7 @@ void main() {
           localizationsDelegates: const [S.delegate],
           home: Scaffold(
             body: OnboardingBodyMeasurementsPageBody(
-              setButtonContent: (_, _, _, _, _, _, _) {},
+              setButtonContent: (_, _, _, _) {},
             ),
           ),
         ),
@@ -312,7 +196,7 @@ void main() {
         localizationsDelegates: const [S.delegate],
         home: Scaffold(
           body: OnboardingBodyMeasurementsPageBody(
-            setButtonContent: (_, _, _, _, _, _, _) {},
+            setButtonContent: (_, _, _, _) {},
             showErrorsSignal: showErrors,
           ),
         ),
@@ -333,70 +217,4 @@ void main() {
 
     expect(find.text(l10nEn.onboardingWrongWeightLabel), findsOneWidget);
   });
-
-  // Regression coverage: switching the body-weight unit used to leave the
-  // shared kg/lb text field showing the stale, unconverted number under its
-  // new unit label instead of recomputing it — see the "onboarding weight
-  // unit toggle" fix.
-  testWidgets('Weight field: switching kg -> lb converts the displayed value', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: const [S.delegate],
-        home: Scaffold(
-          body: OnboardingBodyMeasurementsPageBody(
-            setButtonContent: (_, _, _, _, _, _, _) {},
-          ),
-        ),
-      ),
-    );
-
-    final weightField = find.byType(TextFormField).at(1);
-    await tester.enterText(weightField, '80');
-    await tester.pump();
-
-    await tester.tap(find.text(l10nEn.lbsLabel));
-    await tester.pump();
-
-    // 80 kg -> 176.4 lb (UnitCalc.kgToLbs), not a stale "80".
-    expect(find.text('176.4'), findsOneWidget);
-    expect(find.text('80'), findsNothing);
-  });
-
-  testWidgets(
-    'Weight field: value survives a round trip through the stones unit',
-    (WidgetTester tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          localizationsDelegates: const [S.delegate],
-          home: Scaffold(
-            body: OnboardingBodyMeasurementsPageBody(
-              setButtonContent: (_, _, _, _, _, _, _) {},
-            ),
-          ),
-        ),
-      );
-
-      final weightField = find.byType(TextFormField).at(1);
-      await tester.enterText(weightField, '80');
-      await tester.pump();
-
-      await tester.tap(find.text(l10nEn.stLabel));
-      await tester.pump();
-
-      // 80 kg -> 12 st 8.4 lb; the stones/pounds fields must show the just
-      // -typed value, not be blank (which the initialWeightKg-only seed bug
-      // used to produce).
-      expect(find.text('12'), findsOneWidget);
-      expect(find.text('8.4'), findsOneWidget);
-
-      await tester.tap(find.text(l10nEn.kgLabel));
-      await tester.pump();
-
-      // Back to kg: the shared field must show the original 80, not be blank
-      // or stuck showing a stones-unit value.
-      expect(find.text('80'), findsOneWidget);
-    },
-  );
 }

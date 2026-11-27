@@ -16,15 +16,11 @@ import 'package:opennutritracker/features/diary/presentation/bloc/diary_bloc.dar
 import 'package:opennutritracker/features/home/presentation/bloc/home_bloc.dart';
 import 'package:opennutritracker/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:opennutritracker/features/settings/presentation/bloc/settings_bloc.dart';
-import 'package:opennutritracker/features/settings/presentation/bloc/tip_jar_cubit.dart';
-import 'package:opennutritracker/features/settings/presentation/support/support_screen.dart';
-import 'package:opennutritracker/features/settings/presentation/widgets/settings_rows.dart';
 import 'package:opennutritracker/features/settings/presentation/widgets/ai_assist_dialog.dart';
 import 'package:opennutritracker/features/settings/settings_screen.dart';
 import 'package:opennutritracker/features/trends/presentation/bloc/trends_bloc.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
-import '../../helpers/fake_tip_store.dart';
 import '../../helpers/test_l10n.dart';
 
 /// A loaded settings screen without the config box behind it.
@@ -36,7 +32,7 @@ import '../../helpers/test_l10n.dart';
 class _FakeSettingsBloc extends Fake implements SettingsBloc {
   @override
   SettingsState get state =>
-      const SettingsLoadedState('1.0.0', false, AppThemeEntity.system, false);
+      const SettingsLoadedState('1.0.0', AppThemeEntity.system);
 
   @override
   Stream<SettingsState> get stream => const Stream<SettingsState>.empty();
@@ -243,16 +239,15 @@ void main() {
       // scrolls to a computed offset, which a fling never rests at. So this
       // pins the structural property the fix rests on instead, and says so
       // rather than implying wider cover.
-      await tester.pumpWidget(
-        embeddedIn(const SettingsScreen(embedded: true)),
-      );
+      await tester.pumpWidget(embeddedIn(const SettingsScreen(embedded: true)));
       await tester.pumpAndSettle();
 
       final scrollables = tester.widgetList(find.byType(Scrollable));
       expect(
         scrollables,
         hasLength(1),
-        reason: 'only the host scrollable — the embedded settings must add '
+        reason:
+            'only the host scrollable — the embedded settings must add '
             'none of its own',
       );
     });
@@ -411,7 +406,7 @@ void main() {
     await tester.scrollUntilVisible(nextRow, 200, scrollable: scrollable);
     await tester.ensureVisible(nextRow);
     await tester.pumpAndSettle();
-    expect(find.bySemanticsIdentifier('settings-health-sync'), findsOneWidget);
+    expect(nextRow, findsOneWidget);
     expect(aiRow, findsNothing);
   });
 
@@ -511,52 +506,5 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(diaryBloc.added, contains(isA<LoadDiaryYearEvent>()));
-  });
-
-  testWidgets('Support OpenNutriTracker is the first About row, with a '
-      'chevron, and opens the Support page (#1536)', (tester) async {
-    final store = FakeTipStore();
-    addTearDown(store.dispose);
-    locator.registerSingleton<TipJarCubit>(TipJarCubit(store, FakeTipConfig()));
-    await tester.pumpWidget(_app());
-    await tester.pumpAndSettle();
-
-    final support = find.text(l10nEn.settingsSupportLabel);
-    await tester.scrollUntilVisible(support, 300);
-    await tester.pumpAndSettle();
-
-    // In the About card, above what used to be its first row.
-    final group = find.ancestor(
-      of: support,
-      matching: find.byType(SettingsGroup),
-    );
-    for (final row in [
-      l10nEn.settingsPrivacySettings,
-      l10nEn.settingsReportErrorLabel,
-      l10nEn.settingAboutLabel,
-    ]) {
-      expect(
-        find.descendant(of: group, matching: find.text(row)),
-        findsOneWidget,
-      );
-    }
-    expect(
-      tester.getTopLeft(support).dy,
-      lessThan(tester.getTopLeft(find.text(l10nEn.settingsPrivacySettings)).dy),
-    );
-    expect(find.text(l10nEn.settingsSupportSubtitle), findsOneWidget);
-
-    Finder chevronIn(Finder title) => find.descendant(
-      of: find.ancestor(of: title, matching: find.byType(ListTile)),
-      matching: find.byIcon(Icons.chevron_right_rounded),
-    );
-    expect(chevronIn(support), findsOneWidget);
-    // The rest of About is unchanged: no chevrons there.
-    expect(chevronIn(find.text(l10nEn.settingsReportErrorLabel)), findsNothing);
-
-    await tester.tap(support);
-    await tester.pumpAndSettle();
-
-    expect(find.byType(SupportScreen), findsOneWidget);
   });
 }

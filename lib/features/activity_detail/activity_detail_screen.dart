@@ -7,9 +7,7 @@ import 'package:opennutritracker/core/domain/entity/user_entity.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_card.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
-import 'package:opennutritracker/core/utils/calc/unit_calc.dart';
 import 'package:opennutritracker/core/utils/energy_display.dart';
-import 'package:opennutritracker/core/utils/energy_unit_provider.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/core/utils/navigation_options.dart';
 import 'package:opennutritracker/core/utils/navigation_predicates.dart';
@@ -21,7 +19,6 @@ import 'package:opennutritracker/features/diary/presentation/bloc/calendar_day_b
 import 'package:opennutritracker/features/diary/presentation/bloc/diary_bloc.dart';
 import 'package:opennutritracker/features/home/presentation/bloc/home_bloc.dart';
 import 'package:opennutritracker/generated/l10n.dart';
-import 'package:provider/provider.dart';
 
 class ActivityDetailScreen extends StatefulWidget {
   const ActivityDetailScreen({super.key});
@@ -220,17 +217,8 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
     );
   }
 
-  /// For a Custom activity the typed value is read in whichever unit the
-  /// user is currently displaying (kcal or kJ) and converted back to kcal
-  /// before it reaches the bloc. Everything stored on UserActivityDBO
-  /// stays in kcal regardless of the display setting, so toggling units
-  /// later just re-renders the same underlying energy.
-  double _convertTypedToKcal(double typed) {
-    if (!activityEntity.isCustom) return typed;
-    final usesKj =
-        Provider.of<EnergyUnitProvider>(context, listen: false).usesKilojoules;
-    return usesKj ? UnitCalc.kjToKcal(typed) : typed;
-  }
+  /// The typed value is read as entered: Kilo is kcal only.
+  double _convertTypedToKcal(double typed) => typed;
 
   void _onQuantityChanged() {
     final state = _activityDetailBloc.state;

@@ -5,8 +5,8 @@ import 'package:opennutritracker/core/utils/custom_icons.dart';
 import 'package:opennutritracker/features/add_meal/presentation/voice/voice_input_button.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
-/// The three ways into the add-food screen besides typing a search: scan a
-/// barcode, photograph the meal, or describe it in words.
+/// The ways into the add-food screen besides typing a search: scan a
+/// barcode, or describe it in words.
 ///
 /// These used to be an icon inside the search field and an icon in the app
 /// bar that opened a second screen, which is where the photo action lived —
@@ -14,21 +14,18 @@ import 'package:opennutritracker/generated/l10n.dart';
 /// field, each one names itself, and the two that a model reads say so.
 class AddFoodMethodTiles extends StatelessWidget {
   final VoidCallback onBarcodePressed;
-  final VoidCallback onSnapMealPressed;
   final VoidCallback onDescribePressed;
 
   /// Whether the describe panel below is open, so its tile reads as on.
   final bool describeOpen;
 
-  /// False once the user has hidden the AI features (#1518): the Snap meal
-  /// tile goes, since only a model can read a photo, and Describe stays
+  /// False once the user has hidden the AI features (#1518): Describe shows
   /// without its badge, since the offline parser reads it then.
   final bool showAi;
 
   const AddFoodMethodTiles({
     super.key,
     required this.onBarcodePressed,
-    required this.onSnapMealPressed,
     required this.onDescribePressed,
     required this.describeOpen,
     this.showAi = true,
@@ -59,23 +56,6 @@ class AddFoodMethodTiles extends StatelessWidget {
           ),
         ),
         const SizedBox(width: Dimens.spacing8),
-        if (showAi) ...[
-          Expanded(
-            child: Semantics(
-              identifier: 'add-meal-method-photo',
-              container: true,
-              child: _MethodTile(
-                icon: Icons.photo_camera_rounded,
-                label: s.addMealSnapMealLabel,
-                background: scheme.primary,
-                foreground: scheme.onPrimary,
-                ai: true,
-                onPressed: onSnapMealPressed,
-              ),
-            ),
-          ),
-          const SizedBox(width: Dimens.spacing8),
-        ],
         Expanded(
           child: Semantics(
             identifier: 'add-meal-method-describe',
@@ -155,7 +135,7 @@ class _MethodTile extends StatelessWidget {
                   Icon(icon, size: 26, color: foreground),
                   const SizedBox(height: Dimens.spacing8),
                   // Wraps rather than ellipsizes: the labels are a word or
-                  // two, and a clipped "Snap m…" names nothing.
+                  // two, and a clipped label names nothing.
                   Text(
                     label,
                     textAlign: TextAlign.center,

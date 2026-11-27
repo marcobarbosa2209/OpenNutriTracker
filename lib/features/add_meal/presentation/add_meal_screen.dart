@@ -64,8 +64,8 @@ class _AddMealScreenState extends State<AddMealScreen> {
   /// Whether the Describe tile's panel is open under the tiles.
   bool _describeOpen = false;
 
-  /// Whether the user hid the AI features (#1518): no Snap meal tile, and
-  /// Describe without its AI badge, since the offline parser reads it then.
+  /// Whether the user hid the AI features (#1518): Describe without
+  /// its AI badge, since the offline parser reads it then.
   /// Starts from the value read at app start, so the tile does not show for
   /// a frame and vanish.
   bool _aiHidden = false;
@@ -179,8 +179,7 @@ class _AddMealScreenState extends State<AddMealScreen> {
                 return Semantics(
                   identifier: 'add-meal-custom-add',
                   child: IconButton(
-                    onPressed: () =>
-                        _onCustomAddButtonPressed(state.usesImperialUnits),
+                    onPressed: () => _onCustomAddButtonPressed(),
                     icon: const Icon(Icons.add_circle_outline),
                   ),
                 );
@@ -229,8 +228,6 @@ class _AddMealScreenState extends State<AddMealScreen> {
                         const SizedBox(height: Dimens.spacing12),
                         AddFoodMethodTiles(
                           onBarcodePressed: _onBarcodeIconPressed,
-                          onSnapMealPressed: () =>
-                              _openBulkAdd(startWithPhoto: true),
                           onDescribePressed: () =>
                               setState(() => _describeOpen = !_describeOpen),
                           describeOpen: _describeOpen,
@@ -552,9 +549,11 @@ class _AddMealScreenState extends State<AddMealScreen> {
                       // A provider timeout or rate limit doesn't fail the
                       // bloc: the use case falls back to local matches and
                       // flags the gap on the loaded state instead.
-                      final productsFailed = ps is ProductsFailedState ||
+                      final productsFailed =
+                          ps is ProductsFailedState ||
                           (ps is ProductsLoadedState && ps.remoteSourceFailed);
-                      final foodFailed = fs is FoodFailedState ||
+                      final foodFailed =
+                          fs is FoodFailedState ||
                           (fs is FoodLoadedState && fs.remoteSourceFailed);
                       final VoidCallback retryFailed =
                           productsFailed && foodFailed
@@ -569,11 +568,6 @@ class _AddMealScreenState extends State<AddMealScreen> {
                           ? fs.food
                           : const <MealEntity>[];
                       final merged = mergeAndRankMeals(products, foods, query);
-                      final imperial = ps is ProductsLoadedState
-                          ? ps.usesImperialUnits
-                          : (fs is FoodLoadedState
-                                ? fs.usesImperialUnits
-                                : false);
                       if (merged.isEmpty) {
                         if (ps is ProductsInitial && fs is FoodInitial) {
                           return const DefaultsResultsWidget();
@@ -585,8 +579,7 @@ class _AddMealScreenState extends State<AddMealScreen> {
                           // which would overflow and push Retry off screen.
                           return SingleChildScrollView(
                             child: ErrorDialog(
-                              errorText:
-                                  S.of(context).errorFetchingProductData,
+                              errorText: S.of(context).errorFetchingProductData,
                               onRefreshPressed:
                                   _onAllSourcesRefreshButtonPressed,
                               retryIdentifier: 'search-all-retry',
@@ -615,7 +608,7 @@ class _AddMealScreenState extends State<AddMealScreen> {
                                 NoResultsWidget(
                                   onScanBarcode: _onBarcodeIconPressed,
                                   onCreateCustomFood: () =>
-                                      _onCustomAddButtonPressed(imperial),
+                                      _onCustomAddButtonPressed(),
                                 ),
                               ],
                             ),
@@ -623,8 +616,7 @@ class _AddMealScreenState extends State<AddMealScreen> {
                         }
                         return NoResultsWidget(
                           onScanBarcode: _onBarcodeIconPressed,
-                          onCreateCustomFood: () =>
-                              _onCustomAddButtonPressed(imperial),
+                          onCreateCustomFood: () => _onCustomAddButtonPressed(),
                         );
                       }
                       return Column(
@@ -643,7 +635,7 @@ class _AddMealScreenState extends State<AddMealScreen> {
                               child: ListView.builder(
                                 itemCount: merged.length,
                                 itemBuilder: (context, index) =>
-                                    _mealCard(merged[index], imperial),
+                                    _mealCard(merged[index]),
                               ),
                             ),
                           ),
@@ -677,9 +669,7 @@ class _AddMealScreenState extends State<AddMealScreen> {
                           : NoResultsWidget(
                               onScanBarcode: _onBarcodeIconPressed,
                               onCreateCustomFood: () =>
-                                  _onCustomAddButtonPressed(
-                                    state.usesImperialUnits,
-                                  ),
+                                  _onCustomAddButtonPressed(),
                             ),
                     );
                   }
@@ -695,10 +685,7 @@ class _AddMealScreenState extends State<AddMealScreen> {
                           if (index == state.products.length) {
                             return const NoResultsWidget();
                           }
-                          return _mealCard(
-                            state.products[index],
-                            state.usesImperialUnits,
-                          );
+                          return _mealCard(state.products[index]);
                         },
                       ),
                     ),
@@ -735,9 +722,7 @@ class _AddMealScreenState extends State<AddMealScreen> {
                           : NoResultsWidget(
                               onScanBarcode: _onBarcodeIconPressed,
                               onCreateCustomFood: () =>
-                                  _onCustomAddButtonPressed(
-                                    state.usesImperialUnits,
-                                  ),
+                                  _onCustomAddButtonPressed(),
                             ),
                     );
                   }
@@ -747,15 +732,13 @@ class _AddMealScreenState extends State<AddMealScreen> {
                       container: true,
                       child: ListView.builder(
                         itemCount:
-                          state.food.length + (state.remoteSourceEmpty ? 1 : 0),
+                            state.food.length +
+                            (state.remoteSourceEmpty ? 1 : 0),
                         itemBuilder: (context, index) {
                           if (index == state.food.length) {
                             return const NoResultsWidget();
                           }
-                          return _mealCard(
-                            state.food[index],
-                            state.usesImperialUnits,
-                          );
+                          return _mealCard(state.food[index]);
                         },
                       ),
                     ),
@@ -793,10 +776,7 @@ class _AddMealScreenState extends State<AddMealScreen> {
                   child: ListView.builder(
                     itemCount: state.recentMeals.length,
                     itemBuilder: (context, index) {
-                      return _mealCard(
-                        state.recentMeals[index],
-                        state.usesImperialUnits,
-                      );
+                      return _mealCard(state.recentMeals[index]);
                     },
                   ),
                 );
@@ -813,8 +793,7 @@ class _AddMealScreenState extends State<AddMealScreen> {
               }
               return NoResultsWidget(
                 onScanBarcode: _onBarcodeIconPressed,
-                onCreateCustomFood: () =>
-                    _onCustomAddButtonPressed(state.usesImperialUnits),
+                onCreateCustomFood: () => _onCustomAddButtonPressed(),
                 // All skips queries below minQueryLength, so only offer it
                 // once the query is long enough to actually search.
                 onSearchAll:
@@ -854,7 +833,7 @@ class _AddMealScreenState extends State<AddMealScreen> {
               child: ListView.builder(
                 itemCount: state.favourites.length,
                 itemBuilder: (context, index) =>
-                    _mealCard(state.favourites[index], state.usesImperialUnits),
+                    _mealCard(state.favourites[index]),
               ),
             );
           }
@@ -870,8 +849,7 @@ class _AddMealScreenState extends State<AddMealScreen> {
           }
           return NoResultsWidget(
             onScanBarcode: _onBarcodeIconPressed,
-            onCreateCustomFood: () =>
-                _onCustomAddButtonPressed(state.usesImperialUnits),
+            onCreateCustomFood: () => _onCustomAddButtonPressed(),
           );
         } else if (state is FavouriteMealFailedState) {
           return ErrorDialog(
@@ -898,19 +876,15 @@ class _AddMealScreenState extends State<AddMealScreen> {
 
   /// A search result, wired to this screen's list: opening it adds there,
   /// and its + adds the default amount without opening it.
-  Widget _mealCard(MealEntity meal, bool usesImperialUnits) => MealItemCard(
+  Widget _mealCard(MealEntity meal) => MealItemCard(
     day: _day,
     mealEntity: meal,
     addMealType: _mealType,
-    usesImperialUnits: usesImperialUnits,
     logTray: _logTray,
-    onQuickAdd: () => _onQuickAddToTray(meal, usesImperialUnits),
+    onQuickAdd: () => _onQuickAddToTray(meal),
   );
 
-  Future<void> _onQuickAddToTray(
-    MealEntity meal,
-    bool usesImperialUnits,
-  ) async {
+  Future<void> _onQuickAddToTray(MealEntity meal) async {
     final code = meal.code ?? '';
     // A second tap while the first is still fetching would add it twice.
     if (_quickAdding.contains(code)) return;
@@ -934,7 +908,6 @@ class _AddMealScreenState extends State<AddMealScreen> {
     final item = defaultLogTrayItem(
       context,
       meal,
-      usesImperialUnits: usesImperialUnits,
       defaultToRawFoodUnits:
           state is AddMealLoadedState && state.defaultToRawFoodUnits,
     );
@@ -946,7 +919,6 @@ class _AddMealScreenState extends State<AddMealScreen> {
           meal,
           _mealType.getIntakeType(),
           _day,
-          usesImperialUnits,
           logTray: _logTray,
         ),
       );
@@ -1051,22 +1023,16 @@ class _AddMealScreenState extends State<AddMealScreen> {
     Navigator.of(context).pop();
   }
 
-  /// Snap meal and Describe both end on the review screen: a photo or a
-  /// description becomes rows the user checks before anything is logged.
-  Future<void> _openBulkAdd({
-    String? initialText,
-    bool startWithPhoto = false,
-  }) async {
-    final state = _addMealBloc.state;
+  /// Describe ends on the review screen: a description becomes rows the
+  /// user checks before anything is logged.
+  Future<void> _openBulkAdd({String? initialText}) async {
     final before = _logTray.length;
     await Navigator.of(context).pushNamed(
       NavigationOptions.bulkAddRoute,
       arguments: BulkAddScreenArguments(
         _mealType.getIntakeType(),
         _day,
-        state is AddMealLoadedState && state.usesImperialUnits,
         initialText: initialText,
-        startWithPhoto: startWithPhoto,
         logTray: _logTray,
       ),
     );
@@ -1093,7 +1059,7 @@ class _AddMealScreenState extends State<AddMealScreen> {
     );
   }
 
-  void _onCustomAddButtonPressed(bool usesImperialUnits) {
+  void _onCustomAddButtonPressed() {
     showDialog(
       context: context,
       builder: (context) {
@@ -1108,7 +1074,7 @@ class _AddMealScreenState extends State<AddMealScreen> {
             TextButton(
               onPressed: () {
                 Navigator.of(context).pop(); // Close dialog
-                _openEditMealScreen(usesImperialUnits);
+                _openEditMealScreen();
               },
               child: Text(S.of(context).buttonYesLabel),
             ),
@@ -1118,14 +1084,13 @@ class _AddMealScreenState extends State<AddMealScreen> {
     );
   }
 
-  void _openEditMealScreen(bool usesImperialUnits) {
+  void _openEditMealScreen() {
     Navigator.of(context).pushNamed(
       NavigationOptions.editMealRoute,
       arguments: EditMealScreenArguments(
         _day,
         MealEntity.empty(),
         _mealType.getIntakeType(),
-        usesImperialUnits,
         logTray: _logTray,
       ),
     );

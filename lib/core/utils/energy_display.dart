@@ -1,47 +1,26 @@
 import 'package:flutter/widgets.dart';
-import 'package:opennutritracker/core/utils/calc/unit_calc.dart';
-import 'package:opennutritracker/core/utils/energy_unit_provider.dart';
 import 'package:opennutritracker/generated/l10n.dart';
-import 'package:provider/provider.dart';
 
-/// Display-layer helpers for rendering energy values in either kcal or
-/// kJ, depending on the user's setting (#177). Internal storage stays
-/// in kcal everywhere — these helpers only translate at the point
-/// values are shown.
+/// Display-layer helpers for rendering energy values. Kilo is kcal only;
+/// storage is kcal too, so nothing converts.
 class EnergyDisplay {
-  /// Returns the localised energy unit suffix ("kcal" or "kJ").
-  static String unitLabel(BuildContext context) {
-    final useKj = context.watch<EnergyUnitProvider>().usesKilojoules;
-    return useKj ? S.of(context).kjLabel : S.of(context).kcalLabel;
-  }
+  /// Returns the localised energy unit suffix ("kcal").
+  static String unitLabel(BuildContext context) => S.of(context).kcalLabel;
 
-  /// Same as [unitLabel] but reads the provider without subscribing —
-  /// safe to call from event handlers that don't need to rebuild on
-  /// change.
-  static String unitLabelStatic(BuildContext context) {
-    final useKj = Provider.of<EnergyUnitProvider>(
-      context,
-      listen: false,
-    ).usesKilojoules;
-    return useKj ? S.of(context).kjLabel : S.of(context).kcalLabel;
-  }
+  /// Same as [unitLabel]; kept for call sites that read it in handlers.
+  static String unitLabelStatic(BuildContext context) =>
+      S.of(context).kcalLabel;
 
-  /// Convert a stored kcal value into the display value for the
-  /// currently-selected unit.
-  static double convert(BuildContext context, double kcal) {
-    final useKj = context.watch<EnergyUnitProvider>().usesKilojoules;
-    return useKj ? UnitCalc.kcalToKj(kcal) : kcal;
-  }
+  /// The stored kcal value, unchanged.
+  static double convert(BuildContext context, double kcal) => kcal;
 
-  /// The whole number a stored kcal value shows as in the
-  /// currently-selected unit. Rounded to nearest, not truncated, so the
-  /// same value reads the same on every screen (#1469).
+  /// The whole number a stored kcal value shows as. Rounded to nearest, not
+  /// truncated, so the same value reads the same on every screen (#1469).
   static int displayValue(BuildContext context, double kcal) {
     return convert(context, kcal).round();
   }
 
-  /// Format a stored kcal value as an integer string in the
-  /// currently-selected unit (without the unit suffix).
+  /// Format a stored kcal value as an integer string (without the unit).
   static String formatValue(BuildContext context, double kcal) {
     return displayValue(context, kcal).toString();
   }

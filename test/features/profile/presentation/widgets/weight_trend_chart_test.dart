@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
-import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
 import 'package:opennutritracker/core/domain/entity/weight_log_entity.dart';
 import 'package:opennutritracker/features/profile/presentation/widgets/weight_trend_chart.dart';
 import 'package:opennutritracker/generated/l10n.dart';
@@ -67,7 +66,6 @@ Future<LineChartData> _pumpChart(
       home: Scaffold(
         body: WeightTrendChart(
           entries: entries,
-          bodyWeightUnit: BodyWeightUnit.kg,
           targetWeightKg: null,
           windowDays: windowDays,
         ),
@@ -323,11 +321,7 @@ void main() {
           _entry(start.add(const Duration(days: 21)), 62.8),
         ];
 
-        final data = await _pumpChart(
-          tester,
-          entries: entries,
-          windowDays: 30,
-        );
+        final data = await _pumpChart(tester, entries: entries, windowDays: 30);
 
         expect(data.titlesData.leftTitles.sideTitles.interval, 0.5);
         expect(_leftLabel(data, 62.0), '62.0');
@@ -348,11 +342,7 @@ void main() {
           _entry(start.add(const Duration(days: 21)), 66.0),
         ];
 
-        final data = await _pumpChart(
-          tester,
-          entries: entries,
-          windowDays: 30,
-        );
+        final data = await _pumpChart(tester, entries: entries, windowDays: 30);
 
         expect(data.titlesData.leftTitles.sideTitles.interval, 1.0);
         expect(_leftLabel(data, 62), '62');
@@ -400,11 +390,7 @@ void main() {
           _entry(start.add(const Duration(days: 21)), 100.0),
         ];
 
-        final data = await _pumpChart(
-          tester,
-          entries: entries,
-          windowDays: 30,
-        );
+        final data = await _pumpChart(tester, entries: entries, windowDays: 30);
 
         expect(data.titlesData.leftTitles.sideTitles.interval, 5.0);
         final labels = _renderedLeftLabels(tester);

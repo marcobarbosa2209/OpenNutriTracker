@@ -12,10 +12,7 @@ import 'package:opennutritracker/core/data/dbo/recipe_dbo.dart';
 import 'package:opennutritracker/core/data/repository/config_repository.dart';
 import 'package:opennutritracker/core/data/repository/favourite_meal_repository.dart';
 import 'package:opennutritracker/core/data/repository/intake_repository.dart';
-import 'package:opennutritracker/core/domain/entity/app_theme_entity.dart';
-import 'package:opennutritracker/core/domain/entity/config_entity.dart';
 import 'package:opennutritracker/core/domain/entity/recipe_entity.dart';
-import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_favourite_meals_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/toggle_favourite_meal_usecase.dart';
 import 'package:opennutritracker/core/utils/hive_db_provider.dart';
@@ -40,16 +37,6 @@ class _NoIntakesRepository implements IntakeRepository {
     required String fromMealKey,
     required MealDBO toMeal,
   }) async => 0;
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      throw UnimplementedError('Unexpected call: ${invocation.memberName}');
-}
-
-class _FakeGetConfigUsecase implements GetConfigUsecase {
-  @override
-  Future<ConfigEntity> getConfig() async =>
-      const ConfigEntity(true, true, false, AppThemeEntity.system);
 
   @override
   dynamic noSuchMethod(Invocation invocation) =>
@@ -381,7 +368,6 @@ void main() {
         kcal: 180,
       );
       final bloc = EditMealBloc(
-        _FakeGetConfigUsecase(),
         CustomMealDataSource(FakeHiveDBProvider(customMealBox: customMealBox)),
         _FakeConfigRepository(),
         repository,
@@ -445,7 +431,6 @@ void main() {
         kcal: 180,
       );
       final bloc = EditMealBloc(
-        _FakeGetConfigUsecase(),
         CustomMealDataSource(FakeHiveDBProvider(customMealBox: customMealBox)),
         _FakeConfigRepository(),
         repository,
@@ -606,7 +591,7 @@ void main() {
       );
       await customMealBox.add(MealDBO.fromMealEntity(original));
       await repository.addFavourite(original);
-      final bloc = FavouriteMealBloc(getFavourites, _FakeGetConfigUsecase());
+      final bloc = FavouriteMealBloc(getFavourites);
       bloc.add(const LoadFavouriteMealEvent(searchString: ''));
       await bloc.stream.firstWhere((s) => s is FavouriteMealLoadedState);
       final reload = bloc.stream

@@ -16,7 +16,6 @@ class FoodLoadingState extends FoodState {
 
 class FoodLoadedState extends FoodState {
   final List<MealEntity> food;
-  final bool usesImperialUnits;
 
   /// True when the remote FDC source returned zero results (or failed
   /// silently — e.g. rate limit). The UI uses this to show a "no results"
@@ -34,15 +33,18 @@ class FoodLoadedState extends FoodState {
 
   const FoodLoadedState({
     required this.food,
-    this.usesImperialUnits = false,
     this.remoteSourceEmpty = false,
     this.remoteSourceFailed = false,
     this.query = '',
   });
 
   @override
-  List<Object?> get props =>
-      [food, usesImperialUnits, remoteSourceEmpty, remoteSourceFailed, query];
+  List<Object?> get props => [
+    food,
+    remoteSourceEmpty,
+    remoteSourceFailed,
+    query,
+  ];
 }
 
 class FoodFailedState extends FoodState {

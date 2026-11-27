@@ -1,6 +1,5 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
 import 'package:opennutritracker/core/domain/entity/tracked_day_entity.dart';
 import 'package:opennutritracker/core/domain/entity/weight_log_entity.dart';
 import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
@@ -87,6 +86,7 @@ class TrendsBloc extends Bloc<TrendsEvent, TrendsState> {
           void consider(DateTime d) {
             if (earliest == null || d.isBefore(earliest!)) earliest = d;
           }
+
           for (final d in days) {
             consider(DateTime(d.day.year, d.day.month, d.day.day));
           }
@@ -107,21 +107,21 @@ class TrendsBloc extends Bloc<TrendsEvent, TrendsState> {
                 );
         }
 
-        emit(TrendsLoaded(
-          rangeDays: event.rangeDays,
-          windowDays: windowDays,
-          days: days,
-          priorWeek: priorWeek,
-          weight: weight,
-          bodyWeightUnit: config.bodyWeightUnit,
-          targetWeightKg: user.targetWeightKg,
-          waterByDay: waterByDay,
-          waterGoalMl: config.effectiveDailyWaterGoalMl(
-            user.gender,
-            caloriesProfile: user.caloriesProfile,
+        emit(
+          TrendsLoaded(
+            rangeDays: event.rangeDays,
+            windowDays: windowDays,
+            days: days,
+            priorWeek: priorWeek,
+            weight: weight,
+            targetWeightKg: user.targetWeightKg,
+            waterByDay: waterByDay,
+            waterGoalMl: config.effectiveDailyWaterGoalMl(
+              user.gender,
+              caloriesProfile: user.caloriesProfile,
+            ),
           ),
-          usesImperialFoodUnits: config.usesImperialFoodUnits,
-        ));
+        );
       } catch (e) {
         emit(TrendsFailed(e.toString()));
       }

@@ -1,7 +1,6 @@
 import 'package:logging/logging.dart';
 import 'package:opennutritracker/core/data/data_source/config_data_source.dart';
 import 'package:opennutritracker/core/data/dbo/tracked_day_dbo.dart';
-import 'package:opennutritracker/core/domain/entity/config_entity.dart';
 import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
 import 'package:opennutritracker/core/utils/calc/day_boundary_calc.dart';
 import 'package:opennutritracker/core/utils/hive_db_provider.dart';
@@ -42,11 +41,8 @@ Future<int> ensureTrackedDayTotalsFinite(
       .toList();
   if (broken.isEmpty) return 0;
 
-  final config = ConfigEntity.fromConfigDBO(await configDataSource.getConfig());
-  final offsetMinutes = DayBoundaryCalc.totalMinutesOf(
-    config.dayStartOffsetHours,
-    config.dayStartOffsetMinutes,
-  );
+  // Kilo: the day always starts at midnight.
+  const offsetMinutes = 0;
   final intakes = db.intakeBox.values.map(IntakeEntity.fromIntakeDBO).toList();
 
   double finiteOrZero(double value) => value.isFinite ? value : 0;

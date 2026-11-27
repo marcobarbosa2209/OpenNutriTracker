@@ -16,7 +16,6 @@ class FavouriteMealLoadingState extends FavouriteMealState {
 
 class FavouriteMealLoadedState extends FavouriteMealState {
   final List<MealEntity> favourites;
-  final bool usesImperialUnits;
 
   /// Makes every load a new state. MealEntity == compares code and name
   /// only, so a reload after a starred custom meal's macros were edited
@@ -24,10 +23,7 @@ class FavouriteMealLoadedState extends FavouriteMealState {
   /// open the detail page with the old numbers.
   final Object _load = Object();
 
-  FavouriteMealLoadedState({
-    required this.favourites,
-    this.usesImperialUnits = false,
-  });
+  FavouriteMealLoadedState({required this.favourites});
 
   @override
   List<Object?> get props => [_load];

@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:opennutritracker/core/utils/energy_unit_provider.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_nutriments_entity.dart';
 import 'package:opennutritracker/features/add_meal/presentation/log_tray.dart';
 import 'package:opennutritracker/features/add_meal/presentation/widgets/log_tray_widgets.dart';
 import 'package:opennutritracker/generated/l10n.dart';
-import 'package:provider/provider.dart';
 
 MealEntity _meal(String name, double kcal100) => MealEntity(
   code: name,
@@ -38,28 +36,21 @@ LogTrayItem _item(String name, double kcal) => LogTrayItem(
   amountLabel: '$kcal g',
 );
 
-Future<void> _pumpTray(
-  WidgetTester tester,
-  LogTray tray, {
-  bool kilojoules = false,
-}) => tester.pumpWidget(
-  ChangeNotifierProvider(
-    create: (_) => EnergyUnitProvider(usesKilojoules: kilojoules),
-    child: MaterialApp(
-      localizationsDelegates: const [
-        S.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
-      supportedLocales: S.supportedLocales,
-      home: Scaffold(
-        body: ListView(
-          children: [
-            LogTrayList(tray: tray),
-            LogTrayLogButton(tray: tray, onPressed: () {}),
-          ],
-        ),
+Future<void> _pumpTray(WidgetTester tester, LogTray tray) => tester.pumpWidget(
+  MaterialApp(
+    localizationsDelegates: const [
+      S.delegate,
+      GlobalMaterialLocalizations.delegate,
+      GlobalWidgetsLocalizations.delegate,
+      GlobalCupertinoLocalizations.delegate,
+    ],
+    supportedLocales: S.supportedLocales,
+    home: Scaffold(
+      body: ListView(
+        children: [
+          LogTrayList(tray: tray),
+          LogTrayLogButton(tray: tray, onPressed: () {}),
+        ],
       ),
     ),
   ),
@@ -90,17 +81,6 @@ void main() {
       expect(find.text('80.4 g · 80 kcal'), findsOneWidget);
       expect(find.text('14.4 g · 14 kcal'), findsOneWidget);
       expect(find.text('94 kcal'), findsOneWidget);
-    });
-
-    testWidgets('in kJ too', (tester) async {
-      final tray = LogTray()
-        ..add(_item('A', 80.4))
-        ..add(_item('B', 14.4));
-      await _pumpTray(tester, tray, kilojoules: true);
-
-      expect(find.text('80.4 g · 336 kJ'), findsOneWidget);
-      expect(find.text('14.4 g · 60 kJ'), findsOneWidget);
-      expect(find.text('396 kJ'), findsOneWidget);
     });
   });
 }

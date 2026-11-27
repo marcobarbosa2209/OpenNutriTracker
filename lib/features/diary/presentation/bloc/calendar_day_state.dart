@@ -35,12 +35,6 @@ class CalendarDayLoaded extends CalendarDayState {
   final int lunchSharePct;
   final int dinnerSharePct;
   final int snackSharePct;
-  // Persisted per-meal sort preference, keyed by meal type string
-  // (breakfast / lunch / dinner / snack) and valued by DiarySortType index.
-  // Null when the user has never picked a sort, in which case the diary
-  // falls back to DiarySortType.timeAdded.
-  final Map<String, int>? diarySortPreferences;
-
   const CalendarDayLoaded(
     this.trackedDayEntity,
     this.userActivityList,
@@ -55,21 +49,19 @@ class CalendarDayLoaded extends CalendarDayState {
     this.breakfastSharePct,
     this.lunchSharePct,
     this.dinnerSharePct,
-    this.snackSharePct, {
-    this.diarySortPreferences,
-  });
+    this.snackSharePct,
+  );
 
   @override
   List<Object?> get props => [
-        trackedDayEntity,
-        breakfastKcalTarget,
-        lunchKcalTarget,
-        dinnerKcalTarget,
-        snackKcalTarget,
-        breakfastSharePct,
-        lunchSharePct,
-        dinnerSharePct,
-        snackSharePct,
-        diarySortPreferences,
-      ];
+    trackedDayEntity,
+    breakfastKcalTarget,
+    lunchKcalTarget,
+    dinnerKcalTarget,
+    snackKcalTarget,
+    breakfastSharePct,
+    lunchSharePct,
+    dinnerSharePct,
+    snackSharePct,
+  ];
 }

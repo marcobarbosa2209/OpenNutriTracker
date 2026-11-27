@@ -17,7 +17,6 @@ import 'package:opennutritracker/core/data/repository/recipe_repository.dart';
 import 'package:opennutritracker/core/data/repository/tracked_day_repository.dart';
 import 'package:opennutritracker/core/data/repository/user_activity_repository.dart';
 import 'package:opennutritracker/core/domain/entity/user_activity_entity.dart';
-import 'package:opennutritracker/core/domain/usecase/add_config_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/add_tracked_day_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/delete_intake_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/delete_user_activity_usecase.dart';
@@ -120,13 +119,12 @@ void main() {
         RecipeRepository(RecipeDataSource(db)),
       ),
       DeleteIntakeUsecase(intakeRepository),
-      DeleteUserActivityUsecase(activityRepository, configRepository),
+      DeleteUserActivityUsecase(activityRepository),
       GetTrackedDayUsecase(trackedDayRepository),
       AddTrackedDayUsecase(trackedDayRepository),
       _FakeUpdateIntake(),
       UpdateUserActivityUsecase(activityRepository, _FakeGetUser()),
       GetConfigUsecase(configRepository),
-      AddConfigUsecase(configRepository),
     );
   });
 

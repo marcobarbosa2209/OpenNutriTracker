@@ -7,7 +7,6 @@ import 'package:opennutritracker/core/domain/entity/config_entity.dart';
 import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
 import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_intake_usecase.dart';
-import 'package:opennutritracker/core/utils/energy_unit_provider.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_nutriments_entity.dart';
 import 'package:opennutritracker/features/add_meal/domain/usecase/search_products_usecase.dart';
@@ -22,7 +21,6 @@ import 'package:opennutritracker/features/add_meal/presentation/bloc/recent_meal
 import 'package:opennutritracker/features/add_meal/presentation/widgets/favourite_toggle_button.dart';
 import 'package:opennutritracker/features/add_meal/presentation/widgets/meal_item_card.dart';
 import 'package:opennutritracker/generated/l10n.dart';
-import 'package:provider/provider.dart';
 
 import '../../../helpers/fake_favourites.dart';
 import '../../../helpers/test_l10n.dart';
@@ -71,26 +69,23 @@ MealEntity _meal(
   source: source,
 );
 
-Widget _app() => ChangeNotifierProvider<EnergyUnitProvider>(
-  create: (_) => EnergyUnitProvider(usesKilojoules: false),
-  child: MaterialApp(
-    localizationsDelegates: const [
-      S.delegate,
-      GlobalMaterialLocalizations.delegate,
-      GlobalWidgetsLocalizations.delegate,
-      GlobalCupertinoLocalizations.delegate,
-    ],
-    supportedLocales: S.supportedLocales,
-    onGenerateRoute: (settings) => MaterialPageRoute<void>(
-      settings: RouteSettings(
-        name: settings.name,
-        arguments: AddMealScreenArguments(
-          AddMealType.lunchType,
-          DateTime(2026, 10, 4),
-        ),
+Widget _app() => MaterialApp(
+  localizationsDelegates: const [
+    S.delegate,
+    GlobalMaterialLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
+    GlobalCupertinoLocalizations.delegate,
+  ],
+  supportedLocales: S.supportedLocales,
+  onGenerateRoute: (settings) => MaterialPageRoute<void>(
+    settings: RouteSettings(
+      name: settings.name,
+      arguments: AddMealScreenArguments(
+        AddMealType.lunchType,
+        DateTime(2026, 10, 4),
       ),
-      builder: (_) => const AddMealScreen(),
     ),
+    builder: (_) => const AddMealScreen(),
   ),
 );
 
@@ -103,15 +98,11 @@ void main() {
     final config = _FakeGetConfigUsecase();
     getIt
       ..registerFactory<AddMealBloc>(() => AddMealBloc(config))
-      ..registerFactory<ProductsBloc>(
-        () => ProductsBloc(_UnusedSearch(), config),
-      )
-      ..registerFactory<FoodBloc>(() => FoodBloc(_UnusedSearch(), config))
-      ..registerFactory<RecentMealBloc>(
-        () => RecentMealBloc(_NoRecentIntake(), config),
-      )
+      ..registerFactory<ProductsBloc>(() => ProductsBloc(_UnusedSearch()))
+      ..registerFactory<FoodBloc>(() => FoodBloc(_UnusedSearch()))
+      ..registerFactory<RecentMealBloc>(() => RecentMealBloc(_NoRecentIntake()))
       ..registerFactory<FavouriteMealBloc>(
-        () => FavouriteMealBloc(favourites.get, config),
+        () => FavouriteMealBloc(favourites.get),
       )
       ..registerFactory<FavouriteToggleBloc>(
         () => FavouriteToggleBloc(favourites.get, favourites.toggle),
@@ -277,18 +268,14 @@ void main() {
     // The card is the same one every search source renders.
     final meal = _meal('3017620422003', 'Nutella');
     await tester.pumpWidget(
-      ChangeNotifierProvider<EnergyUnitProvider>(
-        create: (_) => EnergyUnitProvider(usesKilojoules: false),
-        child: MaterialApp(
-          localizationsDelegates: const [S.delegate],
-          supportedLocales: S.supportedLocales,
-          home: Scaffold(
-            body: MealItemCard(
-              day: DateTime(2026, 10, 4),
-              mealEntity: meal,
-              addMealType: AddMealType.snackType,
-              usesImperialUnits: false,
-            ),
+      MaterialApp(
+        localizationsDelegates: const [S.delegate],
+        supportedLocales: S.supportedLocales,
+        home: Scaffold(
+          body: MealItemCard(
+            day: DateTime(2026, 10, 4),
+            mealEntity: meal,
+            addMealType: AddMealType.snackType,
           ),
         ),
       ),
@@ -328,18 +315,14 @@ void main() {
       source: MealSourceEntity.off,
     );
     await tester.pumpWidget(
-      ChangeNotifierProvider<EnergyUnitProvider>(
-        create: (_) => EnergyUnitProvider(usesKilojoules: false),
-        child: MaterialApp(
-          localizationsDelegates: const [S.delegate],
-          supportedLocales: S.supportedLocales,
-          home: Scaffold(
-            body: MealItemCard(
-              day: DateTime(2026, 10, 4),
-              mealEntity: meal,
-              addMealType: AddMealType.snackType,
-              usesImperialUnits: false,
-            ),
+      MaterialApp(
+        localizationsDelegates: const [S.delegate],
+        supportedLocales: S.supportedLocales,
+        home: Scaffold(
+          body: MealItemCard(
+            day: DateTime(2026, 10, 4),
+            mealEntity: meal,
+            addMealType: AddMealType.snackType,
           ),
         ),
       ),

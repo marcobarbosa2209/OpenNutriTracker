@@ -132,16 +132,14 @@ Future<void> _register(List<IntakeEntity> recent) async {
   _search = _FakeSearch();
   final config = _FakeGetConfigUsecase();
   getIt.registerFactory<AddMealBloc>(() => AddMealBloc(config));
-  getIt.registerFactory<ProductsBloc>(() => ProductsBloc(_search, config));
-  getIt.registerFactory<FoodBloc>(() => FoodBloc(_search, config));
-  getIt.registerFactory<RecentMealBloc>(
-    () => RecentMealBloc(_intakeUsecase, config),
-  );
+  getIt.registerFactory<ProductsBloc>(() => ProductsBloc(_search));
+  getIt.registerFactory<FoodBloc>(() => FoodBloc(_search));
+  getIt.registerFactory<RecentMealBloc>(() => RecentMealBloc(_intakeUsecase));
   // #1307: the screen's Favourites source and the stars on its cards.
   await _favourites?.dispose();
   final favourites = _favourites = FakeFavourites();
   getIt.registerFactory<FavouriteMealBloc>(
-    () => FavouriteMealBloc(favourites.get, config),
+    () => FavouriteMealBloc(favourites.get),
   );
   getIt.registerFactory<FavouriteToggleBloc>(
     () => FavouriteToggleBloc(favourites.get, favourites.toggle),
@@ -172,30 +170,32 @@ Finder _searchAll() => find.text(l10nEn.noResultsSearchAll);
 
 void main() {
   group('RecentMealBloc search-as-you-type', () {
-    test('keystrokes filter the loaded history without re-reading storage',
-        () async {
-      final usecase = _FakeGetIntakeUsecase([
-        _intake('Apple'),
-        _intake('Banana'),
-      ]);
-      final bloc = RecentMealBloc(usecase, _FakeGetConfigUsecase());
-      addTearDown(bloc.close);
+    test(
+      'keystrokes filter the loaded history without re-reading storage',
+      () async {
+        final usecase = _FakeGetIntakeUsecase([
+          _intake('Apple'),
+          _intake('Banana'),
+        ]);
+        final bloc = RecentMealBloc(usecase);
+        addTearDown(bloc.close);
 
-      bloc.add(const LoadRecentMealEvent(searchString: ''));
-      await Future<void>.delayed(Duration.zero);
-      for (final query in ['a', 'ap', 'app', 'ban']) {
-        bloc.add(RecentMealSearchChangedEvent(searchString: query));
+        bloc.add(const LoadRecentMealEvent(searchString: ''));
         await Future<void>.delayed(Duration.zero);
-      }
+        for (final query in ['a', 'ap', 'app', 'ban']) {
+          bloc.add(RecentMealSearchChangedEvent(searchString: query));
+          await Future<void>.delayed(Duration.zero);
+        }
 
-      expect(usecase.recentReads, 1);
-      final state = bloc.state as RecentMealLoadedState;
-      expect(state.recentMeals.map((m) => m.name), ['Banana']);
-    });
+        expect(usecase.recentReads, 1);
+        final state = bloc.state as RecentMealLoadedState;
+        expect(state.recentMeals.map((m) => m.name), ['Banana']);
+      },
+    );
 
     test('a keystroke before anything is loaded reads storage once', () async {
       final usecase = _FakeGetIntakeUsecase([_intake('Apple')]);
-      final bloc = RecentMealBloc(usecase, _FakeGetConfigUsecase());
+      final bloc = RecentMealBloc(usecase);
       addTearDown(bloc.close);
 
       bloc.add(const RecentMealSearchChangedEvent(searchString: 'a'));
@@ -209,7 +209,7 @@ void main() {
 
     test('an explicit load re-reads storage', () async {
       final usecase = _FakeGetIntakeUsecase([_intake('Apple')]);
-      final bloc = RecentMealBloc(usecase, _FakeGetConfigUsecase());
+      final bloc = RecentMealBloc(usecase);
       addTearDown(bloc.close);
 
       bloc.add(const LoadRecentMealEvent(searchString: ''));
@@ -252,35 +252,37 @@ void main() {
     });
 
     testWidgets(
-        'Search all is offered only once the query is long enough to search, '
-        'and typing never re-reads recent history', (tester) async {
-      await _register([_intake('Apple')]);
-      await tester.pumpWidget(_app());
-      await tester.pumpAndSettle();
+      'Search all is offered only once the query is long enough to search, '
+      'and typing never re-reads recent history',
+      (tester) async {
+        await _register([_intake('Apple')]);
+        await tester.pumpWidget(_app());
+        await tester.pumpAndSettle();
 
-      // Explicitly pick Recent so typing stays there (#576).
-      await tester.tap(find.text(l10nEn.recentlyAddedLabel));
-      await tester.pumpAndSettle();
-      expect(_withIdentifier('add-meal-recent-list'), findsOneWidget);
-      final readsBeforeTyping = _intakeUsecase.recentReads;
+        // Explicitly pick Recent so typing stays there (#576).
+        await tester.tap(find.text(l10nEn.recentlyAddedLabel));
+        await tester.pumpAndSettle();
+        expect(_withIdentifier('add-meal-recent-list'), findsOneWidget);
+        final readsBeforeTyping = _intakeUsecase.recentReads;
 
-      // One character: All would refuse to search it, so no CTA.
-      await tester.enterText(find.byType(TextField).first, 'z');
-      await tester.pumpAndSettle();
-      expect(find.text(l10nEn.noResultsFound), findsOneWidget);
-      expect(_searchAll(), findsNothing);
+        // One character: All would refuse to search it, so no CTA.
+        await tester.enterText(find.byType(TextField).first, 'z');
+        await tester.pumpAndSettle();
+        expect(find.text(l10nEn.noResultsFound), findsOneWidget);
+        expect(_searchAll(), findsNothing);
 
-      // Two characters: the CTA appears and runs the promised search.
-      await tester.enterText(find.byType(TextField).first, 'zz');
-      await tester.pumpAndSettle();
-      expect(_searchAll(), findsOneWidget);
-      expect(_intakeUsecase.recentReads, readsBeforeTyping);
+        // Two characters: the CTA appears and runs the promised search.
+        await tester.enterText(find.byType(TextField).first, 'zz');
+        await tester.pumpAndSettle();
+        expect(_searchAll(), findsOneWidget);
+        expect(_intakeUsecase.recentReads, readsBeforeTyping);
 
-      await tester.tap(_searchAll());
-      await tester.pumpAndSettle();
-      expect(_search.offQueries, contains('zz'));
-      expect(_search.fdcQueries, contains('zz'));
-      expect(find.text(l10nEn.noResultsFound), findsOneWidget);
-    });
+        await tester.tap(_searchAll());
+        await tester.pumpAndSettle();
+        expect(_search.offQueries, contains('zz'));
+        expect(_search.fdcQueries, contains('zz'));
+        expect(find.text(l10nEn.noResultsFound), findsOneWidget);
+      },
+    );
   });
 }

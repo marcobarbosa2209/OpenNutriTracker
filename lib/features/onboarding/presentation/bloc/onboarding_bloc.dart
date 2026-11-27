@@ -1,11 +1,8 @@
 import 'dart:io';
-import 'dart:ui' show Locale;
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:logging/logging.dart';
 import 'package:opennutritracker/core/domain/entity/app_theme_entity.dart';
-import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
 import 'package:opennutritracker/core/domain/entity/kcal_goal_breakdown_entity.dart';
 import 'package:opennutritracker/core/domain/entity/user_entity.dart';
 import 'package:opennutritracker/core/domain/entity/weight_log_entity.dart';
@@ -17,7 +14,6 @@ import 'package:opennutritracker/core/utils/bounds/ranges_const.dart';
 import 'package:opennutritracker/core/utils/locale_units.dart';
 import 'package:opennutritracker/core/utils/calc/calorie_goal_calc.dart';
 import 'package:opennutritracker/core/utils/calc/macro_calc.dart';
-import 'package:opennutritracker/core/utils/daily_reminder_scheduler.dart';
 import 'package:opennutritracker/core/utils/url_const.dart';
 import 'package:opennutritracker/features/onboarding/domain/entity/user_data_mask_entity.dart';
 
@@ -34,19 +30,15 @@ class OnboardingBloc extends Bloc<OnboardingEvent, OnboardingState> {
   final AddConfigUsecase _addConfigUsecase;
   final GetConfigUsecase _getConfigUsecase;
   final AddWeightLogUsecase _addWeightLogUsecase;
-  final DailyReminderScheduler _reminderScheduler;
-  final _log = Logger('OnboardingBloc');
 
   OnboardingBloc(
     this._addUserUsecase,
     this._addConfigUsecase,
     this._getConfigUsecase,
     this._addWeightLogUsecase,
-    this._reminderScheduler,
   ) : super(OnboardingInitialState()) {
     on<LoadOnboardingEvent>((event, emit) async {
       emit(OnboardingLoadingState());
-      await _seedUnitSelection();
       await _seedFoodSourceSelection();
       emit(OnboardingLoadedState());
     });
@@ -64,33 +56,8 @@ class OnboardingBloc extends Bloc<OnboardingEvent, OnboardingState> {
     userSelection = UserDataMaskEntity();
   }
 
-  /// Picks the unit toggles the height/weight page opens on.
-  ///
-  /// A stored preference always wins. Units live in the shared app config,
-  /// so by the time someone adds a second profile they have already chosen
-  /// once. Re-guessing would override that choice, and because finishing
-  /// onboarding writes the units back to the shared box, it would change the
-  /// first profile's units too.
-  ///
-  /// Only a genuine first run falls through to the locale.
-  Future<void> _seedUnitSelection() async {
-    if (await _getConfigUsecase.hasExplicitUnitPreferences()) {
-      final config = await _getConfigUsecase.getConfig();
-      userSelection.heightUsesImperial = config.usesImperialHeightUnits;
-      userSelection.bodyWeightUnit = config.bodyWeightUnit;
-      userSelection.foodUsesImperial = config.usesImperialFoodUnits;
-      return;
-    }
-
-    final defaults = LocaleUnitDefaults.fromLocale(Platform.localeName);
-    userSelection.heightUsesImperial = defaults.heightUsesImperial;
-    userSelection.bodyWeightUnit = defaults.bodyWeightUnit;
-    userSelection.foodUsesImperial = defaults.foodUsesImperial;
-  }
-
   /// Picks which food databases the "Other options" page starts with.
-  /// Follows the same rule as the units: a stored choice wins, and only a
-  /// first run falls back to the locale.
+  /// A stored choice wins, and only a first run falls back to the locale.
   Future<void> _seedFoodSourceSelection() async {
     if (await _getConfigUsecase.hasExplicitFoodSourceToggles()) {
       final config = await _getConfigUsecase.getConfig();
@@ -105,15 +72,9 @@ class OnboardingBloc extends Bloc<OnboardingEvent, OnboardingState> {
   }
 
   Future<void> saveOnboardingData(
-    UserEntity userEntity,
-    bool hasAcceptedDataCollection,
-    bool heightImperial,
-    BodyWeightUnit bodyWeightUnit,
-    bool foodImperial, {
+    UserEntity userEntity, {
     required AppThemeEntity appTheme,
     required Map<String, bool> foodSourceToggles,
-    required bool dailyReminderEnabled,
-    required Locale reminderLocale,
   }) async {
     await _addUserUsecase.addUser(userEntity);
     // The weight given here is the first reading, not only the profile's
@@ -139,23 +100,11 @@ class OnboardingBloc extends Bloc<OnboardingEvent, OnboardingState> {
     await _addConfigUsecase.setConfigPolicyNoticeRevisionSeen(
       URLConst.policyRevision,
     );
-    await _addConfigUsecase.setConfigHasAcceptedAnonymousData(
-      hasAcceptedDataCollection,
-    );
-    await _addConfigUsecase.setConfigUsesImperialHeightUnits(heightImperial);
-    await _addConfigUsecase.setConfigBodyWeightUnit(bodyWeightUnit);
-    // Food units are chosen explicitly during onboarding, so someone on feet
-    // and stones can still log food in grams.
-    await _addConfigUsecase.setConfigUsesImperialFoodUnits(foodImperial);
-    // "Other options" page: theme, food databases and the daily reminder.
-    // The screen asks for the notification permission before this is
-    // called, so dailyReminderEnabled arrives here already downgraded to
-    // false when it was denied.
+    // "Other options" page: theme and food databases.
     await _addConfigUsecase.setConfigAppTheme(appTheme);
     if (foodSourceToggles.isNotEmpty) {
       await _addConfigUsecase.setConfigFoodSourceToggles(foodSourceToggles);
     }
-    await _setDailyReminder(dailyReminderEnabled, reminderLocale);
     // Defensive: real onboarding always starts from a wiped, un-onboarded
     // profile (either fresh install, or the demo-mode banner's own wipe
     // before returning here), so this is normally already false — but
@@ -163,21 +112,6 @@ class OnboardingBloc extends Bloc<OnboardingEvent, OnboardingState> {
     // showing the demo-mode banner by some other, future path into
     // onboarding.
     await _addConfigUsecase.setConfigIsDemoData(false);
-  }
-
-  /// Schedules or cancels the reminder and saves the choice, through the
-  /// scheduler so that a start-up or language refresh still in flight cannot
-  /// cancel the alarm between the two (#1389). It schedules at the saved
-  /// time, 8:00 on a first run. A failure is logged and onboarding still
-  /// finishes: the scheduler reads the saved flag back and brings the alarm
-  /// into line with it, so Settings reads the reminder the way the OS holds
-  /// it.
-  Future<void> _setDailyReminder(bool enabled, Locale locale) async {
-    try {
-      await _reminderScheduler.setEnabled(enabled, locale: locale);
-    } catch (error, stackTrace) {
-      _log.warning('Could not set up the daily reminder', error, stackTrace);
-    }
   }
 
   double? getOverviewCalorieGoal() {

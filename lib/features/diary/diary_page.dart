@@ -89,7 +89,6 @@ class _DiaryPageState extends State<DiaryPage> with WidgetsBindingObserver {
           return _getLoadedContent(
             context,
             state.trackedDayMap,
-            state.usesImperialUnits,
             state.showMealMacros,
             state.showActivityTracking,
             state.daysWithEntries,
@@ -115,7 +114,6 @@ class _DiaryPageState extends State<DiaryPage> with WidgetsBindingObserver {
   Widget _getLoadedContent(
     BuildContext context,
     Map<String, TrackedDayEntity> trackedDaysMap,
-    bool usesImperialUnits,
     bool showMealMacros,
     bool showActivityTracking,
     Set<String> daysWithEntries,
@@ -157,36 +155,34 @@ class _DiaryPageState extends State<DiaryPage> with WidgetsBindingObserver {
                 return _getLoadingContent();
               } else if (state is CalendarDayLoaded) {
                 return DayInfoWidget(
-                trackedDayEntity: state.trackedDayEntity,
-                selectedDay: _selectedDate,
-                currentDay: _currentDate,
-                userActivities: state.userActivityList,
-                breakfastIntake: state.breakfastIntakeList,
-                lunchIntake: state.lunchIntakeList,
-                dinnerIntake: state.dinnerIntakeList,
-                snackIntake: state.snackIntakeList,
-                onDeleteIntake: _onDeleteIntakeItem,
-                onDeleteActivity: _onDeleteActivityItem,
-                onCopyIntake: _onCopyIntakeItem,
-                onCopyActivity: _onCopyActivityItem,
-                onEditIntake: _onEditIntakeItem,
-                onEditActivity: _onEditActivityItem,
-                usesImperialUnits: usesImperialUnits,
-                showMealMacros: showMealMacros,
-                showActivityTracking: showActivityTracking,
-                breakfastKcalTarget: state.breakfastKcalTarget,
-                lunchKcalTarget: state.lunchKcalTarget,
-                dinnerKcalTarget: state.dinnerKcalTarget,
-                snackKcalTarget: state.snackKcalTarget,
-                breakfastSharePct: state.breakfastSharePct,
-                lunchSharePct: state.lunchSharePct,
-                dinnerSharePct: state.dinnerSharePct,
-                snackSharePct: state.snackSharePct,
-                diarySortPreferences: state.diarySortPreferences,
-              );
-            }
-            return const SizedBox();
-          },
+                  trackedDayEntity: state.trackedDayEntity,
+                  selectedDay: _selectedDate,
+                  currentDay: _currentDate,
+                  userActivities: state.userActivityList,
+                  breakfastIntake: state.breakfastIntakeList,
+                  lunchIntake: state.lunchIntakeList,
+                  dinnerIntake: state.dinnerIntakeList,
+                  snackIntake: state.snackIntakeList,
+                  onDeleteIntake: _onDeleteIntakeItem,
+                  onDeleteActivity: _onDeleteActivityItem,
+                  onCopyIntake: _onCopyIntakeItem,
+                  onCopyActivity: _onCopyActivityItem,
+                  onEditIntake: _onEditIntakeItem,
+                  onEditActivity: _onEditActivityItem,
+                  showMealMacros: showMealMacros,
+                  showActivityTracking: showActivityTracking,
+                  breakfastKcalTarget: state.breakfastKcalTarget,
+                  lunchKcalTarget: state.lunchKcalTarget,
+                  dinnerKcalTarget: state.dinnerKcalTarget,
+                  snackKcalTarget: state.snackKcalTarget,
+                  breakfastSharePct: state.breakfastSharePct,
+                  lunchSharePct: state.lunchSharePct,
+                  dinnerSharePct: state.dinnerSharePct,
+                  snackSharePct: state.snackSharePct,
+                );
+              }
+              return const SizedBox();
+            },
           ),
         ),
       ],
@@ -199,8 +195,11 @@ class _DiaryPageState extends State<DiaryPage> with WidgetsBindingObserver {
   ) {
     final velocity = details.primaryVelocity ?? 0;
     if (velocity == 0) return;
-    final today =
-        DateTime(_currentDate.year, _currentDate.month, _currentDate.day);
+    final today = DateTime(
+      _currentDate.year,
+      _currentDate.month,
+      _currentDate.day,
+    );
     // Swipe left advances a day, swipe right goes back. Clamp to the calendar's
     // range (no further back than 5 years, no further forward than today).
     final delta = velocity < 0 ? 1 : -1;
@@ -283,8 +282,7 @@ class _DiaryPageState extends State<DiaryPage> with WidgetsBindingObserver {
       // Custom activities (#70) store the user-entered kcal directly — the
       // MET formula would just return zero for them, so we pass the saved
       // kcal figure through unchanged so a copied entry keeps its calories.
-      final kcal =
-          userActivityEntity.userKcal ?? userActivityEntity.burnedKcal;
+      final kcal = userActivityEntity.userKcal ?? userActivityEntity.burnedKcal;
       await _activityDetailBloc.persistActivity(
         kcal.toString(),
         kcal,
@@ -311,24 +309,18 @@ class _DiaryPageState extends State<DiaryPage> with WidgetsBindingObserver {
   void _onEditIntakeItem(
     BuildContext context,
     IntakeEntity intakeEntity,
-    bool usesImperialUnits,
   ) async {
     // The day the entry is listed under now: "today" can move on while
     // the dialog is open (#1360), and the row to adjust is this one.
     final day = _selectedDate;
     final changeIntakeAmount = await showDialog<double>(
       context: context,
-      builder: (context) => EditDialog(
-        intakeEntity: intakeEntity,
-        usesImperialUnits: usesImperialUnits,
-      ),
+      builder: (context) => EditDialog(intakeEntity: intakeEntity),
     );
     if (changeIntakeAmount != null) {
-      await _calendarDayBloc.updateIntakeItem(
-        intakeEntity.id,
-        {'amount': changeIntakeAmount},
-        day,
-      );
+      await _calendarDayBloc.updateIntakeItem(intakeEntity.id, {
+        'amount': changeIntakeAmount,
+      }, day);
       _diaryBloc.add(const LoadDiaryYearEvent());
       _calendarDayBloc.add(LoadCalendarDayEvent(_selectedDate));
       _diaryBloc.updateHomePage();
@@ -348,8 +340,7 @@ class _DiaryPageState extends State<DiaryPage> with WidgetsBindingObserver {
     final day = _selectedDate;
     final newDuration = await showDialog<double>(
       context: context,
-      builder: (context) =>
-          EditActivityDialog(activityEntity: activityEntity),
+      builder: (context) => EditActivityDialog(activityEntity: activityEntity),
     );
     if (newDuration != null) {
       await _calendarDayBloc.updateUserActivityItem(
@@ -373,11 +364,11 @@ class _DiaryPageState extends State<DiaryPage> with WidgetsBindingObserver {
     Map<String, TrackedDayEntity> trackedDaysMap,
   ) {
     setState(() {
-      _pickedDate =
-          DateUtils.isSameDay(newDate, _currentDate) ? null : newDate;
+      _pickedDate = DateUtils.isSameDay(newDate, _currentDate) ? null : newDate;
       _calendarDayBloc.add(LoadCalendarDayEvent(_selectedDate));
     });
-    if (newDate.isAfter(_currentDate) && !DateUtils.isSameDay(newDate, _currentDate)) {
+    if (newDate.isAfter(_currentDate) &&
+        !DateUtils.isSameDay(newDate, _currentDate)) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(S.of(context).diaryFutureDateWarning)),
       );

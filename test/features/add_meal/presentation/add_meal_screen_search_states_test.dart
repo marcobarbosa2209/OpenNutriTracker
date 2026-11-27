@@ -86,13 +86,8 @@ class _FakeGetConfigUsecase implements GetConfigUsecase {
   _FakeGetConfigUsecase();
 
   @override
-  Future<ConfigEntity> getConfig() async => ConfigEntity(
-    true,
-    true,
-    false,
-    AppThemeEntity.system,
-    usesImperialFoodUnits: imperial,
-  );
+  Future<ConfigEntity> getConfig() async =>
+      ConfigEntity(true, true, false, AppThemeEntity.system);
 
   @override
   dynamic noSuchMethod(Invocation invocation) =>
@@ -159,16 +154,16 @@ Future<void> _register() async {
   final config = _FakeGetConfigUsecase();
   final useCase = _useCase(_repository, config, customMeals: _customMeals);
   getIt.registerFactory<AddMealBloc>(() => AddMealBloc(config));
-  getIt.registerFactory<ProductsBloc>(() => ProductsBloc(useCase, config));
-  getIt.registerFactory<FoodBloc>(() => FoodBloc(useCase, config));
+  getIt.registerFactory<ProductsBloc>(() => ProductsBloc(useCase));
+  getIt.registerFactory<FoodBloc>(() => FoodBloc(useCase));
   getIt.registerFactory<RecentMealBloc>(
-    () => RecentMealBloc(_FakeGetIntakeUsecase(), config),
+    () => RecentMealBloc(_FakeGetIntakeUsecase()),
   );
   // #1307: the screen's Favourites source and the stars on its cards.
   await _favourites?.dispose();
   final favourites = _favourites = FakeFavourites();
   getIt.registerFactory<FavouriteMealBloc>(
-    () => FavouriteMealBloc(favourites.get, config),
+    () => FavouriteMealBloc(favourites.get),
   );
   getIt.registerFactory<FavouriteToggleBloc>(
     () => FavouriteToggleBloc(favourites.get, favourites.toggle),

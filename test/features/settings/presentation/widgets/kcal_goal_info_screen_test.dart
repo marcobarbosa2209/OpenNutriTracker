@@ -8,10 +8,8 @@ import 'package:opennutritracker/core/domain/entity/user_gender_entity.dart';
 import 'package:opennutritracker/core/domain/entity/user_pal_entity.dart';
 import 'package:opennutritracker/core/domain/entity/user_weight_goal_entity.dart';
 import 'package:opennutritracker/core/domain/usecase/get_kcal_goal_breakdown_usecase.dart';
-import 'package:opennutritracker/core/utils/energy_unit_provider.dart';
 import 'package:opennutritracker/features/settings/presentation/widgets/kcal_goal_info_screen.dart';
 import 'package:opennutritracker/generated/l10n.dart';
-import 'package:provider/provider.dart';
 import '../../../../helpers/test_l10n.dart';
 
 /// Renders the transparency screen against breakdowns computed by the real
@@ -57,33 +55,29 @@ UserEntity _buildUser({
   );
 }
 
-Widget _wrap(KcalGoalBreakdownEntity breakdown, {bool usesKilojoules = false}) {
-  return ChangeNotifierProvider(
-    create: (_) => EnergyUnitProvider(usesKilojoules: usesKilojoules),
-    child: MaterialApp(
-      localizationsDelegates: const [
-        S.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
-      supportedLocales: S.supportedLocales,
-      home: KcalGoalInfoScreen(usecase: _FakeBreakdownUsecase(breakdown)),
-    ),
+Widget _wrap(KcalGoalBreakdownEntity breakdown) {
+  return MaterialApp(
+    localizationsDelegates: const [
+      S.delegate,
+      GlobalMaterialLocalizations.delegate,
+      GlobalWidgetsLocalizations.delegate,
+      GlobalCupertinoLocalizations.delegate,
+    ],
+    supportedLocales: S.supportedLocales,
+    home: KcalGoalInfoScreen(usecase: _FakeBreakdownUsecase(breakdown)),
   );
 }
 
 Future<void> _pump(
   WidgetTester tester,
-  KcalGoalBreakdownEntity breakdown, {
-  bool usesKilojoules = false,
-}) async {
+  KcalGoalBreakdownEntity breakdown,
+) async {
   // Tall viewport so the lazy ListView inflates every card — the tests
   // assert content across the whole screen, including the last cards.
   tester.view.physicalSize = const Size(1200, 4500);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(_wrap(breakdown, usesKilojoules: usesKilojoules));
+  await tester.pumpWidget(_wrap(breakdown));
   await tester.pumpAndSettle();
 }
 
@@ -173,19 +167,6 @@ void main() {
       expect(find.text('470 g'), findsOneWidget);
       expect(find.text('87 g'), findsOneWidget);
       expect(find.text('117 g'), findsOneWidget);
-    });
-
-    testWidgets('kJ mode converts summary rows but keeps the formula in kcal', (
-      tester,
-    ) async {
-      await _pump(tester, maleBreakdown(), usesKilojoules: true);
-
-      // 3134.98 kcal × 4.184 = 13116.7 → 13117 kJ (rounded).
-      expect(find.text('13117 kJ'), findsOneWidget);
-      // 3164.98 kcal × 4.184 = 13242.3 → 13242 kJ.
-      expect(find.text('13242 kJ'), findsNWidgets(2));
-      // The IOM equation is defined in kcal, so the box must stay kcal.
-      expect(find.textContaining('= 3165 kcal'), findsOneWidget);
     });
 
     testWidgets('taper case shows base and tapered adjustment plus the note', (

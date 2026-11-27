@@ -5,7 +5,6 @@ import 'package:opennutritracker/core/data/dbo/meal_dbo.dart';
 import 'package:opennutritracker/core/data/repository/config_repository.dart';
 import 'package:opennutritracker/core/data/repository/favourite_meal_repository.dart';
 import 'package:opennutritracker/core/data/repository/intake_repository.dart';
-import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
 import 'package:opennutritracker/core/utils/barcode_validator.dart';
 import 'package:opennutritracker/core/utils/extensions.dart';
 import 'package:opennutritracker/core/utils/id_generator.dart';
@@ -53,7 +52,8 @@ String? codeAfterEdit(
   final oldCode = oldMealEntity.code;
   if (barcodeOverride == null) return oldCode;
   if (barcodeOverride.isNotEmpty) return barcodeOverride;
-  final hadBarcode = oldMealEntity.source == MealSourceEntity.custom &&
+  final hadBarcode =
+      oldMealEntity.source == MealSourceEntity.custom &&
       oldCode != null &&
       isBarcodeFormatValid(oldCode);
   return hadBarcode ? newId() : oldCode;
@@ -75,7 +75,6 @@ enum CustomMealFormMode {
 }
 
 class EditMealBloc extends Bloc<EditMealEvent, EditMealState> {
-  final GetConfigUsecase _getConfigUsecase;
   final CustomMealDataSource _customMealDataSource; // #267
   final ConfigRepository _configRepository;
   final FavouriteMealRepository _favouriteMealRepository; // #1307
@@ -88,7 +87,6 @@ class EditMealBloc extends Bloc<EditMealEvent, EditMealState> {
   String? _clearedBarcodeId;
 
   EditMealBloc(
-    this._getConfigUsecase,
     this._customMealDataSource,
     this._configRepository,
     this._favouriteMealRepository,
@@ -97,14 +95,10 @@ class EditMealBloc extends Bloc<EditMealEvent, EditMealState> {
     on<InitializeEditMealEvent>((event, emit) async {
       emit(EditMealLoadingState());
 
-      final config = await _getConfigUsecase.getConfig();
       final mode = CustomMealFormMode.fromString(
         await _configRepository.getCustomMealFormMode(),
       );
-      emit(EditMealLoadedState(
-        usesImperialUnits: config.usesImperialFoodUnits,
-        formMode: mode,
-      ));
+      emit(EditMealLoadedState(formMode: mode));
     });
   }
 
@@ -155,15 +149,33 @@ class EditMealBloc extends Bloc<EditMealEvent, EditMealState> {
       fat100: multiplyIfNotNull(fatText.toDoubleOrNull()),
       proteins100: multiplyIfNotNull(proteinText.toDoubleOrNull()),
       sugars100: fromTextOrOld(sugarsText, oldMealEntity.nutriments.sugars100),
-      saturatedFat100: fromTextOrOld(saturatedFatText, oldMealEntity.nutriments.saturatedFat100),
+      saturatedFat100: fromTextOrOld(
+        saturatedFatText,
+        oldMealEntity.nutriments.saturatedFat100,
+      ),
       fiber100: fromTextOrOld(fiberText, oldMealEntity.nutriments.fiber100),
       sodium100: fromTextOrOld(sodiumText, oldMealEntity.nutriments.sodium100),
-      calcium100: fromTextOrOld(calciumText, oldMealEntity.nutriments.calcium100),
+      calcium100: fromTextOrOld(
+        calciumText,
+        oldMealEntity.nutriments.calcium100,
+      ),
       iron100: fromTextOrOld(ironText, oldMealEntity.nutriments.iron100),
-      potassium100: fromTextOrOld(potassiumText, oldMealEntity.nutriments.potassium100),
-      magnesium100: fromTextOrOld(magnesiumText, oldMealEntity.nutriments.magnesium100),
-      vitaminD100: fromTextOrOld(vitaminDText, oldMealEntity.nutriments.vitaminD100),
-      vitaminB12100: fromTextOrOld(vitaminB12Text, oldMealEntity.nutriments.vitaminB12100),
+      potassium100: fromTextOrOld(
+        potassiumText,
+        oldMealEntity.nutriments.potassium100,
+      ),
+      magnesium100: fromTextOrOld(
+        magnesiumText,
+        oldMealEntity.nutriments.magnesium100,
+      ),
+      vitaminD100: fromTextOrOld(
+        vitaminDText,
+        oldMealEntity.nutriments.vitaminD100,
+      ),
+      vitaminB12100: fromTextOrOld(
+        vitaminB12Text,
+        oldMealEntity.nutriments.vitaminB12100,
+      ),
     );
 
     return MealEntity(

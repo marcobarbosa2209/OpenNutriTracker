@@ -1,7 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:opennutritracker/core/domain/entity/app_theme_entity.dart';
-import 'package:opennutritracker/core/domain/entity/config_entity.dart';
-import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
 import 'package:opennutritracker/features/scanner/data/product_not_found_exception.dart';
 import 'package:opennutritracker/features/scanner/domain/usecase/search_product_by_barcode_usecase.dart';
@@ -23,7 +20,7 @@ void main() {
     /// [error], and returns the failure state one scan settles on.
     Future<ScannerFailedState> scanFailingWith(Object error) {
       final searchUseCase = _FakeSearchUseCase(error);
-      final subject = ScannerBloc(searchUseCase, _FakeGetConfigUsecase());
+      final subject = ScannerBloc(searchUseCase);
       blocs.add(subject);
       return _failureFor(subject, searchUseCase, '03299289');
     }
@@ -35,12 +32,14 @@ void main() {
       blocs.clear();
     });
 
-    test('a not-found barcode reports productNotFound, not a fetch error',
-        () async {
-      final state = await scanFailingWith(ProductNotFoundException());
+    test(
+      'a not-found barcode reports productNotFound, not a fetch error',
+      () async {
+        final state = await scanFailingWith(ProductNotFoundException());
 
-      expect(state.type, ScannerFailedStateType.productNotFound);
-    });
+        expect(state.type, ScannerFailedStateType.productNotFound);
+      },
+    );
 
     test('any other failure reports a generic error', () async {
       final state = await scanFailingWith(Exception('OFF HTTP 500'));
@@ -70,16 +69,6 @@ void main() {
         const ScannerFailedState(ScannerFailedStateType.productNotFound),
       );
     });
-
-    test('the same product in different units is not equal', () {
-      final product = MealEntity.empty();
-
-      expect(
-        ScannerLoadedState(product: product, usesImperialUnits: true),
-        isNot(ScannerLoadedState(product: product, usesImperialUnits: false)),
-        reason: 'the unit decides how the serving reads',
-      );
-    });
   });
 
   // Pins the reason the equality bug is latent rather than live: the loading
@@ -90,7 +79,7 @@ void main() {
   // ever does.
   test('a second failure of a different kind reaches the screen', () async {
     final searchUseCase = _SwitchableSearchUseCase(ProductNotFoundException());
-    final bloc = ScannerBloc(searchUseCase, _FakeGetConfigUsecase());
+    final bloc = ScannerBloc(searchUseCase);
     addTearDown(bloc.close);
 
     final seen = <ScannerState>[];
@@ -104,17 +93,19 @@ void main() {
     searchUseCase.error = Exception('OFF HTTP 500');
     bloc.add(const ScannerLoadProductEvent(barcode: '03299289'));
     await bloc.stream
-        .firstWhere((state) =>
-            state is ScannerFailedState &&
-            state.type == ScannerFailedStateType.error)
+        .firstWhere(
+          (state) =>
+              state is ScannerFailedState &&
+              state.type == ScannerFailedStateType.error,
+        )
         .timeout(_settleTimeout);
 
     await subscription.cancel();
 
-    expect(
-      seen.whereType<ScannerFailedState>().map((state) => state.type),
-      [ScannerFailedStateType.productNotFound, ScannerFailedStateType.error],
-    );
+    expect(seen.whereType<ScannerFailedState>().map((state) => state.type), [
+      ScannerFailedStateType.productNotFound,
+      ScannerFailedStateType.error,
+    ]);
   });
 }
 
@@ -158,8 +149,11 @@ Future<ScannerFailedState> _failureFor(
   bloc.add(ScannerLoadProductEvent(barcode: barcode));
   final state = await settled;
 
-  expect(searchUseCase.calls, [barcode],
-      reason: 'the barcode should have reached the search use case');
+  expect(
+    searchUseCase.calls,
+    [barcode],
+    reason: 'the barcode should have reached the search use case',
+  );
   expect(state, isA<ScannerFailedState>());
   return state as ScannerFailedState;
 }
@@ -175,24 +169,6 @@ class _FakeSearchUseCase implements SearchProductByBarcodeUseCase {
     calls.add(barcode);
     throw error;
   }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      throw UnimplementedError('Unexpected call: ${invocation.memberName}');
-}
-
-/// Succeeds so the bloc's success path stays reachable — see [_failureFor].
-/// The values are placeholders: these tests never reach that path, and the
-/// only field the bloc reads there is `usesImperialFoodUnits`, left at its
-/// default.
-class _FakeGetConfigUsecase implements GetConfigUsecase {
-  @override
-  Future<ConfigEntity> getConfig() async => const ConfigEntity(
-        true,
-        true,
-        false,
-        AppThemeEntity.system,
-      );
 
   @override
   dynamic noSuchMethod(Invocation invocation) =>

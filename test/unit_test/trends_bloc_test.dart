@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:opennutritracker/core/domain/entity/app_theme_entity.dart';
-import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
 import 'package:opennutritracker/core/domain/entity/config_entity.dart';
 import 'package:opennutritracker/core/domain/entity/tracked_day_entity.dart';
 import 'package:opennutritracker/core/domain/entity/user_entity.dart';
@@ -80,17 +79,9 @@ class _FakeGetUserUsecase implements GetUserUsecase {
 }
 
 class _FakeGetConfigUsecase implements GetConfigUsecase {
-  bool usesImperialUnits = false;
-
   @override
-  Future<ConfigEntity> getConfig() async => ConfigEntity(
-    true,
-    true,
-    false,
-    AppThemeEntity.system,
-    usesImperialUnits: usesImperialUnits,
-    bodyWeightUnit: usesImperialUnits ? BodyWeightUnit.lb : BodyWeightUnit.kg,
-  );
+  Future<ConfigEntity> getConfig() async =>
+      ConfigEntity(true, true, false, AppThemeEntity.system);
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -228,17 +219,12 @@ void main() {
       ]);
     });
 
-    test(
-      'carries the units and target weight through to the loaded state',
-      () async {
-        config.usesImperialUnits = true;
-        user.targetWeightKg = 68;
-        final emitted = await load(const LoadTrendsEvent());
-        final loaded = emitted.last as TrendsLoaded;
-        expect(loaded.bodyWeightUnit, BodyWeightUnit.lb);
-        expect(loaded.targetWeightKg, 68);
-      },
-    );
+    test('carries the target weight through to the loaded state', () async {
+      user.targetWeightKg = 68;
+      final emitted = await load(const LoadTrendsEvent());
+      final loaded = emitted.last as TrendsLoaded;
+      expect(loaded.targetWeightKg, 68);
+    });
 
     test('a fixed range sets windowDays equal to the chip', () async {
       final emitted = await load(const LoadTrendsEvent(rangeDays: 30));

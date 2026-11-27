@@ -16,7 +16,6 @@ class DiaryLoadingState extends DiaryState {
 
 class DiaryLoadedState extends DiaryState {
   final Map<String, TrackedDayEntity> trackedDayMap;
-  final bool usesImperialUnits;
   final bool showMealMacros;
   final bool showActivityTracking;
 
@@ -25,8 +24,7 @@ class DiaryLoadedState extends DiaryState {
   final Set<String> daysWithEntries;
 
   const DiaryLoadedState(
-    this.trackedDayMap,
-    this.usesImperialUnits, {
+    this.trackedDayMap, {
     this.showMealMacros = true,
     this.showActivityTracking = true,
     this.daysWithEntries = const {},
@@ -34,10 +32,9 @@ class DiaryLoadedState extends DiaryState {
 
   @override
   List<Object?> get props => [
-        trackedDayMap,
-        usesImperialUnits,
-        showMealMacros,
-        showActivityTracking,
-        daysWithEntries,
-      ];
+    trackedDayMap,
+    showMealMacros,
+    showActivityTracking,
+    daysWithEntries,
+  ];
 }

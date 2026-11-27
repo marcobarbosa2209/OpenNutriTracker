@@ -3,8 +3,6 @@ import 'package:get_it/get_it.dart';
 import 'package:opennutritracker/core/data/data_source/config_data_source.dart';
 import 'package:opennutritracker/core/data/data_source/custom_activity_template_data_source.dart';
 import 'package:opennutritracker/core/data/data_source/favourite_meal_data_source.dart';
-import 'package:opennutritracker/core/data/data_source/health/health_service.dart';
-import 'package:opennutritracker/core/data/data_source/health/health_service_factory.dart';
 import 'package:opennutritracker/core/data/data_source/remote_search_cache_data_source.dart';
 import 'package:opennutritracker/core/data/data_source/custom_meal_data_source.dart';
 import 'package:opennutritracker/core/data/data_source/recipe_data_source.dart';
@@ -19,7 +17,6 @@ import 'package:opennutritracker/core/data/data_source/weight_log_data_source.da
 import 'package:opennutritracker/core/data/repository/config_repository.dart';
 import 'package:opennutritracker/core/data/repository/custom_activity_template_repository.dart';
 import 'package:opennutritracker/core/data/repository/favourite_meal_repository.dart';
-import 'package:opennutritracker/core/data/repository/health_import_repository.dart';
 import 'package:opennutritracker/core/data/repository/intake_repository.dart';
 import 'package:opennutritracker/core/data/repository/physical_activity_repository.dart';
 import 'package:opennutritracker/core/data/repository/profile_repository.dart';
@@ -64,11 +61,9 @@ import 'package:opennutritracker/core/domain/usecase/get_user_activity_usecase.d
 import 'package:opennutritracker/core/domain/usecase/get_user_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_water_intake_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_weight_log_usecase.dart';
-import 'package:opennutritracker/core/domain/usecase/import_workouts_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/log_user_activity_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/save_recipe_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/send_intake_to_profiles_usecase.dart';
-import 'package:opennutritracker/core/domain/usecase/set_day_boundary_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/switch_profile_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/toggle_favourite_meal_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/update_intake_usecase.dart';
@@ -88,8 +83,6 @@ import 'package:opennutritracker/features/add_meal/domain/usecase/read_meal_phot
 import 'package:opennutritracker/features/add_meal/domain/usecase/read_meal_text_usecase.dart';
 import 'package:opennutritracker/features/add_meal/domain/usecase/run_ai_endpoint_probe_usecase.dart';
 import 'package:opennutritracker/core/utils/hive_db_provider.dart';
-import 'package:opennutritracker/core/utils/daily_reminder_scheduler.dart';
-import 'package:opennutritracker/core/utils/notification_service.dart';
 import 'package:opennutritracker/core/utils/profile_bootstrap.dart';
 import 'package:opennutritracker/core/utils/ont_image_cache_manager.dart';
 import 'package:opennutritracker/core/utils/secure_app_storage_provider.dart';
@@ -113,14 +106,6 @@ import 'package:opennutritracker/features/add_meal/presentation/bloc/recent_meal
 import 'package:opennutritracker/features/diary/presentation/bloc/calendar_day_bloc.dart';
 import 'package:opennutritracker/features/diary/presentation/bloc/diary_bloc.dart';
 import 'package:opennutritracker/features/edit_meal/presentation/bloc/edit_meal_bloc.dart';
-import 'package:opennutritracker/features/fasting/data/data_source/fasting_data_source.dart';
-import 'package:opennutritracker/features/fasting/data/repository/fasting_repository.dart';
-import 'package:opennutritracker/features/fasting/domain/usecase/acknowledge_fasting_warning_usecase.dart';
-import 'package:opennutritracker/features/fasting/domain/usecase/cancel_fasting_usecase.dart';
-import 'package:opennutritracker/features/fasting/domain/usecase/complete_fasting_usecase.dart';
-import 'package:opennutritracker/features/fasting/domain/usecase/get_active_fasting_session_usecase.dart';
-import 'package:opennutritracker/features/fasting/domain/usecase/start_fasting_usecase.dart';
-import 'package:opennutritracker/features/fasting/presentation/bloc/fasting_bloc.dart';
 import 'package:opennutritracker/features/today/presentation/bloc/today_cubit.dart';
 import 'package:opennutritracker/features/home/presentation/bloc/home_bloc.dart';
 import 'package:opennutritracker/features/meal_detail/presentation/bloc/meal_detail_bloc.dart';
@@ -143,8 +128,6 @@ import 'package:opennutritracker/features/settings/domain/usecase/import_recipes
 import 'package:opennutritracker/features/settings/presentation/bloc/custom_meals_bloc.dart';
 import 'package:opennutritracker/features/settings/presentation/bloc/export_import_bloc.dart';
 import 'package:opennutritracker/features/settings/presentation/bloc/settings_bloc.dart';
-import 'package:opennutritracker/features/settings/data/tip_store.dart';
-import 'package:opennutritracker/features/settings/presentation/bloc/tip_jar_cubit.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 final locator = GetIt.instance;
@@ -195,19 +178,11 @@ Future<void> initLocator() async {
       AiEndpointProber(locator<http.Client>()),
     ),
   );
-  // A singleton for the life of the app: `main` starts it so purchases left
-  // unfinished by an earlier run are finished at launch (#1536).
-  locator.registerLazySingleton<TipStore>(() => InAppPurchaseTipStore());
-  locator.registerLazySingleton<TipJarCubit>(
-    () => TipJarCubit(locator<TipStore>(), locator<ConfigRepository>()),
-  );
   locator.registerLazySingleton<DeleteAllUserDataUsecase>(
     () => DeleteAllUserDataUsecase(
       locator(),
-      locator<DailyReminderScheduler>(),
       locator<AiCredentialStorage>(),
       calorieWidgetStore: locator<CalorieWidgetStore>(),
-      forgetTipRecord: () => locator<TipJarCubit>().forgetTip(),
     ),
   );
 
@@ -223,17 +198,6 @@ Future<void> initLocator() async {
   );
   locator.registerLazySingleton<SupabaseClient>(() => Supabase.instance.client);
 
-  // Notification service (#312)
-  locator.registerLazySingleton<NotificationService>(
-    () => NotificationService(),
-  );
-  locator.registerLazySingleton<DailyReminderScheduler>(
-    () => DailyReminderScheduler(
-      locator<ConfigRepository>(),
-      locator<NotificationService>(),
-    ),
-  );
-
   // The iOS home-screen widget's App Group copy. One instance for Home,
   // the language picker, delete-all and the profile switch, so they share
   // the App Group it resolves once from the bundle id.
@@ -246,13 +210,7 @@ Future<void> initLocator() async {
 
   // BLoCs
   locator.registerLazySingleton<OnboardingBloc>(
-    () => OnboardingBloc(
-      locator(),
-      locator(),
-      locator(),
-      locator(),
-      locator<DailyReminderScheduler>(),
-    ),
+    () => OnboardingBloc(locator(), locator(), locator(), locator()),
   );
   locator.registerLazySingleton<HomeBloc>(
     () => HomeBloc(
@@ -313,7 +271,6 @@ Future<void> initLocator() async {
       locator(),
       locator(),
       locator(),
-      locator(),
     ),
   );
   locator.registerLazySingleton<ProfileBloc>(
@@ -340,7 +297,6 @@ Future<void> initLocator() async {
       locator(),
       locator(),
       locator(), // #173: GetTrackedDayUsecase for nutrient-goal pre-fill
-      locator(),
     ),
   );
   locator.registerFactory(
@@ -398,36 +354,22 @@ Future<void> initLocator() async {
       deleteIntake: locator<DeleteIntakeUsecase>(),
     ),
   );
-  locator.registerFactory<ScannerBloc>(() => ScannerBloc(locator(), locator()));
+  locator.registerFactory<ScannerBloc>(() => ScannerBloc(locator()));
   locator.registerFactory<EditMealBloc>(
-    () => EditMealBloc(locator(), locator(), locator(), locator(), locator()),
+    () => EditMealBloc(locator(), locator(), locator(), locator()),
   );
   locator.registerFactory<AddMealBloc>(() => AddMealBloc(locator()));
   locator.registerFactory<BulkAddBloc>(
     () => BulkAddBloc(locator(), locator(), locator()),
   );
-  locator.registerFactory<ProductsBloc>(
-    () => ProductsBloc(locator(), locator()),
-  );
-  locator.registerFactory<FoodBloc>(() => FoodBloc(locator(), locator()));
-  locator.registerFactory(() => RecentMealBloc(locator(), locator()));
+  locator.registerFactory<ProductsBloc>(() => ProductsBloc(locator()));
+  locator.registerFactory<FoodBloc>(() => FoodBloc(locator()));
+  locator.registerFactory(() => RecentMealBloc(locator()));
   // #1307: the add-food Favourites source. Factory, and closed by the screen,
   // because it holds a subscription to the favourites box.
-  locator.registerFactory(() => FavouriteMealBloc(locator(), locator()));
+  locator.registerFactory(() => FavouriteMealBloc(locator()));
   // One per star, closed by the star's widget.
   locator.registerFactory(() => FavouriteToggleBloc(locator(), locator()));
-  // #84: fasting timer. Factory so the screen-scoped timer and dialog
-  // state reset cleanly each time the user opens the screen.
-  locator.registerFactory<FastingBloc>(
-    () => FastingBloc(
-      locator(),
-      locator(),
-      locator(),
-      locator(),
-      locator(),
-      locator(),
-    ),
-  );
 
   // UseCases
   locator.registerLazySingleton<GetConfigUsecase>(
@@ -435,9 +377,6 @@ Future<void> initLocator() async {
   );
   locator.registerLazySingleton<AddConfigUsecase>(
     () => AddConfigUsecase(locator()),
-  );
-  locator.registerLazySingleton<SetDayBoundaryUsecase>(
-    () => SetDayBoundaryUsecase(locator(), locator()),
   );
   locator.registerLazySingleton<GetUserUsecase>(
     () => GetUserUsecase(locator()),
@@ -522,18 +461,8 @@ Future<void> initLocator() async {
   locator.registerLazySingleton<LogUserActivityUsecase>(
     () => LogUserActivityUsecase(locator(), locator(), locator(), locator()),
   );
-  locator.registerLazySingleton<ImportWorkoutsUsecase>(
-    () => ImportWorkoutsUsecase(
-      locator(),
-      locator(),
-      locator(),
-      locator(),
-      locator(),
-      locator(),
-    ),
-  );
   locator.registerLazySingleton<DeleteUserActivityUsecase>(
-    () => DeleteUserActivityUsecase(locator(), locator()),
+    () => DeleteUserActivityUsecase(locator()),
   );
   locator.registerLazySingleton<UpdateUserActivityUsecase>(
     () => UpdateUserActivityUsecase(locator(), locator()),
@@ -640,13 +569,6 @@ Future<void> initLocator() async {
   );
   locator.registerLazySingleton(() => ImportRecipesJsonUsecase(locator()));
 
-  // Fasting use cases (#84)
-  locator.registerFactory(() => StartFastingUseCase(locator()));
-  locator.registerFactory(() => CancelFastingUseCase(locator()));
-  locator.registerFactory(() => CompleteFastingUseCase(locator()));
-  locator.registerFactory(() => GetActiveFastingSessionUseCase(locator()));
-  locator.registerFactory(() => AcknowledgeFastingWarningUseCase(locator()));
-
   // Recipe use cases
   locator.registerLazySingleton(() => ComputeRecipeNutritionUseCase());
   locator.registerLazySingleton(() => SaveRecipeUseCase(locator(), locator()));
@@ -694,14 +616,8 @@ Future<void> initLocator() async {
   locator.registerLazySingleton<CustomActivityTemplateRepository>(
     () => CustomActivityTemplateRepository(locator()),
   );
-  locator.registerLazySingleton<FastingRepository>(
-    () => FastingRepository(locator()),
-  );
   locator.registerLazySingleton<ProfileRepository>(
     () => ProfileRepository(locator()),
-  );
-  locator.registerLazySingleton<HealthImportRepository>(
-    () => HealthImportRepository(locator()),
   );
 
   // DataSources
@@ -744,18 +660,9 @@ Future<void> initLocator() async {
   locator.registerLazySingleton<CustomActivityTemplateDataSource>(
     () => CustomActivityTemplateDataSource(hiveDBProvider),
   );
-  locator.registerLazySingleton<FastingDataSource>(
-    () => FastingDataSource(hiveDBProvider),
-  );
   locator.registerLazySingleton<ProfileDataSource>(
     () => ProfileDataSource(hiveDBProvider),
   );
-  // Probed once here rather than per call: resolving the platform health
-  // store needs an await, and a plugin that can't initialise falls back to a
-  // service that reports itself unavailable instead of failing startup.
-  final healthService = await createHealthService();
-  locator.registerLazySingleton<HealthService>(() => healthService);
-
   await ensureConfigInitialized(locator());
   // Before any screen reads the intake log: brings Open Food Facts rows a
   // released build wrote in raw grams into the app's units (#1152).

@@ -5,11 +5,9 @@ import 'package:opennutritracker/core/domain/entity/user_gender_entity.dart';
 import 'package:opennutritracker/core/domain/entity/user_pal_entity.dart';
 import 'package:opennutritracker/core/domain/entity/user_weight_goal_entity.dart';
 import 'package:opennutritracker/core/domain/entity/user_entity.dart';
-import 'package:opennutritracker/core/utils/energy_unit_provider.dart';
 import 'package:opennutritracker/features/onboarding/presentation/widgets/onboarding_overview_page_body.dart';
 import 'package:opennutritracker/features/settings/presentation/widgets/kcal_goal_info_screen.dart';
 import 'package:opennutritracker/generated/l10n.dart';
-import 'package:provider/provider.dart';
 
 import '../../../../helpers/test_l10n.dart';
 
@@ -35,21 +33,18 @@ void main() {
     KcalGoalBreakdownEntity? breakdown,
   }) async {
     await tester.pumpWidget(
-      ChangeNotifierProvider<EnergyUnitProvider>(
-        create: (_) => EnergyUnitProvider(usesKilojoules: false),
-        child: MaterialApp(
-          localizationsDelegates: const [S.delegate],
-          supportedLocales: S.supportedLocales,
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: OnboardingOverviewPageBody(
-                setButtonActive: (_) {},
-                calorieGoalDayString: '2000',
-                carbsGoalString: '300',
-                fatGoalString: '55',
-                proteinGoalString: '75',
-                breakdown: breakdown,
-              ),
+      MaterialApp(
+        localizationsDelegates: const [S.delegate],
+        supportedLocales: S.supportedLocales,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: OnboardingOverviewPageBody(
+              setButtonActive: (_) {},
+              calorieGoalDayString: '2000',
+              carbsGoalString: '300',
+              fatGoalString: '55',
+              proteinGoalString: '75',
+              breakdown: breakdown,
             ),
           ),
         ),

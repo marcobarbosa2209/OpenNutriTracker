@@ -1,9 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:opennutritracker/core/domain/entity/app_theme_entity.dart';
-import 'package:opennutritracker/core/domain/entity/config_entity.dart';
-import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
 import 'package:opennutritracker/features/add_meal/domain/usecase/search_products_usecase.dart';
 import 'package:opennutritracker/features/add_meal/presentation/bloc/food_bloc.dart';
 import 'package:opennutritracker/features/add_meal/presentation/bloc/products_bloc.dart';
@@ -39,16 +36,6 @@ class _FakeSearchProductsUseCase implements SearchProductsUseCase {
       throw UnimplementedError('Unexpected call: ${invocation.memberName}');
 }
 
-class _FakeGetConfigUsecase implements GetConfigUsecase {
-  @override
-  Future<ConfigEntity> getConfig() async =>
-      const ConfigEntity(true, true, false, AppThemeEntity.system);
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      throw UnimplementedError('Unexpected call: ${invocation.memberName}');
-}
-
 const _emptyResult = SearchProductsResult(meals: [], remoteSourceEmpty: true);
 
 /// Waits out the search debounce plus a small margin so the bloc's handler
@@ -66,7 +53,7 @@ void main() {
 
     setUp(() {
       useCase = _FakeSearchProductsUseCase();
-      bloc = ProductsBloc(useCase, _FakeGetConfigUsecase());
+      bloc = ProductsBloc(useCase);
     });
 
     tearDown(() => bloc.close());
@@ -228,7 +215,7 @@ void main() {
         Future<void>.delayed(const Duration(milliseconds: 50));
 
     test('does not overwrite the newer products results', () async {
-      final bloc = ProductsBloc(useCase, _FakeGetConfigUsecase());
+      final bloc = ProductsBloc(useCase);
       addTearDown(bloc.close);
       bloc.add(const LoadProductsEvent(searchString: 'apple'));
       await pumpEvents();
@@ -250,7 +237,7 @@ void main() {
     });
 
     test('does not turn the newer products results into a failure', () async {
-      final bloc = ProductsBloc(useCase, _FakeGetConfigUsecase());
+      final bloc = ProductsBloc(useCase);
       addTearDown(bloc.close);
       bloc.add(const LoadProductsEvent(searchString: 'apple'));
       await pumpEvents();
@@ -270,7 +257,7 @@ void main() {
     });
 
     test('does not overwrite the newer food results', () async {
-      final bloc = FoodBloc(useCase, _FakeGetConfigUsecase());
+      final bloc = FoodBloc(useCase);
       addTearDown(bloc.close);
       bloc.add(const LoadFoodEvent(searchString: 'apple'));
       await pumpEvents();
@@ -291,7 +278,7 @@ void main() {
     });
 
     test('a duplicate keystroke does not orphan the Retry in flight', () async {
-      final bloc = ProductsBloc(useCase, _FakeGetConfigUsecase());
+      final bloc = ProductsBloc(useCase);
       addTearDown(bloc.close);
       bloc.add(const LoadProductsEvent(searchString: 'apple'));
       await pumpEvents();

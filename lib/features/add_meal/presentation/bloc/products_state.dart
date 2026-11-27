@@ -16,7 +16,6 @@ class ProductsLoadingState extends ProductsState {
 
 class ProductsLoadedState extends ProductsState {
   final List<MealEntity> products;
-  final bool usesImperialUnits;
 
   /// True when the remote OFF source returned zero results (or failed
   /// silently — e.g. rate limit). The UI uses this to show a "no results"
@@ -36,15 +35,18 @@ class ProductsLoadedState extends ProductsState {
 
   const ProductsLoadedState({
     required this.products,
-    this.usesImperialUnits = false,
     this.remoteSourceEmpty = false,
     this.remoteSourceFailed = false,
     this.query = '',
   });
 
   @override
-  List<Object?> get props =>
-      [products, remoteSourceEmpty, remoteSourceFailed, query];
+  List<Object?> get props => [
+    products,
+    remoteSourceEmpty,
+    remoteSourceFailed,
+    query,
+  ];
 }
 
 class ProductsFailedState extends ProductsState {

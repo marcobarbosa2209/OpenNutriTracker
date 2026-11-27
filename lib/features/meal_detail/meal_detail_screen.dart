@@ -39,7 +39,6 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
   static const _containerSize = 350.0;
 
   static const String _initialQuantityMetric = '100';
-  static const String _initialQuantityImperial = '1';
 
   final log = Logger('ItemDetailScreen');
 
@@ -51,12 +50,11 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
   late IntakeTypeEntity intakeTypeEntity;
 
   final quantityTextController = TextEditingController();
-  late bool _usesImperialUnits;
   LogTray? _logTray;
   bool _showMicronutrients = false;
   // #1126: preloaded from `ConfigEntity.defaultToRawFoodUnits`. False keeps
   // the pre-existing "serving wins whenever one exists" default; true
-  // steers `_applyInitialSelection` to grams/oz (or ml/fl oz) instead.
+  // steers `_applyInitialSelection` to grams (or ml) instead.
   bool _defaultToRawFoodUnits = false;
 
   String _initialUnit = "";
@@ -146,7 +144,6 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
       meal = args.mealEntity;
       _day = args.day;
       intakeTypeEntity = args.intakeTypeEntity;
-      _usesImperialUnits = args.usesImperialUnits;
       _logTray = args.logTray;
       _argumentsRead = true;
 
@@ -164,12 +161,11 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
   }
 
   /// Pick the default unit and quantity from the meal's shape. Serving-based
-  /// meals default to 1 serving; otherwise to 100 g/ml (or 1 oz/fl oz in
-  /// imperial). Guarded so it only runs while the user hasn't chosen yet, and
+  /// meals default to 1 serving; otherwise to 100 g/ml. Guarded so it only runs while the user hasn't chosen yet, and
   /// re-run after hydration reveals serving values.
   void _applyInitialSelection() {
     // #1126: when the user has opted into raw units in Settings, the
-    // scalable-serving branch is skipped so grams/oz (or ml/fl oz)
+    // scalable-serving branch is skipped so grams (or ml)
     // becomes the very first render's default. `hasScalableServing`
     // stays the classifier — a record with no parseable serving still
     // falls through to weight/volume the same way it always did.
@@ -185,13 +181,9 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
         if (preferServing) {
           _initialUnit = UnitDropdownItem.serving.toString();
         } else if (meal.isLiquid) {
-          _initialUnit = _usesImperialUnits
-              ? UnitDropdownItem.flOz.toString()
-              : UnitDropdownItem.ml.toString();
+          _initialUnit = UnitDropdownItem.ml.toString();
         } else if (meal.isSolid) {
-          _initialUnit = _usesImperialUnits
-              ? UnitDropdownItem.oz.toString()
-              : UnitDropdownItem.g.toString();
+          _initialUnit = UnitDropdownItem.g.toString();
         } else {
           _initialUnit = UnitDropdownItem.gml.toString();
         }
@@ -206,9 +198,6 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
         if (preferServing) {
           _initialQuantity = "1";
           quantityTextController.text = "1";
-        } else if (_usesImperialUnits) {
-          _initialQuantity = _initialQuantityImperial;
-          quantityTextController.text = _initialQuantityImperial;
         } else {
           _initialQuantity = _initialQuantityMetric;
           quantityTextController.text = _initialQuantityMetric;
@@ -264,7 +253,10 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
       child: SafeArea(
         child: Scaffold(
           backgroundColor:
-              (Theme.of(context).brightness == Brightness.dark ? AppPalette.dark : AppPalette.light).canvas,
+              (Theme.of(context).brightness == Brightness.dark
+                      ? AppPalette.dark
+                      : AppPalette.light)
+                  .canvas,
           body: BlocBuilder<MealDetailBloc, MealDetailState>(
             bloc: _mealDetailBloc,
             builder: (context, state) {
@@ -285,22 +277,21 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
               return const Center(child: CircularProgressIndicator());
             },
           ),
-        bottomSheet: BlocSelector<MealDetailBloc, MealDetailState, String>(
-          bloc: _mealDetailBloc,
-          selector: (state) => state.selectedUnit,
-          builder: (context, selectedUnit) {
-            return MealDetailBottomSheet(
-              product: meal,
-              day: _day,
-              intakeTypeEntity: intakeTypeEntity,
-              selectedUnit: selectedUnit,
-              usesImperialUnits: _usesImperialUnits,
-              mealDetailBloc: _mealDetailBloc,
-              quantityTextController: quantityTextController,
-              onQuantityOrUnitChanged: onQuantityOrUnitChanged,
-              logTray: _logTray,
-            );
-          },
+          bottomSheet: BlocSelector<MealDetailBloc, MealDetailState, String>(
+            bloc: _mealDetailBloc,
+            selector: (state) => state.selectedUnit,
+            builder: (context, selectedUnit) {
+              return MealDetailBottomSheet(
+                product: meal,
+                day: _day,
+                intakeTypeEntity: intakeTypeEntity,
+                selectedUnit: selectedUnit,
+                mealDetailBloc: _mealDetailBloc,
+                quantityTextController: quantityTextController,
+                onQuantityOrUnitChanged: onQuantityOrUnitChanged,
+                logTray: _logTray,
+              );
+            },
           ),
         ),
       ),
@@ -339,10 +330,9 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
             duration: const Duration(milliseconds: 200),
             child: Text(
               meal.name ?? '',
-              style: Theme.of(context)
-                  .textTheme
-                  .titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w800),
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
               overflow: TextOverflow.ellipsis,
             ),
           ),
@@ -356,13 +346,8 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
           ),
           flexibleSpace: FlexibleSpaceBar(
             background: Padding(
-              padding: EdgeInsets.only(
-                bottom: dayKcalGoal > 0 ? 68 : 0,
-              ),
-              child: MealTitleExpanded(
-                meal: meal,
-                usesImperialUnits: _usesImperialUnits,
-              ),
+              padding: EdgeInsets.only(bottom: dayKcalGoal > 0 ? 68 : 0),
+              child: MealTitleExpanded(meal: meal),
             ),
           ),
           actions: [
@@ -380,7 +365,6 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
                       _day,
                       meal,
                       intakeTypeEntity,
-                      _usesImperialUnits,
                       logTray: _logTray,
                     ),
                   );
@@ -434,9 +418,7 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
                         meal.nutriments.energyKcal100 == null
                             ? missingNutrientPlaceholder
                             : EnergyDisplay.formatWithUnit(context, totalKcal),
-                        style: Theme.of(context)
-                            .textTheme
-                            .headlineSmall
+                        style: Theme.of(context).textTheme.headlineSmall
                             ?.copyWith(fontWeight: FontWeight.w800),
                       ),
                       MealValueUnitText(
@@ -444,9 +426,8 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
                         meal: meal,
                         displayUnit:
                             selectedUnit == UnitDropdownItem.serving.toString()
-                                ? meal.servingUnit
-                                : selectedUnit,
-                        usesImperialUnits: _usesImperialUnits,
+                            ? meal.servingUnit
+                            : selectedUnit,
                         textStyle: Theme.of(context).textTheme.bodyMedium,
                         prefix: ' / ',
                       ),
@@ -465,9 +446,7 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
                       ),
                       MealDetailMacroNutrients(
                         typeString: S.of(context).fatLabel,
-                        value: meal.nutriments.fat100 == null
-                            ? null
-                            : totalFat,
+                        value: meal.nutriments.fat100 == null ? null : totalFat,
                         color: palette.fat,
                       ),
                       MealDetailMacroNutrients(
@@ -489,9 +468,6 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
                     ),
                   MealDetailNutrimentsTable(
                     product: meal,
-                    usesImperialUnits: _usesImperialUnits,
-                    servingQuantity: meal.servingQuantity,
-                    servingUnit: meal.servingUnit,
                     showMicronutrients: _showMicronutrients,
                   ),
                   const SizedBox(height: 32.0),
@@ -552,7 +528,6 @@ class MealDetailScreenArguments {
   final MealEntity mealEntity;
   final IntakeTypeEntity intakeTypeEntity;
   final DateTime day;
-  final bool usesImperialUnits;
 
   /// The add-food screen's "To log" list. With one, the button adds the food
   /// to it and returns there instead of logging.
@@ -561,9 +536,7 @@ class MealDetailScreenArguments {
   MealDetailScreenArguments(
     this.mealEntity,
     this.intakeTypeEntity,
-    this.day,
-    this.usesImperialUnits, {
+    this.day, {
     this.logTray,
   });
 }
-

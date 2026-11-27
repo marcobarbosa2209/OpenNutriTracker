@@ -1,10 +1,8 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
 import 'package:opennutritracker/core/domain/entity/weight_log_entity.dart';
 import 'package:opennutritracker/core/utils/calc/calendar_day_calc.dart';
-import 'package:opennutritracker/core/utils/calc/unit_calc.dart';
 import 'package:opennutritracker/core/utils/calc/weight_moving_average.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
@@ -17,7 +15,6 @@ import 'package:opennutritracker/generated/l10n.dart';
 /// far-away target weight never squashes the trend.
 class WeightTrendChart extends StatelessWidget {
   final List<WeightLogEntity> entries;
-  final BodyWeightUnit bodyWeightUnit;
   final double? targetWeightKg;
   final int windowDays;
   final double chartHeight;
@@ -45,25 +42,14 @@ class WeightTrendChart extends StatelessWidget {
   const WeightTrendChart({
     super.key,
     required this.entries,
-    required this.bodyWeightUnit,
     required this.targetWeightKg,
     this.windowDays = 30,
     this.chartHeight = 220,
     this.movingAverageWindowDays = 7,
   });
 
-  /// Converts a stored kg value to the chart's y-axis unit.
-  double _toChartY(double kg) {
-    switch (bodyWeightUnit) {
-      case BodyWeightUnit.kg:
-        return kg;
-      case BodyWeightUnit.lb:
-        return UnitCalc.kgToLbs(kg);
-      case BodyWeightUnit.st:
-        // Decimal stones: total lbs / 14. One decimal is enough for the axis.
-        return kg * 2.20462 / 14;
-    }
-  }
+  /// The chart's y-axis unit is kg, the stored unit.
+  double _toChartY(double kg) => kg;
 
   @override
   Widget build(BuildContext context) {
@@ -130,9 +116,10 @@ class WeightTrendChart extends StatelessWidget {
         for (final point
             in WeightMovingAverage(windowDays: movingAverageWindowDays!)
                 .compute(entries)
-                .where((p) =>
-                    !p.date.isBefore(windowStart) &&
-                    !p.date.isAfter(today)))
+                .where(
+                  (p) =>
+                      !p.date.isBefore(windowStart) && !p.date.isAfter(today),
+                ))
           FlSpot(dayIndex(point.date).toDouble(), _toChartY(point.weightKg)),
     ];
 
@@ -168,11 +155,9 @@ class WeightTrendChart extends StatelessWidget {
     // Below ~3 kg/lb of spread the ticks sit less than a unit apart and a
     // zero-decimal label would round two neighbours to the same whole
     // number ("62, 62, 63, 63" in #1445). Pair a half-unit interval with a
-    // one-decimal label so no two ticks ever print the same text. Stones
-    // is always one decimal because 2.20462/14 rarely lands on a whole.
+    // one-decimal label so no two ticks ever print the same text.
     final narrowRange = (maxY - minY) < 3;
-    final yAxisDecimals =
-        bodyWeightUnit == BodyWeightUnit.st || narrowRange ? 1 : 0;
+    final yAxisDecimals = narrowRange ? 1 : 0;
     // On a wide range one-unit ticks crowd together (80–100 kg pads to
     // 77–103: 27 labels in under 200 px), so step the interval up through
     // multiples of the base until the labels fit the plot's height. Every

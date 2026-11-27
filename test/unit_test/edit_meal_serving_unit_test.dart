@@ -3,25 +3,8 @@ import 'package:opennutritracker/core/data/data_source/custom_meal_data_source.d
 import 'package:opennutritracker/core/data/repository/config_repository.dart';
 import 'package:opennutritracker/core/data/repository/favourite_meal_repository.dart';
 import 'package:opennutritracker/core/data/repository/intake_repository.dart';
-import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
 import 'package:opennutritracker/features/edit_meal/presentation/bloc/edit_meal_bloc.dart';
-
-/// Regression test for #495 — custom-food serving size.
-///
-/// The custom-meal form has a single unit selector shared by the meal size
-/// and the serving size. `createNewMealEntity` used to store the serving
-/// *quantity* text in `servingUnit` (so a 50 g serving saved its unit as the
-/// string "50"). The meal-detail serving option then read "Serving (50.0 50)"
-/// instead of "Serving (50 g)", and the per-serving header carried the same
-/// garbled unit. This pins the serving unit to the selected unit.
-///
-/// The fakes are unused stand-ins — `createNewMealEntity` is a pure transform
-/// over its arguments and touches none of the bloc's dependencies.
-class _FakeGetConfigUsecase implements GetConfigUsecase {
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
 
 class _FakeCustomMealDataSource implements CustomMealDataSource {
   @override
@@ -44,7 +27,6 @@ void main() {
 
     setUp(() {
       bloc = EditMealBloc(
-        _FakeGetConfigUsecase(),
         _FakeCustomMealDataSource(),
         _FakeConfigRepository(),
         _FakeFavouriteMealRepository(),

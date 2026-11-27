@@ -28,10 +28,6 @@ class MealDetailBottomSheet extends StatefulWidget {
 
   final String selectedUnit;
 
-  /// Whether the user chose imperial food units, which the serving entry's
-  /// label follows like every other amount on the screen.
-  final bool usesImperialUnits;
-
   final Function(String?, String?) onQuantityOrUnitChanged;
 
   /// The add-food screen's "To log" list, when the sheet was opened from it.
@@ -50,7 +46,6 @@ class MealDetailBottomSheet extends StatefulWidget {
     required this.onQuantityOrUnitChanged,
     required this.mealDetailBloc,
     required this.selectedUnit,
-    this.usesImperialUnits = false,
     this.logTray,
   });
 
@@ -145,9 +140,9 @@ class _MealDetailBottomSheetState extends State<MealDetailBottomSheet> {
     final logTray = widget.logTray;
     final addsToList = _addsToList;
     final canSubmit = !productMissingRequiredInfo && !_submitting;
-    final missingFieldsText = S.of(
-      context,
-    ).missingProductInfoFields(_missingRequiredProductInfo().join(', '));
+    final missingFieldsText = S
+        .of(context)
+        .missingProductInfoFields(_missingRequiredProductInfo().join(', '));
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final palette = isDark ? AppPalette.dark : AppPalette.light;
     return BottomSheet(
@@ -161,10 +156,7 @@ class _MealDetailBottomSheetState extends State<MealDetailBottomSheet> {
         // the row entirely when nothing applies (no orphan SizedBox).
         final quickOptions = productMissingRequiredInfo
             ? const <QuickServingOption>[]
-            : quickServingOptionsFor(
-                widget.product,
-                S.of(context).gramUnit,
-              );
+            : quickServingOptionsFor(widget.product, S.of(context).gramUnit);
         return Container(
           decoration: BoxDecoration(
             border: Border(
@@ -258,9 +250,7 @@ class _MealDetailBottomSheetState extends State<MealDetailBottomSheet> {
                       ),
                       if (quickOptions.isNotEmpty)
                         Padding(
-                          padding: const EdgeInsets.only(
-                            top: Dimens.spacing12,
-                          ),
+                          padding: const EdgeInsets.only(top: Dimens.spacing12),
                           child: Align(
                             alignment: Alignment.centerLeft,
                             child: Wrap(
@@ -268,8 +258,7 @@ class _MealDetailBottomSheetState extends State<MealDetailBottomSheet> {
                               children: [
                                 for (final option in quickOptions)
                                   Semantics(
-                                    identifier:
-                                        'meal-detail-chip-${option.id}',
+                                    identifier: 'meal-detail-chip-${option.id}',
                                     child: ActionChip(
                                       label: Text(option.label),
                                       onPressed: () =>
@@ -560,14 +549,11 @@ class _MealDetailBottomSheetState extends State<MealDetailBottomSheet> {
         ? localizeServingLabel(S.of(context), servingSize)
         : '${S.of(context).servingLabel} (${widget.product.servingQuantity} ${widget.product.servingUnit})';
     // The label is the food's own text, in grams or millilitres (#1368).
-    final servingText = widget.usesImperialUnits
-        ? imperialServingLabel(S.of(context), servingLabel)
-        : servingLabel;
     return DropdownMenuItem(
       value: UnitDropdownItem.serving.toString(),
       // The serving's weight ends the text; at a large font it wraps
       // rather than being cut off.
-      child: Text(servingText, overflow: TextOverflow.ellipsis, maxLines: 3),
+      child: Text(servingLabel, overflow: TextOverflow.ellipsis, maxLines: 3),
     );
   }
 
@@ -583,14 +569,6 @@ class _MealDetailBottomSheetState extends State<MealDetailBottomSheet> {
           maxLines: 1,
         ),
       ),
-      DropdownMenuItem(
-        value: UnitDropdownItem.oz.toString(),
-        child: Text(
-          S.of(context).ozUnit,
-          overflow: TextOverflow.ellipsis,
-          maxLines: 1,
-        ),
-      ),
     ];
   }
 
@@ -602,14 +580,6 @@ class _MealDetailBottomSheetState extends State<MealDetailBottomSheet> {
         value: UnitDropdownItem.ml.toString(),
         child: Text(
           S.of(context).milliliterUnit,
-          overflow: TextOverflow.ellipsis,
-          maxLines: 1,
-        ),
-      ),
-      DropdownMenuItem(
-        value: UnitDropdownItem.flOz.toString(),
-        child: Text(
-          S.of(context).flOzUnit,
           overflow: TextOverflow.ellipsis,
           maxLines: 1,
         ),

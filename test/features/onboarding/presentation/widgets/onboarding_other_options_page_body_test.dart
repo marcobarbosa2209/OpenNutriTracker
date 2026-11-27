@@ -27,10 +27,9 @@ void main() {
           supportedLocales: S.supportedLocales,
           home: Scaffold(
             body: OnboardingOtherOptionsPageBody(
-              setPageContent: (_, sources, _) => onToggles?.call(sources),
+              setPageContent: (_, sources) => onToggles?.call(sources),
               initialTheme: AppThemeEntity.system,
               initialFoodSourceToggles: toggles,
-              initialDailyReminderEnabled: false,
             ),
           ),
         ),
@@ -44,9 +43,9 @@ void main() {
   ) async {
     await pumpPage(tester);
 
-    // Theme (with accent), food databases, notifications.
-    expect(find.byType(SectionHeader), findsNWidgets(3));
-    expect(find.byType(SectionGroup), findsNWidgets(3));
+    // Theme and food databases.
+    expect(find.byType(SectionHeader), findsNWidgets(2));
+    expect(find.byType(SectionGroup), findsNWidgets(2));
   });
 
   testWidgets('the database list starts collapsed', (tester) async {

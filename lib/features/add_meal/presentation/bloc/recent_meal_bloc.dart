@@ -3,7 +3,6 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:logging/logging.dart';
 import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
-import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_intake_usecase.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
 
@@ -15,17 +14,15 @@ class RecentMealBloc extends Bloc<RecentMealEvent, RecentMealState> {
   final log = Logger('RecentMealBloc');
 
   final GetIntakeUsecase _getIntakeUsecase;
-  final GetConfigUsecase _getConfigUsecase;
 
-  /// The recent history and unit preference from the last read of storage.
+  /// The recent history from the last read of storage.
   /// Loading recents copies and sorts the whole intake box, so keystrokes
   /// filter this snapshot in memory instead of re-reading it per character.
   /// Kept as a future so a keystroke that arrives while a load is still
   /// running waits for that load rather than starting a second one.
   Future<_RecentSnapshot>? _snapshot;
 
-  RecentMealBloc(this._getIntakeUsecase, this._getConfigUsecase)
-      : super(RecentMealInitial()) {
+  RecentMealBloc(this._getIntakeUsecase) : super(RecentMealInitial()) {
     on<LoadRecentMealEvent>((event, emit) async {
       _snapshot = null;
       await _emitFiltered(event.searchString, emit);
@@ -55,7 +52,6 @@ class RecentMealBloc extends Bloc<RecentMealEvent, RecentMealState> {
       emit(
         RecentMealLoadedState(
           recentMeals: matches.map((intake) => intake.meal).toList(),
-          usesImperialUnits: snapshot.usesImperialUnits,
         ),
       );
     } catch (error) {
@@ -67,9 +63,8 @@ class RecentMealBloc extends Bloc<RecentMealEvent, RecentMealState> {
   }
 
   Future<_RecentSnapshot> _loadSnapshot() async {
-    final config = await _getConfigUsecase.getConfig();
     final recentIntake = await _getIntakeUsecase.getRecentIntake();
-    return _RecentSnapshot(recentIntake, config.usesImperialFoodUnits);
+    return _RecentSnapshot(recentIntake);
   }
 
   bool Function(IntakeEntity) matchesSearchString(String searchString) {
@@ -81,7 +76,6 @@ class RecentMealBloc extends Bloc<RecentMealEvent, RecentMealState> {
 
 class _RecentSnapshot {
   final List<IntakeEntity> intakes;
-  final bool usesImperialUnits;
 
-  const _RecentSnapshot(this.intakes, this.usesImperialUnits);
+  const _RecentSnapshot(this.intakes);
 }

@@ -1,10 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
-import 'package:opennutritracker/core/domain/entity/app_theme_entity.dart';
-import 'package:opennutritracker/core/domain/entity/config_entity.dart';
 import 'package:opennutritracker/core/domain/entity/intake_type_entity.dart';
-import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
 import 'package:opennutritracker/core/utils/navigation_options.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_nutriments_entity.dart';
@@ -58,10 +55,7 @@ void main() {
       // bloc keeps the state-transition surface honest — the test only
       // stubs the data sources.
       getIt.registerFactory<ScannerBloc>(
-        () => ScannerBloc(
-          _FakeSearchUseCase(_loadedMeal),
-          _FakeGetConfigUsecase(),
-        ),
+        () => ScannerBloc(_FakeSearchUseCase(_loadedMeal)),
       );
     });
 
@@ -128,10 +122,7 @@ void main() {
         await getIt.unregister<ScannerBloc>();
       }
       getIt.registerFactory<ScannerBloc>(
-        () => ScannerBloc(
-          _FakeSearchUseCase(_loadedMeal),
-          _FakeGetConfigUsecase(),
-        ),
+        () => ScannerBloc(_FakeSearchUseCase(_loadedMeal)),
       );
     });
 
@@ -186,8 +177,11 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('meal-detail'), findsOneWidget);
-        expect(pushedArgs, hasLength(1),
-            reason: 'scanner should replace itself with meal-detail exactly once');
+        expect(
+          pushedArgs,
+          hasLength(1),
+          reason: 'scanner should replace itself with meal-detail exactly once',
+        );
         final args = pushedArgs.single as MealDetailScreenArguments;
         expect(args.day, DateTime(2026, 5, 21));
         expect(args.intakeTypeEntity, IntakeTypeEntity.breakfast);
@@ -195,7 +189,6 @@ void main() {
       },
     );
   });
-
 }
 
 final _loadedMeal = MealEntity(
@@ -225,20 +218,6 @@ class _FakeSearchUseCase implements SearchProductByBarcodeUseCase {
 
   @override
   Future<MealEntity> searchProductByBarcode(String barcode) async => _result;
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      throw UnimplementedError('Unexpected call: ${invocation.memberName}');
-}
-
-class _FakeGetConfigUsecase implements GetConfigUsecase {
-  @override
-  Future<ConfigEntity> getConfig() async => const ConfigEntity(
-        true,
-        true,
-        false,
-        AppThemeEntity.system,
-      );
 
   @override
   dynamic noSuchMethod(Invocation invocation) =>

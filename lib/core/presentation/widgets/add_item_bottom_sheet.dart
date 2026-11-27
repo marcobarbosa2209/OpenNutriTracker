@@ -14,7 +14,6 @@ import 'package:opennutritracker/generated/l10n.dart';
 class AddItemBottomSheet extends StatelessWidget {
   final DateTime day;
   final bool showActivityTracking;
-  final bool usesImperialUnits;
 
   /// Meal type to visually highlight as a suggested default (e.g. based on
   /// the current time). Null keeps every tile unhighlighted — used when the
@@ -26,7 +25,6 @@ class AddItemBottomSheet extends StatelessWidget {
     super.key,
     required this.day,
     this.showActivityTracking = true,
-    this.usesImperialUnits = false,
     this.suggestedType,
   });
 
@@ -254,7 +252,6 @@ class AddItemBottomSheet extends StatelessWidget {
                 day: day,
                 mealEntity: intake.meal,
                 addMealType: AddMealExtension.fromIntakeTypeEntity(intake.type),
-                usesImperialUnits: usesImperialUnits,
                 favouriteSemanticsIdentifier:
                     'add-item-recent-favourite-${index + 1}',
               ),

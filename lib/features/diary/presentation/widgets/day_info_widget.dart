@@ -12,17 +12,11 @@ import 'package:opennutritracker/core/presentation/widgets/app_card.dart';
 import 'package:opennutritracker/core/presentation/widgets/empty_hint.dart';
 import 'package:opennutritracker/core/presentation/widgets/delete_dialog.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
-import 'package:opennutritracker/core/utils/calc/unit_calc.dart';
 import 'package:opennutritracker/core/utils/custom_icons.dart';
-import 'package:opennutritracker/core/utils/energy_unit_provider.dart';
-import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/features/add_meal/presentation/add_meal_type.dart';
-import 'package:opennutritracker/features/diary/presentation/bloc/calendar_day_bloc.dart';
 import 'package:opennutritracker/features/diary/presentation/widgets/daily_nutrient_panel.dart';
-import 'package:opennutritracker/features/diary/presentation/widgets/diary_sort_type.dart';
 import 'package:opennutritracker/features/home/presentation/widgets/intake_vertical_list.dart';
 import 'package:opennutritracker/generated/l10n.dart';
-import 'package:provider/provider.dart';
 
 class DayInfoWidget extends StatefulWidget {
   final DateTime selectedDay;
@@ -54,36 +48,31 @@ class DayInfoWidget extends StatefulWidget {
   final int dinnerSharePct;
   final int snackSharePct;
 
-  final bool usesImperialUnits;
   final bool showMealMacros;
   // When the user disables Show Activity Tracking in Settings, the diary's
   // per-day Activity section is hidden alongside the home one.
   final bool showActivityTracking;
-  // Persisted per-meal sort preference loaded by [CalendarDayBloc]. Keys are
-  // meal-type strings (breakfast / lunch / dinner / snack) and values are
-  // [DiarySortType] enum indices. Null when the user has never picked a
-  // sort, in which case every section starts on [DiarySortType.timeAdded].
-  final Map<String, int>? diarySortPreferences;
   // The delete callbacks get the day the entry was listed under when the
   // user long-pressed it. [selectedDay] can move while the dialogs are
   // open (the Diary follows "today" across a day boundary, #1360), and the
   // row to debit is the entry's day, not the one shown afterwards.
   final Function(IntakeEntity intake, DateTime day) onDeleteIntake;
   final Function(UserActivityEntity userActivityEntity, DateTime day)
-      onDeleteActivity;
+  onDeleteActivity;
   final Function(
     IntakeEntity intake,
     TrackedDayEntity? trackedDayEntity,
     AddMealType? type,
-  ) onCopyIntake;
+  )
+  onCopyIntake;
   final Function(
     UserActivityEntity userActivityEntity,
     TrackedDayEntity? trackedDayEntity,
-  ) onCopyActivity;
-  final Function(BuildContext context, IntakeEntity intake, bool usesImperialUnits)?
-      onEditIntake;
+  )
+  onCopyActivity;
+  final Function(BuildContext context, IntakeEntity intake)? onEditIntake;
   final Function(BuildContext context, UserActivityEntity activity)?
-      onEditActivity;
+  onEditActivity;
 
   const DayInfoWidget({
     super.key,
@@ -95,10 +84,8 @@ class DayInfoWidget extends StatefulWidget {
     required this.lunchIntake,
     required this.dinnerIntake,
     required this.snackIntake,
-    required this.usesImperialUnits,
     this.showMealMacros = true,
     this.showActivityTracking = true,
-    this.diarySortPreferences,
     required this.onDeleteIntake,
     required this.onDeleteActivity,
     required this.onCopyIntake,
@@ -120,69 +107,6 @@ class DayInfoWidget extends StatefulWidget {
 }
 
 class _DayInfoWidgetState extends State<DayInfoWidget> {
-  // Per-meal sort selection. Seeded from the persisted preferences on
-  // [ConfigDBO] (via [CalendarDayBloc]) so the choice survives navigation
-  // and app restart, and falls back to [DiarySortType.timeAdded] for any
-  // meal type the user has not yet customised. We keep a local widget-state
-  // copy so the picker updates optimistically without waiting for the next
-  // calendar-day reload.
-  late Map<IntakeTypeEntity, DiarySortType> _sortByMeal;
-
-  @override
-  void initState() {
-    super.initState();
-    _sortByMeal = _seedFromPreferences(widget.diarySortPreferences);
-  }
-
-  @override
-  void didUpdateWidget(covariant DayInfoWidget oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    // If the bloc emits an updated preference map (for example because the
-    // user switched days and the freshly loaded config has a different
-    // breakfast sort), reseed so the picker reflects what's persisted.
-    if (oldWidget.diarySortPreferences != widget.diarySortPreferences) {
-      _sortByMeal = _seedFromPreferences(widget.diarySortPreferences);
-    }
-  }
-
-  Map<IntakeTypeEntity, DiarySortType> _seedFromPreferences(
-    Map<String, int>? persisted,
-  ) {
-    Map<IntakeTypeEntity, DiarySortType> defaults() => {
-          IntakeTypeEntity.breakfast: DiarySortType.timeAdded,
-          IntakeTypeEntity.lunch: DiarySortType.timeAdded,
-          IntakeTypeEntity.dinner: DiarySortType.timeAdded,
-          IntakeTypeEntity.snack: DiarySortType.timeAdded,
-        };
-
-    if (persisted == null) return defaults();
-
-    final seeded = defaults();
-    for (final mealType in IntakeTypeEntity.values) {
-      final storedIndex = persisted[mealType.name];
-      if (storedIndex == null) continue;
-      // Defensive bound check — if a future build ever removes a sort
-      // option, an older index might land here. Falling back to the default
-      // keeps the diary from crashing on stale data.
-      if (storedIndex < 0 || storedIndex >= DiarySortType.values.length) {
-        continue;
-      }
-      seeded[mealType] = DiarySortType.values[storedIndex];
-    }
-    return seeded;
-  }
-
-  void _setSortFor(IntakeTypeEntity mealType, DiarySortType sortType) {
-    setState(() {
-      _sortByMeal[mealType] = sortType;
-    });
-    // Persist asynchronously — we don't block the UI on the write. The
-    // optimistic widget-state update above means the picker reflects the
-    // user's choice immediately even if the disk write is still in flight.
-    locator<CalendarDayBloc>()
-        .setDiarySortPreference(mealType.name, sortType.index);
-  }
-
   @override
   Widget build(BuildContext context) {
     final trackedDay = widget.trackedDayEntity;
@@ -214,7 +138,9 @@ class _DayInfoWidgetState extends State<DayInfoWidget> {
                 : const SizedBox(),
             trackedDay != null
                 ? Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: Dimens.spacing16),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: Dimens.spacing16,
+                    ),
                     child: AppCard(
                       padding: const EdgeInsets.fromLTRB(
                         Dimens.spacing20,
@@ -237,7 +163,9 @@ class _DayInfoWidgetState extends State<DayInfoWidget> {
                             ),
                             child: Text(
                               _getCaloriesTrackedDisplayString(
-                                  context, trackedDay),
+                                context,
+                                trackedDay,
+                              ),
                               style: textTheme.titleLarge?.copyWith(
                                 color: widget.trackedDayEntity
                                     ?.getRatingDayTextColor(context),
@@ -247,12 +175,18 @@ class _DayInfoWidgetState extends State<DayInfoWidget> {
                           ),
                           const SizedBox(height: Dimens.spacing16),
                           MacroNutrientsView(
-                            totalCarbsIntake: _allIntakes
-                                .fold(0.0, (sum, i) => sum + i.totalCarbsGram),
-                            totalFatsIntake: _allIntakes
-                                .fold(0.0, (sum, i) => sum + i.totalFatsGram),
-                            totalProteinsIntake: _allIntakes
-                                .fold(0.0, (sum, i) => sum + i.totalProteinsGram),
+                            totalCarbsIntake: _allIntakes.fold(
+                              0.0,
+                              (sum, i) => sum + i.totalCarbsGram,
+                            ),
+                            totalFatsIntake: _allIntakes.fold(
+                              0.0,
+                              (sum, i) => sum + i.totalFatsGram,
+                            ),
+                            totalProteinsIntake: _allIntakes.fold(
+                              0.0,
+                              (sum, i) => sum + i.totalProteinsGram,
+                            ),
                             totalCarbsGoal: trackedDay.carbsGoal ?? 0.0,
                             totalFatsGoal: trackedDay.fatGoal ?? 0.0,
                             totalProteinsGoal: trackedDay.proteinGoal ?? 0.0,
@@ -285,11 +219,12 @@ class _DayInfoWidgetState extends State<DayInfoWidget> {
                 userActivityList: widget.userActivities,
                 onItemLongPressedCallback: onActivityItemLongPressed,
                 onItemTappedCallback: widget.onEditActivity,
-                onCopyActivityCallback:
-                    _showsCurrentDay
-                        ? null
-                        : (activity) =>
-                            widget.onCopyActivity(activity, widget.trackedDayEntity),
+                onCopyActivityCallback: _showsCurrentDay
+                    ? null
+                    : (activity) => widget.onCopyActivity(
+                        activity,
+                        widget.trackedDayEntity,
+                      ),
               ),
             ],
             // #150 follow-up: a 0% share hides an empty section so OMAD users
@@ -305,22 +240,16 @@ class _DayInfoWidgetState extends State<DayInfoWidget> {
                 title: S.of(context).breakfastLabel,
                 listIcon: Icons.bakery_dining_outlined,
                 addMealType: AddMealType.breakfastType,
-                intakeList: _sortByMeal[IntakeTypeEntity.breakfast]!
-                    .apply(widget.breakfastIntake),
+                intakeList: widget.breakfastIntake,
                 onDeleteIntakeCallback: _deleteIntakeOnShownDay,
                 onItemLongPressedCallback: onIntakeItemLongPressed,
                 onItemTappedCallback: widget.onEditIntake,
-                onCopyIntakeCallback:
-                    _showsCurrentDay
-                        ? null
-                        : widget.onCopyIntake,
-                usesImperialUnits: widget.usesImperialUnits,
+                onCopyIntakeCallback: _showsCurrentDay
+                    ? null
+                    : widget.onCopyIntake,
                 showMealMacros: widget.showMealMacros,
                 trackedDayEntity: trackedDay,
                 mealKcalTarget: widget.breakfastKcalTarget,
-                sortType: _sortByMeal[IntakeTypeEntity.breakfast],
-                onSortTypeChanged: (sort) =>
-                    _setSortFor(IntakeTypeEntity.breakfast, sort),
               ),
             if (IntakeVerticalList.isShown(
               sharePct: widget.lunchSharePct,
@@ -331,22 +260,16 @@ class _DayInfoWidgetState extends State<DayInfoWidget> {
                 title: S.of(context).lunchLabel,
                 listIcon: Icons.lunch_dining_outlined,
                 addMealType: AddMealType.lunchType,
-                intakeList: _sortByMeal[IntakeTypeEntity.lunch]!
-                    .apply(widget.lunchIntake),
+                intakeList: widget.lunchIntake,
                 onDeleteIntakeCallback: _deleteIntakeOnShownDay,
                 onItemLongPressedCallback: onIntakeItemLongPressed,
                 onItemTappedCallback: widget.onEditIntake,
-                usesImperialUnits: widget.usesImperialUnits,
                 showMealMacros: widget.showMealMacros,
-                onCopyIntakeCallback:
-                    _showsCurrentDay
-                        ? null
-                        : widget.onCopyIntake,
+                onCopyIntakeCallback: _showsCurrentDay
+                    ? null
+                    : widget.onCopyIntake,
                 trackedDayEntity: trackedDay,
                 mealKcalTarget: widget.lunchKcalTarget,
-                sortType: _sortByMeal[IntakeTypeEntity.lunch],
-                onSortTypeChanged: (sort) =>
-                    _setSortFor(IntakeTypeEntity.lunch, sort),
               ),
             if (IntakeVerticalList.isShown(
               sharePct: widget.dinnerSharePct,
@@ -357,21 +280,15 @@ class _DayInfoWidgetState extends State<DayInfoWidget> {
                 title: S.of(context).dinnerLabel,
                 listIcon: Icons.dinner_dining_outlined,
                 addMealType: AddMealType.dinnerType,
-                intakeList: _sortByMeal[IntakeTypeEntity.dinner]!
-                    .apply(widget.dinnerIntake),
+                intakeList: widget.dinnerIntake,
                 onDeleteIntakeCallback: _deleteIntakeOnShownDay,
                 onItemLongPressedCallback: onIntakeItemLongPressed,
                 onItemTappedCallback: widget.onEditIntake,
-                onCopyIntakeCallback:
-                    _showsCurrentDay
-                        ? null
-                        : widget.onCopyIntake,
-                usesImperialUnits: widget.usesImperialUnits,
+                onCopyIntakeCallback: _showsCurrentDay
+                    ? null
+                    : widget.onCopyIntake,
                 showMealMacros: widget.showMealMacros,
                 mealKcalTarget: widget.dinnerKcalTarget,
-                sortType: _sortByMeal[IntakeTypeEntity.dinner],
-                onSortTypeChanged: (sort) =>
-                    _setSortFor(IntakeTypeEntity.dinner, sort),
               ),
             if (IntakeVerticalList.isShown(
               sharePct: widget.snackSharePct,
@@ -382,22 +299,16 @@ class _DayInfoWidgetState extends State<DayInfoWidget> {
                 title: S.of(context).snackLabel,
                 listIcon: CustomIcons.food_apple_outline,
                 addMealType: AddMealType.snackType,
-                intakeList: _sortByMeal[IntakeTypeEntity.snack]!
-                    .apply(widget.snackIntake),
+                intakeList: widget.snackIntake,
                 onDeleteIntakeCallback: _deleteIntakeOnShownDay,
                 onItemLongPressedCallback: onIntakeItemLongPressed,
                 onItemTappedCallback: widget.onEditIntake,
-                usesImperialUnits: widget.usesImperialUnits,
                 showMealMacros: widget.showMealMacros,
-                onCopyIntakeCallback:
-                    _showsCurrentDay
-                        ? null
-                        : widget.onCopyIntake,
+                onCopyIntakeCallback: _showsCurrentDay
+                    ? null
+                    : widget.onCopyIntake,
                 trackedDayEntity: trackedDay,
                 mealKcalTarget: widget.snackKcalTarget,
-                sortType: _sortByMeal[IntakeTypeEntity.snack],
-                onSortTypeChanged: (sort) =>
-                    _setSortFor(IntakeTypeEntity.snack, sort),
               ),
             const SizedBox(height: Dimens.spacing16),
           ],
@@ -408,25 +319,21 @@ class _DayInfoWidgetState extends State<DayInfoWidget> {
 
   // #182: Compute from actual intakes instead of stale cached values
   List<IntakeEntity> get _allIntakes => [
-        ...widget.breakfastIntake,
-        ...widget.lunchIntake,
-        ...widget.dinnerIntake,
-        ...widget.snackIntake,
-      ];
+    ...widget.breakfastIntake,
+    ...widget.lunchIntake,
+    ...widget.dinnerIntake,
+    ...widget.snackIntake,
+  ];
 
   String _getCaloriesTrackedDisplayString(
-      BuildContext context, TrackedDayEntity trackedDay) {
+    BuildContext context,
+    TrackedDayEntity trackedDay,
+  ) {
     final actualKcal = _allIntakes.fold(0.0, (sum, i) => sum + i.totalKcal);
-    final usesKilojoules =
-        context.watch<EnergyUnitProvider>().usesKilojoules;
     final clampedKcal = actualKcal < 0 ? 0.0 : actualKcal;
-    final displayActual = usesKilojoules
-        ? UnitCalc.kcalToKj(clampedKcal).round()
-        : clampedKcal.round();
-    final displayGoal = usesKilojoules
-        ? UnitCalc.kcalToKj(trackedDay.calorieGoal).round()
-        : trackedDay.calorieGoal.round();
-    final unit = usesKilojoules ? S.of(context).kjLabel : S.of(context).kcalLabel;
+    final displayActual = clampedKcal.round();
+    final displayGoal = trackedDay.calorieGoal.round();
+    final unit = S.of(context).kcalLabel;
     return '$displayActual/$displayGoal $unit';
   }
 
@@ -466,9 +373,7 @@ class _DayInfoWidgetState extends State<DayInfoWidget> {
       IntakeTypeEntity.snack => AddMealType.snackType,
     };
 
-    final copyDialog = CopyDialog(
-      initialValue: defaultMealType,
-    );
+    final copyDialog = CopyDialog(initialValue: defaultMealType);
     final selectedMealType = await showDialog<AddMealType>(
       context: context,
       builder: (context) => copyDialog,

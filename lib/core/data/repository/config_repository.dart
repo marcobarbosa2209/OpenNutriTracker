@@ -4,7 +4,6 @@ import 'package:opennutritracker/core/data/data_source/config_data_source.dart';
 import 'package:opennutritracker/core/data/dbo/app_theme_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/config_dbo.dart';
 import 'package:opennutritracker/core/domain/entity/app_theme_entity.dart';
-import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
 import 'package:opennutritracker/core/domain/entity/config_entity.dart';
 
 class ConfigRepository {
@@ -21,24 +20,12 @@ class ConfigRepository {
     await _configDataSource.setConfigDisclaimer(hasAcceptedDisclaimer);
   }
 
-  Future<void> setConfigHasAcceptedAnonymousData(
-    bool hasAcceptedAnonymousData,
-  ) async {
-    await _configDataSource.setConfigAcceptedAnonymousData(
-      hasAcceptedAnonymousData,
-    );
-  }
-
   Future<void> setConfigHasAcceptedPolicy(bool hasAcceptedPolicy) async {
     await _configDataSource.setConfigAcceptedPolicy(hasAcceptedPolicy);
   }
 
   Future<void> setConfigPolicyNoticeRevisionSeen(int revision) async {
     await _configDataSource.setConfigPolicyNoticeRevisionSeen(revision);
-  }
-
-  Future<bool> getConfigHasAcceptedAnonymousData() async {
-    return await _configDataSource.getHasAcceptedAnonymousData();
   }
 
   Future<AppThemeEntity> getConfigAppTheme() async {
@@ -60,22 +47,6 @@ class ConfigRepository {
   Future<ConfigDBO> getConfigDBO() async {
     final configDBO = await _configDataSource.getConfig();
     return configDBO;
-  }
-
-  Future<void> setConfigUsesImperialUnits(bool usesImperialUnits) async {
-    await _configDataSource.setConfigUsesImperialUnits(usesImperialUnits);
-  }
-
-  Future<void> setConfigUsesImperialFoodUnits(bool usesImperial) async {
-    await _configDataSource.setConfigUsesImperialFoodUnits(usesImperial);
-  }
-
-  Future<void> setConfigUsesImperialHeightUnits(bool usesImperial) async {
-    await _configDataSource.setConfigUsesImperialHeightUnits(usesImperial);
-  }
-
-  Future<void> setConfigBodyWeightUnit(BodyWeightUnit unit) async {
-    await _configDataSource.setConfigBodyWeightUnitIndex(unit.index);
   }
 
   Future<double> getConfigKcalAdjustment() async {
@@ -118,14 +89,6 @@ class ConfigRepository {
     );
   }
 
-  Future<void> setNotificationsEnabled(bool enabled) async {
-    await _configDataSource.setNotificationsEnabled(enabled);
-  }
-
-  Future<void> setNotificationTime(int hour, int minute) async {
-    await _configDataSource.setNotificationTime(hour, minute);
-  }
-
   Future<String?> getSelectedLocale() async {
     return await _configDataSource.getSelectedLocale();
   }
@@ -146,16 +109,8 @@ class ConfigRepository {
     await _configDataSource.clearLocaleSyncSeeded();
   }
 
-  Future<bool> getHasLeftTip() => _configDataSource.getHasLeftTip();
-
-  Future<void> setHasLeftTip() => _configDataSource.setHasLeftTip();
-
   Future<void> setConfigShowMicronutrients(bool show) async {
     await _configDataSource.setConfigShowMicronutrients(show);
-  }
-
-  Future<void> setConfigUsesKilojoules(bool usesKilojoules) async {
-    await _configDataSource.setConfigUsesKilojoules(usesKilojoules);
   }
 
   Future<void> setConfigDefaultToRawFoodUnits(bool value) async {
@@ -174,14 +129,6 @@ class ConfigRepository {
     await _configDataSource.setCustomMealFormMode(mode);
   }
 
-  Future<Map<String, int>?> getDiarySortPreferences() async {
-    return await _configDataSource.getDiarySortPreferences();
-  }
-
-  Future<void> setDiarySortPreference(String mealKey, int sortIndex) async {
-    await _configDataSource.setDiarySortPreference(mealKey, sortIndex);
-  }
-
   Future<void> setConfigNutrientPanelVisibility(
     Map<String, bool> visibility,
   ) async {
@@ -190,10 +137,6 @@ class ConfigRepository {
 
   Future<void> setConfigDailyWaterGoalMl(int goalMl) async {
     await _configDataSource.setConfigDailyWaterGoalMl(goalMl);
-  }
-
-  Future<void> setFastingWarningAcknowledged(bool acknowledged) async {
-    await _configDataSource.setFastingWarningAcknowledged(acknowledged);
   }
 
   Future<void> setMealSlots(List<MealSlotEntity> slots) async {
@@ -223,31 +166,5 @@ class ConfigRepository {
 
   Future<void> setConfigFoodSourceToggles(Map<String, bool> toggles) async {
     await _configDataSource.setConfigFoodSourceToggles(toggles);
-  }
-
-  Future<void> setConfigHealthImportEnabled(bool enabled) async {
-    await _configDataSource.setConfigHealthImportEnabled(enabled);
-  }
-
-  Future<void> setConfigHealthWorkoutKcalMultiplier(double multiplier) async {
-    await _configDataSource.setConfigHealthWorkoutKcalMultiplier(multiplier);
-  }
-
-  Future<void> setConfigHealthLastImportAt(DateTime? importedAt) async {
-    await _configDataSource.setConfigHealthLastImportAt(importedAt);
-  }
-
-  Future<void> addConfigHealthDeletedWorkout(
-    String externalId,
-    DateTime startedAt,
-  ) async {
-    await _configDataSource.addConfigHealthDeletedWorkout(
-      externalId,
-      startedAt,
-    );
-  }
-
-  Future<void> pruneConfigHealthDeletedWorkouts(DateTime cutoff) async {
-    await _configDataSource.pruneConfigHealthDeletedWorkouts(cutoff);
   }
 }

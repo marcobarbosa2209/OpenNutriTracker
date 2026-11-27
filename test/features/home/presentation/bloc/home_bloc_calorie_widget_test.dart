@@ -155,7 +155,6 @@ void main() {
     );
     final configs = ConfigDataSource(db);
     await configs.initializeConfig();
-    await configs.setConfigDayStartOffsetHours(4);
     final configRepository = ConfigRepository(configs);
 
     final bloc = HomeBloc(
@@ -186,28 +185,6 @@ void main() {
     await pumpEventQueue();
   }
 
-  test('a load that crosses the day boundary stamps the widget with the day '
-      'it read, not the one it finished in', () async {
-    // Starts at 03:59:59 under a 04:00 boundary, still reading at 04:00.
-    DayBoundaryCalc.clock = () => DateTime(2026, 10, 5, 3, 59, 59);
-    final store = _RecordingStore();
-    final bloc = await home(
-      store,
-      duringLoad: () =>
-          DayBoundaryCalc.clock = () => DateTime(2026, 10, 5, 4, 0, 1),
-    );
-
-    await load(bloc);
-
-    final snapshot = store.written.single;
-    expect(snapshot.dayId, '2026-10-04');
-    expect(
-      snapshot.isCurrentAt(DayBoundaryCalc.clock()),
-      isFalse,
-      reason: 'the extension must expire it, not show it as the 5th',
-    );
-  });
-
   test('a load that read its figures before the widget was cleared does '
       'not write them back', () async {
     // An empty-profile switch or a delete-all clearing the widget while
@@ -235,12 +212,17 @@ class _UnusedDeleteIntakeUsecase extends Fake implements DeleteIntakeUsecase {}
 
 class _UnusedUpdateIntakeUsecase extends Fake implements UpdateIntakeUsecase {}
 
-class _UnusedDeleteUserActivityUsecase extends Fake implements DeleteUserActivityUsecase {}
+class _UnusedDeleteUserActivityUsecase extends Fake
+    implements DeleteUserActivityUsecase {}
 
-class _UnusedAddTrackedDayUsecase extends Fake implements AddTrackedDayUsecase {}
+class _UnusedAddTrackedDayUsecase extends Fake
+    implements AddTrackedDayUsecase {}
 
-class _UnusedUpdateUserActivityUsecase extends Fake implements UpdateUserActivityUsecase {}
+class _UnusedUpdateUserActivityUsecase extends Fake
+    implements UpdateUserActivityUsecase {}
 
-class _UnusedAddWaterIntakeUsecase extends Fake implements AddWaterIntakeUsecase {}
+class _UnusedAddWaterIntakeUsecase extends Fake
+    implements AddWaterIntakeUsecase {}
 
-class _UnusedDeleteWaterIntakeUsecase extends Fake implements DeleteWaterIntakeUsecase {}
+class _UnusedDeleteWaterIntakeUsecase extends Fake
+    implements DeleteWaterIntakeUsecase {}

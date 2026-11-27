@@ -94,7 +94,6 @@ Future<void> _pumpSheet(WidgetTester tester, double textScale) async {
             quantityTextController: TextEditingController(text: '1'),
             mealDetailBloc: _buildBloc(),
             selectedUnit: 'serving',
-            usesImperialUnits: false,
             onQuantityOrUnitChanged: (_, _) {},
           ),
         ),

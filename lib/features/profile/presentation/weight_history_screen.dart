@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:opennutritracker/core/data/repository/config_repository.dart';
-import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
 import 'package:opennutritracker/core/domain/entity/weight_log_entity.dart';
 import 'package:opennutritracker/core/domain/usecase/add_weight_log_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/delete_weight_log_usecase.dart';
@@ -30,7 +28,6 @@ class WeightHistoryScreen extends StatefulWidget {
   final GetWeightLogUsecase? getUsecase;
   final AddWeightLogUsecase? addUsecase;
   final DeleteWeightLogUsecase? deleteUsecase;
-  final ConfigRepository? configRepository;
   final GetUserUsecase? getUserUsecase;
 
   const WeightHistoryScreen({
@@ -38,7 +35,6 @@ class WeightHistoryScreen extends StatefulWidget {
     this.getUsecase,
     this.addUsecase,
     this.deleteUsecase,
-    this.configRepository,
     this.getUserUsecase,
   });
 
@@ -53,8 +49,6 @@ class _WeightHistoryScreenState extends State<WeightHistoryScreen> {
       widget.addUsecase ?? locator<AddWeightLogUsecase>();
   late final DeleteWeightLogUsecase _deleteUsecase =
       widget.deleteUsecase ?? locator<DeleteWeightLogUsecase>();
-  late final ConfigRepository _configRepository =
-      widget.configRepository ?? locator<ConfigRepository>();
   // Optional in tests so the harness doesn't need to register the
   // user usecase in the locator just to render the chart.
   late final GetUserUsecase? _getUserUsecase =
@@ -64,7 +58,6 @@ class _WeightHistoryScreenState extends State<WeightHistoryScreen> {
           : null);
 
   bool _loading = true;
-  BodyWeightUnit _bodyWeightUnit = BodyWeightUnit.kg;
   List<WeightLogEntity> _entries = const [];
   // Loaded once at mount time so the chart can draw a dashed reference
   // line for the user's #119 target weight. Null when unset.
@@ -80,15 +73,12 @@ class _WeightHistoryScreenState extends State<WeightHistoryScreen> {
   }
 
   Future<void> _load() async {
-    final config = await _configRepository.getConfig();
-    final unit = config.bodyWeightUnit;
     final entries = await _getUsecase.getAllEntries();
     // Newest first so the most recent reading sits at the top.
     entries.sort((a, b) => b.date.compareTo(a.date));
     final user = await _getUserUsecase?.getUserData();
     if (!mounted) return;
     setState(() {
-      _bodyWeightUnit = unit;
       _entries = entries;
       _targetWeightKg = user?.targetWeightKg;
       _profileWeightKg = user?.weightKG;
@@ -216,7 +206,6 @@ class _WeightHistoryScreenState extends State<WeightHistoryScreen> {
                       _buildRangeSelector(),
                       WeightTrendChart(
                         entries: _entries,
-                        bodyWeightUnit: _bodyWeightUnit,
                         targetWeightKg: _targetWeightKg,
                         windowDays: _calculateWindowDays(),
                       ),
@@ -232,10 +221,7 @@ class _WeightHistoryScreenState extends State<WeightHistoryScreen> {
   Widget _buildEntryTile(WeightLogEntity entry) {
     final displayStr = formatBodyWeight(
       entry.weightKg,
-      _bodyWeightUnit,
       kgLabel: S.of(context).kgLabel,
-      lbLabel: S.of(context).lbsLabel,
-      stLabel: S.of(context).stLabel,
     );
     final dateLabel = DateFormat.yMMMd(
       Localizations.localeOf(context).toLanguageTag(),
@@ -267,7 +253,6 @@ class _WeightHistoryScreenState extends State<WeightHistoryScreen> {
       builder: (context) => _AddWeightEntryDialog(
         initialDate: DateTime.now(),
         initialWeightKg: initialWeightKg,
-        bodyWeightUnit: _bodyWeightUnit,
       ),
     );
     if (result == null) return;
@@ -301,12 +286,10 @@ class _NewWeightEntry {
 class _AddWeightEntryDialog extends StatefulWidget {
   final DateTime initialDate;
   final double initialWeightKg;
-  final BodyWeightUnit bodyWeightUnit;
 
   const _AddWeightEntryDialog({
     required this.initialDate,
     required this.initialWeightKg,
-    required this.bodyWeightUnit,
   });
 
   @override
@@ -384,7 +367,6 @@ class _AddWeightEntryDialogState extends State<_AddWeightEntryDialog> {
             ),
             BodyWeightInput(
               initialKg: widget.initialWeightKg,
-              unit: widget.bodyWeightUnit,
               identifierPrefix: 'weight-history',
               autofocus: true,
               onChangedKg: (kg) => setState(() => _weightKg = kg),

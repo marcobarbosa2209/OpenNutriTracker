@@ -2,7 +2,6 @@ import 'package:logging/logging.dart';
 import 'package:opennutritracker/core/data/data_source/config_data_source.dart';
 import 'package:opennutritracker/core/data/data_source/user_activity_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/tracked_day_dbo.dart';
-import 'package:opennutritracker/core/domain/entity/config_entity.dart';
 import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
 import 'package:opennutritracker/core/utils/calc/day_boundary_calc.dart';
 import 'package:opennutritracker/core/utils/hive_db_provider.dart';
@@ -223,13 +222,8 @@ TrackedDayDBO? _newRow(
   );
 }
 
-int _offsetMinutesNow(ConfigDataSource configDataSource) {
-  final config = ConfigEntity.fromConfigDBO(configDataSource.getConfigNow());
-  return DayBoundaryCalc.totalMinutesOf(
-    config.dayStartOffsetHours,
-    config.dayStartOffsetMinutes,
-  );
-}
+/// Kilo: the day always starts at midnight, so the boundary is 0.
+int _offsetMinutesNow(ConfigDataSource configDataSource) => 0;
 
 /// Runs [reconcileTrackedDays] at the configured boundary (#1317), moving
 /// the active profile's rows from the boundary they are keyed by.
@@ -346,30 +340,4 @@ Future<int> restoreTrackedDays(
   final changed = await rowsWritten;
   await recorded;
   return changed;
-});
-
-/// Moves the day boundary to [hours]:[minutes] and the active profile's
-/// tracked-day rows with it (#1317).
-///
-/// The config write and the regrouping happen in one synchronous step, so
-/// no code sees the new boundary with the rows still keyed by the old one,
-/// and inside [withTrackedDayLock], so no writer is between storing an
-/// entry and adding it to its row. Other profiles
-/// keep the boundary their rows are keyed by on record, and
-/// [ensureTrackedDaysMatchEntries] moves them from it when they are next
-/// activated.
-Future<void> moveDayBoundary(
-  HiveDBProvider db,
-  ConfigDataSource configDataSource,
-  int hours,
-  int minutes,
-) => withTrackedDayLock(() {
-  final configWritten = configDataSource.setConfigDayStartOffset(
-    hours,
-    minutes,
-  );
-  final after = _offsetMinutesNow(configDataSource);
-  final rowsWritten = reconcileTrackedDays(db, offsetMinutes: after);
-  final recorded = configDataSource.setConfigTrackedDaysOffsetMinutes(after);
-  return Future.wait([configWritten, rowsWritten, recorded]);
 });

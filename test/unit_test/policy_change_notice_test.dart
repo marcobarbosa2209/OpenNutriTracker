@@ -144,7 +144,6 @@ void main() {
             false,
             AppThemeDBO.system,
             policyNoticeRevisionSeen: URLConst.policyRevision,
-            healthImportEnabled: true,
           ),
         );
 

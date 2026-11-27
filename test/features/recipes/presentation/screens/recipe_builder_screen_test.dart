@@ -6,13 +6,11 @@ import 'package:opennutritracker/core/domain/entity/recipe_entity.dart';
 import 'package:opennutritracker/core/domain/entity/recipe_ingredient_entity.dart';
 import 'package:opennutritracker/core/domain/usecase/compute_recipe_nutrition_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/save_recipe_usecase.dart';
-import 'package:opennutritracker/core/utils/energy_unit_provider.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_nutriments_entity.dart';
 import 'package:opennutritracker/features/recipes/presentation/bloc/recipe_builder_bloc.dart';
 import 'package:opennutritracker/features/recipes/presentation/screens/recipe_builder_screen.dart';
 import 'package:opennutritracker/generated/l10n.dart';
-import 'package:provider/provider.dart';
 
 import '../../../../helpers/test_l10n.dart';
 
@@ -66,17 +64,14 @@ RecipeEntity _soup({required double totalWeightG}) {
 }
 
 Widget _app(RecipeEntity? existing) {
-  return ChangeNotifierProvider<EnergyUnitProvider>(
-    create: (_) => EnergyUnitProvider(),
-    child: MaterialApp(
-      localizationsDelegates: const [S.delegate],
-      supportedLocales: S.supportedLocales,
-      onGenerateRoute: (_) => MaterialPageRoute(
-        settings: RouteSettings(
-          arguments: RecipeBuilderArguments(existing: existing),
-        ),
-        builder: (_) => const RecipeBuilderScreen(),
+  return MaterialApp(
+    localizationsDelegates: const [S.delegate],
+    supportedLocales: S.supportedLocales,
+    onGenerateRoute: (_) => MaterialPageRoute(
+      settings: RouteSettings(
+        arguments: RecipeBuilderArguments(existing: existing),
       ),
+      builder: (_) => const RecipeBuilderScreen(),
     ),
   );
 }
@@ -109,10 +104,8 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Finder weightField() => find.widgetWithText(
-        TextField,
-        l10nEn.recipeTotalWeightLabel,
-      );
+  Finder weightField() =>
+      find.widgetWithText(TextField, l10nEn.recipeTotalWeightLabel);
 
   testWidgets('a typed weight says so, and Use ingredient total undoes it', (
     tester,
@@ -120,23 +113,14 @@ void main() {
     await pumpBuilder(tester, _soup(totalWeightG: 720));
 
     expect(find.text(l10nEn.recipeTotalWeightManualHelper), findsOneWidget);
-    expect(
-      tester.widget<TextField>(weightField()).controller!.text,
-      '720',
-    );
+    expect(tester.widget<TextField>(weightField()).controller!.text, '720');
 
     await tester.ensureVisible(reset());
     await tester.tap(reset());
     await tester.pumpAndSettle();
 
-    expect(
-      find.text(l10nEn.recipeTotalWeightCalculatedHelper),
-      findsOneWidget,
-    );
-    expect(
-      tester.widget<TextField>(weightField()).controller!.text,
-      '800',
-    );
+    expect(find.text(l10nEn.recipeTotalWeightCalculatedHelper), findsOneWidget);
+    expect(tester.widget<TextField>(weightField()).controller!.text, '800');
     expect(reset(), findsNothing, reason: 'nothing left to undo');
   });
 
@@ -145,10 +129,7 @@ void main() {
   ) async {
     await pumpBuilder(tester, _soup(totalWeightG: 800));
 
-    expect(
-      find.text(l10nEn.recipeTotalWeightCalculatedHelper),
-      findsOneWidget,
-    );
+    expect(find.text(l10nEn.recipeTotalWeightCalculatedHelper), findsOneWidget);
     expect(reset(), findsNothing);
   });
 
@@ -176,14 +157,11 @@ void main() {
     addTearDown(tester.view.reset);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
-      ChangeNotifierProvider<EnergyUnitProvider>(
-        create: (_) => EnergyUnitProvider(),
-        child: MaterialApp(
-          navigatorKey: navigator,
-          localizationsDelegates: const [S.delegate],
-          supportedLocales: S.supportedLocales,
-          home: const Scaffold(),
-        ),
+      MaterialApp(
+        navigatorKey: navigator,
+        localizationsDelegates: const [S.delegate],
+        supportedLocales: S.supportedLocales,
+        home: const Scaffold(),
       ),
     );
     navigator.currentState!.push(
@@ -200,8 +178,7 @@ void main() {
   // #1443: an opened recipe is never empty, so Back asked to discard
   // changes even when nothing had been touched.
   for (final totalWeightG in [800.0, 720.0]) {
-    testWidgets(
-        'Back leaves an unedited recipe without asking '
+    testWidgets('Back leaves an unedited recipe without asking '
         '(total ${totalWeightG.toStringAsFixed(0)} g)', (tester) async {
       await pumpPushedBuilder(tester, _soup(totalWeightG: totalWeightG));
       expect(find.byType(RecipeBuilderScreen), findsOneWidget);
@@ -232,8 +209,9 @@ void main() {
 
   // Back compares what Save would write, not the whole state: a failed save
   // leaves `saveError` behind, and the content is back to what was loaded.
-  testWidgets('Back leaves without asking once a failed save is undone',
-      (tester) async {
+  testWidgets('Back leaves without asking once a failed save is undone', (
+    tester,
+  ) async {
     await pumpPushedBuilder(tester, _soup(totalWeightG: 800));
     final name = find.widgetWithText(TextField, l10nEn.recipeNameLabel);
 
@@ -254,20 +232,24 @@ void main() {
 
   // Save writes a blank description as null, so a description typed into
   // and cleared again is no change.
-  testWidgets('Back leaves without asking once a typed description is cleared',
-      (tester) async {
-    await pumpPushedBuilder(tester, _soup(totalWeightG: 800));
-    final description =
-        find.widgetWithText(TextField, l10nEn.recipeDescriptionLabel);
+  testWidgets(
+    'Back leaves without asking once a typed description is cleared',
+    (tester) async {
+      await pumpPushedBuilder(tester, _soup(totalWeightG: 800));
+      final description = find.widgetWithText(
+        TextField,
+        l10nEn.recipeDescriptionLabel,
+      );
 
-    await tester.enterText(description, 'Hearty');
-    await tester.pumpAndSettle();
-    await tester.enterText(description, '');
-    await tester.pumpAndSettle();
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
+      await tester.enterText(description, 'Hearty');
+      await tester.pumpAndSettle();
+      await tester.enterText(description, '');
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
 
-    expect(find.text(l10nEn.discardChangesTitle), findsNothing);
-    expect(find.byType(RecipeBuilderScreen), findsNothing);
-  });
+      expect(find.text(l10nEn.discardChangesTitle), findsNothing);
+      expect(find.byType(RecipeBuilderScreen), findsNothing);
+    },
+  );
 }

@@ -1,5 +1,4 @@
 import 'package:opennutritracker/core/domain/entity/app_theme_entity.dart';
-import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
 import 'package:opennutritracker/core/domain/entity/calories_profile_entity.dart';
 import 'package:opennutritracker/core/domain/entity/user_entity.dart';
 import 'package:opennutritracker/core/domain/entity/user_gender_entity.dart';
@@ -21,20 +20,8 @@ class UserDataMaskEntity {
   /// Optional weight the user is working towards. Captured on the same
   /// onboarding screen as the current weight so new users don't have to
   /// dig into Profile after first-run to set it. Stored in kilograms
-  /// regardless of the display unit the user picked.
+  /// .
   double? targetWeight;
-
-  bool acceptDataCollection = false;
-
-  /// Whether the user chose to display and enter height in imperial feet.
-  bool heightUsesImperial = false;
-
-  /// The unit chosen for current weight and target weight display.
-  BodyWeightUnit bodyWeightUnit = BodyWeightUnit.kg;
-
-  /// Whether the user chose to measure food and drinks in imperial units.
-  /// Chosen explicitly rather than inferred from the height toggle.
-  bool foodUsesImperial = false;
 
   /// App theme picked on the "Other options" page. Defaults to following
   /// the system, matching ConfigDBO.empty().
@@ -46,11 +33,6 @@ class UserDataMaskEntity {
   /// switches, which keeps every source on.
   Map<String, bool> foodSourceToggles = <String, bool>{};
 
-  /// Whether the user opted into the daily logging reminder. The actual
-  /// permission request and scheduling happen when onboarding finishes.
-  bool dailyReminderEnabled = false;
-
-
   UserDataMaskEntity({
     this.gender,
     this.caloriesProfile,
@@ -60,10 +42,6 @@ class UserDataMaskEntity {
     this.activity,
     this.goal,
     this.targetWeight,
-    this.acceptDataCollection = false,
-    this.heightUsesImperial = false,
-    this.bodyWeightUnit = BodyWeightUnit.kg,
-    this.foodUsesImperial = false,
   });
 
   bool checkDataProvided() {
@@ -140,8 +118,9 @@ class UserDataMaskEntity {
       gender: userGender,
       goal: userGoal,
       pal: userPal,
-      caloriesProfile:
-          userGender == UserGenderEntity.nonBinary ? caloriesProfile : null,
+      caloriesProfile: userGender == UserGenderEntity.nonBinary
+          ? caloriesProfile
+          : null,
       targetWeightKg: targetWeight,
     );
   }

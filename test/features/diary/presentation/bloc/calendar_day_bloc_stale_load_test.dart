@@ -6,7 +6,6 @@ import 'package:opennutritracker/core/domain/entity/config_entity.dart';
 import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
 import 'package:opennutritracker/core/domain/entity/tracked_day_entity.dart';
 import 'package:opennutritracker/core/domain/entity/user_activity_entity.dart';
-import 'package:opennutritracker/core/domain/usecase/add_config_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/add_tracked_day_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/delete_intake_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/delete_user_activity_usecase.dart';
@@ -89,8 +88,6 @@ class _Unused4 extends Fake implements UpdateIntakeUsecase {}
 
 class _Unused5 extends Fake implements UpdateUserActivityUsecase {}
 
-class _Unused6 extends Fake implements AddConfigUsecase {}
-
 void main() {
   final oldDay = DateTime(2026, 10, 11);
   final newDay = DateTime(2026, 10, 10);
@@ -109,7 +106,6 @@ void main() {
         _Unused4(),
         _Unused5(),
         _Config(),
-        _Unused6(),
       );
       addTearDown(bloc.close);
       final shown = <DateTime>[];

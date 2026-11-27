@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:horizontal_picker/horizontal_picker.dart';
-import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
-import 'package:opennutritracker/core/utils/calc/unit_calc.dart';
 import 'package:opennutritracker/features/profile/presentation/utils/profile_picker_bounds.dart';
-import 'package:opennutritracker/features/profile/presentation/widgets/body_weight_input.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
 /// Outcome of [SetTargetWeightDialog]. The dialog has three exits:
@@ -24,9 +21,7 @@ class TargetWeightDialogResult {
   final bool clear;
 
   const TargetWeightDialogResult.value(this.value) : clear = false;
-  const TargetWeightDialogResult.cleared()
-      : value = null,
-        clear = true;
+  const TargetWeightDialogResult.cleared() : value = null, clear = true;
 }
 
 class SetTargetWeightDialog extends StatefulWidget {
@@ -38,13 +33,10 @@ class SetTargetWeightDialog extends StatefulWidget {
   /// "Clear target" action is offered alongside the OK / Cancel buttons.
   final bool hasExistingTarget;
 
-  final BodyWeightUnit unit;
-
   const SetTargetWeightDialog({
     super.key,
     required this.initialKg,
     required this.hasExistingTarget,
-    required this.unit,
   });
 
   @override
@@ -52,66 +44,26 @@ class SetTargetWeightDialog extends StatefulWidget {
 }
 
 class _SetTargetWeightDialogState extends State<SetTargetWeightDialog> {
-  // Picker display value for kg / lb paths.
-  late double _pickerDisplayWeight;
-
-  // Stones path: kg from BodyWeightInput, null if invalid/empty.
-  double? _stKg;
+  late double _pickerWeight;
 
   @override
   void initState() {
     super.initState();
-    _pickerDisplayWeight = _toDisplay(widget.initialKg);
-    _stKg = widget.initialKg;
-  }
-
-  double _toDisplay(double kg) {
-    switch (widget.unit) {
-      case BodyWeightUnit.kg:
-        return kg;
-      case BodyWeightUnit.lb:
-        return UnitCalc.kgToLbs(kg);
-      case BodyWeightUnit.st:
-        return 0; // placeholder — st uses BodyWeightInput
-    }
-  }
-
-  double _pickerWeightToKg(double display) {
-    switch (widget.unit) {
-      case BodyWeightUnit.kg:
-        return display;
-      case BodyWeightUnit.lb:
-        return UnitCalc.lbsToKg(display);
-      case BodyWeightUnit.st:
-        return display; // unreachable
-    }
+    _pickerWeight = widget.initialKg;
   }
 
   void _submitValue() {
-    final double kg;
-    if (widget.unit == BodyWeightUnit.st) {
-      final valid = _stKg;
-      if (valid == null) {
-        Navigator.of(context).pop();
-        return;
-      }
-      kg = valid;
-    } else {
-      final isImperial = widget.unit == BodyWeightUnit.lb;
-      final display = clampWeightSelection(
-        _pickerDisplayWeight,
-        minSelectableWeight(_pickerDisplayWeight, isImperial),
-      );
-      kg = _pickerWeightToKg(display);
-    }
+    final kg = clampWeightSelection(
+      _pickerWeight,
+      minSelectableWeight(_pickerWeight),
+    );
     Navigator.of(context).pop(TargetWeightDialogResult.value(kg));
   }
 
   @override
   Widget build(BuildContext context) {
-    final isImperial = widget.unit == BodyWeightUnit.lb;
-    final minWeight = minSelectableWeight(_pickerDisplayWeight, isImperial);
-    final maxWeight = maxSelectableWeight(_pickerDisplayWeight, isImperial);
+    final minWeight = minSelectableWeight(_pickerWeight);
+    final maxWeight = maxSelectableWeight(_pickerWeight);
 
     return AlertDialog(
       title: Text(S.of(context).profileTargetWeightLabel),
@@ -119,31 +71,20 @@ class _SetTargetWeightDialogState extends State<SetTargetWeightDialog> {
         children: [
           Column(
             children: [
-              if (widget.unit == BodyWeightUnit.st)
-                BodyWeightInput(
-                  initialKg: widget.initialKg,
-                  unit: BodyWeightUnit.st,
-                  identifierPrefix: 'set-target-weight-dialog',
-                  autofocus: true,
-                  onChangedKg: (kg) => setState(() => _stKg = kg),
-                )
-              else
-                HorizontalPicker(
-                  height: 100,
-                  backgroundColor: Colors.transparent,
-                  minValue: minWeight,
-                  maxValue: maxWeight,
-                  initialPosition: InitialPosition.center,
-                  divisions: 1000,
-                  suffix: isImperial
-                      ? S.of(context).lbsLabel
-                      : S.of(context).kgLabel,
-                  onChanged: (value) {
-                    setState(() {
-                      _pickerDisplayWeight = value;
-                    });
-                  },
-                ),
+              HorizontalPicker(
+                height: 100,
+                backgroundColor: Colors.transparent,
+                minValue: minWeight,
+                maxValue: maxWeight,
+                initialPosition: InitialPosition.center,
+                divisions: 1000,
+                suffix: S.of(context).kgLabel,
+                onChanged: (value) {
+                  setState(() {
+                    _pickerWeight = value;
+                  });
+                },
+              ),
             ],
           ),
         ],
@@ -151,9 +92,9 @@ class _SetTargetWeightDialogState extends State<SetTargetWeightDialog> {
       actions: <Widget>[
         if (widget.hasExistingTarget)
           TextButton(
-            onPressed: () => Navigator.of(context).pop(
-              const TargetWeightDialogResult.cleared(),
-            ),
+            onPressed: () => Navigator.of(
+              context,
+            ).pop(const TargetWeightDialogResult.cleared()),
             child: Text(S.of(context).profileTargetWeightClearAction),
           ),
         TextButton(

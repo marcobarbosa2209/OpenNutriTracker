@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
 import 'package:opennutritracker/features/onboarding/presentation/widgets/onboarding_body_measurements_page_body.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
@@ -20,8 +19,7 @@ void main() {
         supportedLocales: S.supportedLocales,
         home: Scaffold(
           body: OnboardingBodyMeasurementsPageBody(
-            setButtonContent: (_, _, _, target, _, _, _) =>
-                onTarget?.call(target),
+            setButtonContent: (_, _, _, target) => onTarget?.call(target),
           ),
         ),
       ),
@@ -133,6 +131,11 @@ void main() {
   testWidgets('focusing the target field scrolls the suggestion into view', (
     tester,
   ) async {
+    // A short surface: with the unit toggles gone the page is shorter, so
+    // the card only starts below the fold on a small viewport.
+    tester.view.physicalSize = const Size(800, 480);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await pumpPage(tester);
     await enterHeightAndWeight(tester, height: '180', weight: '95');
 
@@ -198,7 +201,7 @@ void main() {
         supportedLocales: S.supportedLocales,
         home: Scaffold(
           body: OnboardingBodyMeasurementsPageBody(
-            setButtonContent: (active, _, _, _, _, _, _) => lastActive = active,
+            setButtonContent: (active, _, _, _) => lastActive = active,
           ),
         ),
       ),
@@ -233,164 +236,5 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(l10nEn.onboardingImplausibleTitle), findsNothing);
-  });
-
-  group('imperial units get the same checks as metric', () {
-    testWidgets('an incomplete ft/in height reports its error on blur', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          localizationsDelegates: const [S.delegate],
-          supportedLocales: S.supportedLocales,
-          home: Scaffold(
-            body: OnboardingBodyMeasurementsPageBody(
-              initialHeightImperial: true,
-              setButtonContent: (_, _, _, _, _, _, _) {},
-            ),
-          ),
-        ),
-      );
-
-      // Feet without inches parses to null, the same way an out-of-range cm
-      // value does, but FeetInchesInput has no validator of its own, so the
-      // page has to supply the message.
-      final fields = find.byType(TextField);
-      await tester.enterText(fields.at(0), '2');
-      await tester.pump();
-      expect(
-        find.text(l10nEn.onboardingWrongHeightLabel),
-        findsNothing,
-        reason: 'still typing',
-      );
-
-      await tester.tap(fields.at(2));
-      await tester.pumpAndSettle();
-
-      expect(find.text(l10nEn.onboardingWrongHeightLabel), findsOneWidget);
-    });
-
-    testWidgets('an incomplete stones weight reports its error on blur', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          localizationsDelegates: const [S.delegate],
-          supportedLocales: S.supportedLocales,
-          home: Scaffold(
-            body: OnboardingBodyMeasurementsPageBody(
-              initialBodyWeightUnit: BodyWeightUnit.st,
-              setButtonContent: (_, _, _, _, _, _, _) {},
-            ),
-          ),
-        ),
-      );
-
-      final fields = find.byType(TextField);
-      await tester.enterText(fields.at(1), '11');
-      await tester.pump();
-      expect(find.text(l10nEn.onboardingWrongWeightLabel), findsNothing);
-
-      await tester.tap(fields.at(0));
-      await tester.pumpAndSettle();
-
-      expect(find.text(l10nEn.onboardingWrongWeightLabel), findsOneWidget);
-    });
-
-    testWidgets(
-      'an incomplete stones target blocks progress and reports its error',
-      (tester) async {
-        bool? lastActive;
-        final showErrors = ValueNotifier<int>(0);
-        addTearDown(showErrors.dispose);
-        await tester.pumpWidget(
-          MaterialApp(
-            localizationsDelegates: const [S.delegate],
-            supportedLocales: S.supportedLocales,
-            home: Scaffold(
-              body: OnboardingBodyMeasurementsPageBody(
-                initialBodyWeightUnit: BodyWeightUnit.st,
-                showErrorsSignal: showErrors,
-                setButtonContent: (active, _, _, _, _, _, _) =>
-                    lastActive = active,
-              ),
-            ),
-          ),
-        );
-
-        await tester.enterText(find.byType(TextFormField).first, '180');
-        final fields = find.byType(TextField);
-        await tester.enterText(fields.at(1), '11');
-        await tester.enterText(fields.at(2), '0');
-        await tester.pump();
-        expect(lastActive, isTrue);
-
-        await tester.enterText(fields.at(3), '10');
-        await tester.pumpAndSettle();
-        expect(lastActive, isFalse);
-
-        showErrors.value++;
-        await tester.pump();
-        expect(find.text(l10nEn.onboardingWrongWeightLabel), findsOneWidget);
-      },
-    );
-
-    testWidgets('an implausible ft/in height asks for confirmation', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          localizationsDelegates: const [S.delegate],
-          supportedLocales: S.supportedLocales,
-          home: Scaffold(
-            body: OnboardingBodyMeasurementsPageBody(
-              initialHeightImperial: true,
-              setButtonContent: (_, _, _, _, _, _, _) {},
-            ),
-          ),
-        ),
-      );
-
-      // 2 ft 0 in is 61 cm: inside the hard bounds, outside the plausible band.
-      final fields = find.byType(TextField);
-      await tester.enterText(fields.at(0), '2');
-      await tester.pump();
-      await tester.enterText(fields.at(1), '0');
-      await tester.pump();
-      await tester.tap(fields.at(2));
-      await tester.pumpAndSettle();
-
-      expect(find.text(l10nEn.onboardingImplausibleTitle), findsOneWidget);
-    });
-
-    testWidgets('an implausible stones weight asks for confirmation', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          localizationsDelegates: const [S.delegate],
-          supportedLocales: S.supportedLocales,
-          home: Scaffold(
-            body: OnboardingBodyMeasurementsPageBody(
-              initialBodyWeightUnit: BodyWeightUnit.st,
-              setButtonContent: (_, _, _, _, _, _, _) {},
-            ),
-          ),
-        ),
-      );
-
-      await tester.enterText(find.byType(TextFormField).first, '180');
-      await tester.pump();
-      // 1 st 0 lb is 6.35 kg.
-      final fields = find.byType(TextField);
-      await tester.enterText(fields.at(1), '1');
-      await tester.pump();
-      await tester.enterText(fields.at(2), '0');
-      await tester.pump();
-      await tester.tap(find.byType(TextFormField).first);
-      await tester.pumpAndSettle();
-
-      expect(find.text(l10nEn.onboardingImplausibleTitle), findsOneWidget);
-    });
   });
 }

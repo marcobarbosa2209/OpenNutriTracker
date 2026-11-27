@@ -8,7 +8,6 @@ import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dar
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_portion_entity.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_nutriments_entity.dart';
 import 'package:opennutritracker/features/scanner/data/product_not_found_exception.dart';
-import 'package:sentry_flutter/sentry_flutter.dart';
 
 class ProductsRepository {
   static final _log = Logger('ProductsRepository');
@@ -54,7 +53,8 @@ class ProductsRepository {
       if (dto.nutriments == null) continue;
       final meal = MealEntity.fromOFFProduct(dto);
       if (!_keepIfConsistent(meal)) continue;
-      final inUserCountry = userCountryTag != null &&
+      final inUserCountry =
+          userCountryTag != null &&
           (dto.countries_tags?.contains(userCountryTag) ?? false);
       candidates.add(
         _RankedOffProduct(meal, dto.popularity_key ?? 0, i, inUserCountry),
@@ -79,7 +79,8 @@ class ProductsRepository {
     }
 
     double score(_RankedOffProduct p) {
-      final fused = 1 / (_rankFusionK + p.relevanceRank) +
+      final fused =
+          1 / (_rankFusionK + p.relevanceRank) +
           1 / (_rankFusionK + popularityRank[p]!);
       return p.inUserCountry ? fused * _localCountryBoost : fused;
     }
@@ -93,8 +94,9 @@ class ProductsRepository {
 
     final ranked = [...candidates]
       ..sort((a, b) {
-        final byConsistency =
-            consistencyBucket(a).compareTo(consistencyBucket(b));
+        final byConsistency = consistencyBucket(
+          a,
+        ).compareTo(consistencyBucket(b));
         if (byConsistency != 0) return byConsistency;
         return score(b).compareTo(score(a));
       });
@@ -136,10 +138,7 @@ class ProductsRepository {
       _spBackendDataSource.fetchPortions(ids),
     ).wait;
 
-    return [
-      for (final meal in products)
-        _decorate(meal, labels, portions),
-    ];
+    return [for (final meal in products) _decorate(meal, labels, portions)];
   }
 
   /// Applies whichever of the two lookups had something for this meal.
@@ -191,9 +190,7 @@ class ProductsRepository {
 
   /// Drops items whose nutriments fail the physical-plausibility rules from
   /// issue #222 (sugar > carbs, saturated fat > total fat, macros summing to
-  /// more than 100g per 100g basis). The failure is logged locally and a
-  /// Sentry breadcrumb is attached so we can spot whether a particular FDC
-  /// id is consistently bad upstream vs. a one-off parse glitch.
+  /// more than 100g per 100g basis). The failure is logged locally.
   ///
   /// Applied to both the FDC and OFF parse paths: the rules are physics, not
   /// source-specific, and we have seen both corpora carry the occasional
@@ -207,17 +204,6 @@ class ProductsRepository {
       'Dropping ${meal.source.name} item code=${meal.code} '
       'name="${meal.name}" — failed rule: $reason',
     );
-    Sentry.addBreadcrumb(Breadcrumb(
-      category: 'food_import.validation',
-      level: SentryLevel.warning,
-      message: 'Dropped corrupt food entry from search results',
-      data: {
-        'source': meal.source.name,
-        'code': meal.code,
-        'name': meal.name,
-        'rule': reason,
-      },
-    ));
     return false;
   }
 }

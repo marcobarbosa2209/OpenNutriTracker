@@ -39,20 +39,20 @@ class _RecordingLauncher {
   void install() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(_urlLauncherChannel, (call) async {
-      switch (call.method) {
-        case 'canLaunch':
-          return succeeds;
-        case 'launch':
-          launched.add(
-            (call.arguments as Map<Object?, Object?>)['url'] as String,
-          );
-          if (throwsPlatformException) {
-            throw PlatformException(code: 'ACTIVITY_NOT_FOUND');
+          switch (call.method) {
+            case 'canLaunch':
+              return succeeds;
+            case 'launch':
+              launched.add(
+                (call.arguments as Map<Object?, Object?>)['url'] as String,
+              );
+              if (throwsPlatformException) {
+                throw PlatformException(code: 'ACTIVITY_NOT_FOUND');
+              }
+              return succeeds;
           }
-          return succeeds;
-      }
-      return null;
-    });
+          return null;
+        });
   }
 
   static void remove() {
@@ -76,28 +76,27 @@ void main() {
 
   Future<void> pumpIntroPage(
     WidgetTester tester, {
-    required void Function(bool acceptedPolicy, bool acceptedData)
-        onSetPageContent,
+    required void Function(bool acceptedPolicy) onSetPageContent,
     Locale? locale,
   }) async {
-    await tester.pumpWidget(MaterialApp(
-      locale: locale,
-      // Mirrors main.dart. Without the global delegates a non-English locale
-      // warns that MaterialLocalizations is missing, and that warning is
-      // thrown as an exception under test.
-      localizationsDelegates: const [
-        S.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-      ],
-      supportedLocales: S.supportedLocales,
-      home: Scaffold(
-        body: OnboardingIntroPageBody(
-          setPageContent: onSetPageContent,
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: locale,
+        // Mirrors main.dart. Without the global delegates a non-English locale
+        // warns that MaterialLocalizations is missing, and that warning is
+        // thrown as an exception under test.
+        localizationsDelegates: const [
+          S.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+        ],
+        supportedLocales: S.supportedLocales,
+        home: Scaffold(
+          body: OnboardingIntroPageBody(setPageContent: onSetPageContent),
         ),
       ),
-    ));
+    );
     // Let the version-number FutureBuilder resolve before continuing.
     await tester.pumpAndSettle();
   }
@@ -109,7 +108,7 @@ void main() {
   /// language — German renders "Datenschutzrichtlinie" twice, and `tapOnText`
   /// requires a single match.
   Future<void> tapPolicyLink(WidgetTester tester, Locale locale) async {
-    await pumpIntroPage(tester, onSetPageContent: (_, _) {}, locale: locale);
+    await pumpIntroPage(tester, onSetPageContent: (_) {}, locale: locale);
 
     final policyTile = find.ancestor(
       of: find.byType(Checkbox).first,
@@ -137,78 +136,45 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('renders both checkboxes unchecked initially', (tester) async {
-    await pumpIntroPage(tester, onSetPageContent: (_, _) {});
+  testWidgets('renders the policy checkbox unchecked initially', (
+    tester,
+  ) async {
+    await pumpIntroPage(tester, onSetPageContent: (_) {});
 
-    final checkboxes = tester.widgetList<Checkbox>(find.byType(Checkbox)).toList();
-    expect(checkboxes, hasLength(2));
-    expect(checkboxes[0].value, isFalse, reason: 'policy checkbox starts unchecked');
-    expect(checkboxes[1].value, isFalse, reason: 'data-collection checkbox starts unchecked');
+    final checkboxes = tester
+        .widgetList<Checkbox>(find.byType(Checkbox))
+        .toList();
+    expect(checkboxes, hasLength(1));
+    expect(
+      checkboxes[0].value,
+      isFalse,
+      reason: 'policy checkbox starts unchecked',
+    );
   });
 
-  testWidgets('tapping the policy checkbox reports (true, false) and checks the box',
-      (tester) async {
+  testWidgets('tapping the policy checkbox reports true and checks the box', (
+    tester,
+  ) async {
     bool? lastPolicy;
-    bool? lastData;
-    await pumpIntroPage(tester, onSetPageContent: (policy, data) {
-      lastPolicy = policy;
-      lastData = data;
-    });
+    await pumpIntroPage(
+      tester,
+      onSetPageContent: (policy) {
+        lastPolicy = policy;
+      },
+    );
 
     await tester.tap(find.byType(Checkbox).first);
     await tester.pump();
 
     expect(lastPolicy, isTrue);
-    expect(lastData, isFalse);
-    expect(
-      tester.widget<Checkbox>(find.byType(Checkbox).first).value,
-      isTrue,
-    );
+    expect(tester.widget<Checkbox>(find.byType(Checkbox).first).value, isTrue);
   });
 
-  testWidgets('tapping the data-collection checkbox reports (false, true)',
-      (tester) async {
-    bool? lastPolicy;
-    bool? lastData;
-    await pumpIntroPage(tester, onSetPageContent: (policy, data) {
-      lastPolicy = policy;
-      lastData = data;
-    });
-
-    await tester.tap(find.byType(Checkbox).last);
-    await tester.pump();
-
-    expect(lastPolicy, isFalse);
-    expect(lastData, isTrue);
-    expect(
-      tester.widget<Checkbox>(find.byType(Checkbox).last).value,
-      isTrue,
-    );
-  });
-
-  testWidgets('tapping both checkboxes reports (true, true)', (tester) async {
-    bool? lastPolicy;
-    bool? lastData;
-    await pumpIntroPage(tester, onSetPageContent: (policy, data) {
-      lastPolicy = policy;
-      lastData = data;
-    });
-
-    await tester.tap(find.byType(Checkbox).first);
-    await tester.pump();
-    await tester.tap(find.byType(Checkbox).last);
-    await tester.pump();
-
-    expect(lastPolicy, isTrue);
-    expect(lastData, isTrue);
-  });
-
-  testWidgets('tapping the policy checkbox twice toggles it back off',
-      (tester) async {
-    final reportedStates = <(bool, bool)>[];
-    await pumpIntroPage(tester, onSetPageContent: (policy, data) {
-      reportedStates.add((policy, data));
-    });
+  testWidgets('tapping the policy checkbox twice toggles it back off', (
+    tester,
+  ) async {
+    final reportedStates = <bool>[];
+    await pumpIntroPage(tester, onSetPageContent: reportedStates.add);
 
     final policyBox = find.byType(Checkbox).first;
     await tester.tap(policyBox);
@@ -216,45 +182,51 @@ void main() {
     await tester.tap(policyBox);
     await tester.pump();
 
-    expect(reportedStates, equals([(true, false), (false, false)]));
+    expect(reportedStates, equals([true, false]));
     expect(tester.widget<Checkbox>(policyBox).value, isFalse);
   });
 
-  testWidgets('tapping Try Demo without the policy explains why',
-      (tester) async {
-    await pumpIntroPage(tester, onSetPageContent: (_, _) {});
+  testWidgets('tapping Try Demo without the policy explains why', (
+    tester,
+  ) async {
+    await pumpIntroPage(tester, onSetPageContent: (_) {});
 
     // Never reaches seedDemoData (which would need Hive); an unaccepted
     // policy routes the tap to the explanation instead.
     await tester.tap(find.byType(OutlinedButton));
     await tester.pump();
 
+    expect(find.text(l10nEn.onboardingBlockedDemoPolicySnack), findsOneWidget);
     expect(
-      find.text(l10nEn.onboardingBlockedDemoPolicySnack),
-      findsOneWidget,
+      find.byType(CircularProgressIndicator),
+      findsNothing,
+      reason: 'no seeding should have started',
     );
-    expect(find.byType(CircularProgressIndicator), findsNothing,
-        reason: 'no seeding should have started');
   });
 
-  testWidgets('tapping the policy ListTile (not just the checkbox) also toggles',
-      (tester) async {
-    bool? lastPolicy;
-    await pumpIntroPage(tester, onSetPageContent: (policy, _) {
-      lastPolicy = policy;
-    });
+  testWidgets(
+    'tapping the policy ListTile (not just the checkbox) also toggles',
+    (tester) async {
+      bool? lastPolicy;
+      await pumpIntroPage(
+        tester,
+        onSetPageContent: (policy) {
+          lastPolicy = policy;
+        },
+      );
 
-    // The policy ListTile has onTap wired to _togglePolicy, so tapping the
-    // surrounding row (e.g., the policy text) should also flip the checkbox.
-    final policyTile = find.ancestor(
-      of: find.byType(Checkbox).first,
-      matching: find.byType(ListTile),
-    );
-    await tester.tap(policyTile);
-    await tester.pump();
+      // The policy ListTile has onTap wired to _togglePolicy, so tapping the
+      // surrounding row (e.g., the policy text) should also flip the checkbox.
+      final policyTile = find.ancestor(
+        of: find.byType(Checkbox).first,
+        matching: find.byType(ListTile),
+      );
+      await tester.tap(policyTile);
+      await tester.pump();
 
-    expect(lastPolicy, isTrue);
-  });
+      expect(lastPolicy, isTrue);
+    },
+  );
 
   group('the privacy policy link follows the device language', () {
     late _RecordingLauncher launcher;
@@ -274,8 +246,9 @@ void main() {
       expect(launcher.launched, [URLConst.privacyPolicyURLEn]);
     });
 
-    testWidgets('a locale with no document of its own gets English',
-        (tester) async {
+    testWidgets('a locale with no document of its own gets English', (
+      tester,
+    ) async {
       // Czech ships as an app language but has no policy document, and
       // sending that reader to the German one would be worse than English.
       await tapPolicyLink(tester, const Locale('cs'));

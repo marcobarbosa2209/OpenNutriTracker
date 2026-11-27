@@ -14,9 +14,9 @@ import 'package:opennutritracker/generated/l10n.dart';
 import 'package:provider/provider.dart';
 
 /// Onboarding "Other options" page: app theme, the food databases used by
-/// search, the daily logging reminder, and AI meal assistance. Everything
+/// search, and AI meal assistance. Everything
 /// here is optional — the page is pre-filled with the defaults (system theme,
-/// all sources on, no reminder, no AI key) and can be skipped by tapping next;
+/// all sources on, no AI key) and can be skipped by tapping next;
 /// each choice can be revisited later in Settings.
 ///
 /// **AI meal assistance is the one row that does not follow the page's staging
@@ -31,12 +31,11 @@ class OnboardingOtherOptionsPageBody extends StatefulWidget {
   final Function(
     AppThemeEntity selectedTheme,
     Map<String, bool> foodSourceToggles,
-    bool dailyReminderEnabled,
-  ) setPageContent;
+  )
+  setPageContent;
 
   final AppThemeEntity initialTheme;
   final Map<String, bool> initialFoodSourceToggles;
-  final bool initialDailyReminderEnabled;
 
   /// Injected rather than pulled from the locator inside `build`, matching how
   /// every other value on this page arrives. Reaching for the locator here
@@ -54,7 +53,6 @@ class OnboardingOtherOptionsPageBody extends StatefulWidget {
     required this.setPageContent,
     required this.initialTheme,
     required this.initialFoodSourceToggles,
-    required this.initialDailyReminderEnabled,
     this.aiCredentials,
     this.aiProbeRunner,
   });
@@ -67,9 +65,9 @@ class OnboardingOtherOptionsPageBody extends StatefulWidget {
 class _OnboardingOtherOptionsPageBodyState
     extends State<OnboardingOtherOptionsPageBody> {
   late AppThemeEntity _selectedTheme = widget.initialTheme;
-  late final Map<String, bool> _foodSourceToggles =
-      Map<String, bool>.from(widget.initialFoodSourceToggles);
-  late bool _dailyReminderEnabled = widget.initialDailyReminderEnabled;
+  late final Map<String, bool> _foodSourceToggles = Map<String, bool>.from(
+    widget.initialFoodSourceToggles,
+  );
 
   /// Null until the first read completes, so the row shows no subtitle rather
   /// than briefly claiming the feature is off. Same three fields Settings
@@ -77,6 +75,7 @@ class _OnboardingOtherOptionsPageBodyState
   bool? _aiConfigured;
   String? _aiEndpoint;
   bool _aiEnabled = false;
+
   /// Null when the stored name is unrecognised — see #753.
   AiProvider? _aiProvider;
 
@@ -119,11 +118,7 @@ class _OnboardingOtherOptionsPageBodyState
   }
 
   void _publish() {
-    widget.setPageContent(
-      _selectedTheme,
-      _foodSourceToggles,
-      _dailyReminderEnabled,
-    );
+    widget.setPageContent(_selectedTheme, _foodSourceToggles);
   }
 
   void _onThemeSelected(AppThemeEntity theme) {
@@ -198,26 +193,6 @@ class _OnboardingOtherOptionsPageBodyState
             SectionHeader(label: s.settingsFoodSourcesLabel),
             const SizedBox(height: Dimens.spacing12),
             SectionGroup(tiles: [_buildFoodSourcesTile(context)]),
-            const SizedBox(height: Dimens.spacing24),
-            SectionHeader(label: s.settingsNotificationsLabel),
-            const SizedBox(height: Dimens.spacing12),
-            SectionGroup(
-              tiles: [
-                Semantics(
-                  identifier: 'onboarding-daily-reminder',
-                  child: SwitchListTile(
-                    dense: true,
-                    title: Text(s.settingsNotificationsLabel),
-                    subtitle: Text(s.notificationsDailyReminderBody),
-                    value: _dailyReminderEnabled,
-                    onChanged: (value) {
-                      setState(() => _dailyReminderEnabled = value);
-                      _publish();
-                    },
-                  ),
-                ),
-              ],
-            ),
             ...?_buildAiAssistSection(context, s),
           ],
         ),
@@ -313,7 +288,8 @@ class _OnboardingOtherOptionsPageBodyState
           ),
           for (final sourceCode in SPConst.settingsSelectableFoodSources)
             Semantics(
-              identifier: 'onboarding-food-source-${sourceCode.replaceAll('_', '-')}',
+              identifier:
+                  'onboarding-food-source-${sourceCode.replaceAll('_', '-')}',
               child: SwitchListTile(
                 dense: true,
                 title: Text(

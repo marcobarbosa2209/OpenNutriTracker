@@ -8,13 +8,8 @@ import 'package:opennutritracker/core/utils/extensions.dart';
 
 class MealTitleExpanded extends StatelessWidget {
   final MealEntity meal;
-  final bool usesImperialUnits;
 
-  const MealTitleExpanded({
-    super.key,
-    required this.meal,
-    required this.usesImperialUnits,
-  });
+  const MealTitleExpanded({super.key, required this.meal});
 
   @override
   Widget build(BuildContext context) {
@@ -32,15 +27,15 @@ class MealTitleExpanded extends StatelessWidget {
               TextSpan(
                 text: meal.name ?? '',
                 style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                      color: palette.textStrong,
-                      fontWeight: FontWeight.w800,
-                    ),
+                  color: palette.textStrong,
+                  fontWeight: FontWeight.w800,
+                ),
                 children: [
                   TextSpan(
                     text: ' ${meal.brands ?? ''}',
                     style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                          color: palette.textMuted,
-                        ),
+                      color: palette.textMuted,
+                    ),
                   ),
                 ],
               ),
@@ -69,10 +64,9 @@ class MealTitleExpanded extends StatelessWidget {
                     Flexible(
                       child: Text(
                         S.of(context).machineTranslatedNameHint,
-                        style:
-                            Theme.of(context).textTheme.labelSmall?.copyWith(
-                                  color: palette.textMuted,
-                                ),
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: palette.textMuted,
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -85,11 +79,8 @@ class MealTitleExpanded extends StatelessWidget {
                     child: MealValueUnitText(
                       value: meal.mealQuantity?.toLenientDoubleOrNull() ?? 0,
                       meal: meal,
-                      usesImperialUnits: usesImperialUnits,
-                      textStyle:
-                          Theme.of(context).textTheme.headlineSmall?.copyWith(
-                                color: palette.textMuted,
-                              ),
+                      textStyle: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(color: palette.textMuted),
                       prefix: '',
                     ),
                   )

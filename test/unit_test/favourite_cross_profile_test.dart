@@ -21,7 +21,6 @@ import 'package:opennutritracker/core/data/repository/tracked_day_repository.dar
 import 'package:opennutritracker/core/domain/entity/recipe_entity.dart';
 import 'package:opennutritracker/core/domain/usecase/add_tracked_day_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/delete_recipe_usecase.dart';
-import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/merge_custom_meals_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/toggle_favourite_meal_usecase.dart';
 import 'package:opennutritracker/core/utils/hive_db_provider.dart';
@@ -79,12 +78,6 @@ class _GatedCustomMealDataSource extends CustomMealDataSource {
     await gate.future;
     await super.saveCustomMeal(mealDBO, previous: previous);
   }
-}
-
-class _FakeGetConfigUsecase implements GetConfigUsecase {
-  @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      throw UnimplementedError('Unexpected call: ${invocation.memberName}');
 }
 
 class _FakeConfigRepository implements ConfigRepository {
@@ -357,7 +350,6 @@ void main() {
     await favourites['b']!.put('custom:c1', _favourite(original, starredAt));
     final gated = _GatedCustomMealDataSource(provider);
     final bloc = EditMealBloc(
-      _FakeGetConfigUsecase(),
       gated,
       _FakeConfigRepository(),
       repository,
@@ -416,7 +408,6 @@ void main() {
       );
       await favourites['c']!.put('custom:p', _favourite(p, starredAt));
       final bloc = EditMealBloc(
-        _FakeGetConfigUsecase(),
         library,
         _FakeConfigRepository(),
         repository,

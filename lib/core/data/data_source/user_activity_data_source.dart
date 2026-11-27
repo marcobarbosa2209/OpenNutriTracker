@@ -136,21 +136,6 @@ class UserActivityDataSource {
         .toList();
   }
 
-  /// External record ids of activities dated at or after [from].
-  ///
-  /// The workout importer checks membership in this set before writing, so
-  /// re-reading an overlapping window from Health Connect / Apple Health
-  /// cannot produce a duplicate entry.
-  Future<Set<String>> getExternalIdsSince(DateTime from) async {
-    return _userActivityBox.values
-        .where(
-          (activity) =>
-              activity.externalId != null && !activity.date.isBefore(from),
-        )
-        .map((activity) => activity.externalId!)
-        .toSet();
-  }
-
   Future<List<UserActivityDBO>> getRecentlyAddedUserActivity({
     int number = 100,
   }) async {

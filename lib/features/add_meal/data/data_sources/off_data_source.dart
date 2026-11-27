@@ -11,7 +11,6 @@ import 'package:opennutritracker/core/utils/supported_language.dart';
 import 'package:opennutritracker/features/add_meal/data/dto/off/off_product_response_dto.dart';
 import 'package:opennutritracker/features/add_meal/data/dto/off/off_word_response_dto.dart';
 import 'package:opennutritracker/features/scanner/data/product_not_found_exception.dart';
-import 'package:sentry_flutter/sentry_flutter.dart';
 
 class OFFDataSource {
   static const _timeoutDuration = Duration(seconds: 60);
@@ -39,8 +38,8 @@ class OFFDataSource {
   OFFDataSource({
     http.Client Function()? clientFactory,
     DateTime Function()? now,
-  })  : _clientFactory = clientFactory ?? http.Client.new,
-        _now = now ?? DateTime.now;
+  }) : _clientFactory = clientFactory ?? http.Client.new,
+       _now = now ?? DateTime.now;
 
   /// The app's language as a Search-a-licious relevance context, always with
   /// English appended as a fallback so non-English locales still match the
@@ -79,9 +78,8 @@ class OFFDataSource {
           OFFConst.getOffLegacyWordSearchUrl(searchString),
         );
       });
-    } catch (exception, stacktrace) {
+    } catch (exception) {
       log.severe('Exception while getting OFF word search $exception');
-      Sentry.captureException(exception, stackTrace: stacktrace);
       return Future.error(exception);
     }
   }
@@ -89,8 +87,7 @@ class OFFDataSource {
   Future<OFFWordResponseDTO> _fetchWordResults(Uri searchUrl) async {
     final userAgentString = await AppConst.getUserAgentString();
     final httpClient = ONTHttpClient(userAgentString, _clientFactory());
-    final response =
-        await httpClient.get(searchUrl).timeout(_timeoutDuration);
+    final response = await httpClient.get(searchUrl).timeout(_timeoutDuration);
     log.fine('Fetching OFF results from: $searchUrl');
     if (response.statusCode == OFFConst.offHttpSuccessCode) {
       final wordResponse = OFFWordResponseDTO.fromJson(
@@ -105,39 +102,35 @@ class OFFDataSource {
 
   Future<OFFProductResponseDTO> fetchBarcodeResults(String barcode) async {
     try {
-      return await withRetry(
-        () async {
-          final searchUrl = OFFConst.getOffBarcodeSearchUri(barcode);
-          final userAgentString = await AppConst.getUserAgentString();
-          final httpClient = ONTHttpClient(userAgentString, _clientFactory());
-          final response =
-              await httpClient.get(searchUrl).timeout(_timeoutDuration);
-          log.fine('Fetching OFF result from: $searchUrl');
-          if (response.statusCode == OFFConst.offHttpSuccessCode) {
-            final productResponse = OFFProductResponseDTO.fromJson(
-              jsonDecode(response.body),
-            );
-            // OFF answers 200 with status 0 and no `product` for an unknown
-            // or removed barcode.
-            if (productResponse.product == null ||
-                productResponse.status == 0) {
-              log.warning('OFF response has no product for $barcode');
-              throw ProductNotFoundException();
-            }
-            log.fine('Successful response from OFF');
-            return productResponse;
-          } else if (response.statusCode == OFFConst.offProductNotFoundCode) {
-            log.warning('404 OFF Product not found');
+      return await withRetry(() async {
+        final searchUrl = OFFConst.getOffBarcodeSearchUri(barcode);
+        final userAgentString = await AppConst.getUserAgentString();
+        final httpClient = ONTHttpClient(userAgentString, _clientFactory());
+        final response = await httpClient
+            .get(searchUrl)
+            .timeout(_timeoutDuration);
+        log.fine('Fetching OFF result from: $searchUrl');
+        if (response.statusCode == OFFConst.offHttpSuccessCode) {
+          final productResponse = OFFProductResponseDTO.fromJson(
+            jsonDecode(response.body),
+          );
+          // OFF answers 200 with status 0 and no `product` for an unknown
+          // or removed barcode.
+          if (productResponse.product == null || productResponse.status == 0) {
+            log.warning('OFF response has no product for $barcode');
             throw ProductNotFoundException();
           }
-          log.warning('Failed OFF call: ${response.statusCode}');
-          throw Exception('OFF HTTP ${response.statusCode}');
-        },
-        shouldRetry: (e) => e is! ProductNotFoundException,
-      );
-    } catch (exception, stacktrace) {
+          log.fine('Successful response from OFF');
+          return productResponse;
+        } else if (response.statusCode == OFFConst.offProductNotFoundCode) {
+          log.warning('404 OFF Product not found');
+          throw ProductNotFoundException();
+        }
+        log.warning('Failed OFF call: ${response.statusCode}');
+        throw Exception('OFF HTTP ${response.statusCode}');
+      }, shouldRetry: (e) => e is! ProductNotFoundException);
+    } catch (exception) {
       log.severe('Exception while getting OFF barcode search $exception');
-      Sentry.captureException(exception, stackTrace: stacktrace);
       return Future.error(exception);
     }
   }

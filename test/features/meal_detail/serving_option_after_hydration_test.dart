@@ -18,7 +18,6 @@ import 'package:opennutritracker/core/domain/usecase/get_intake_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_kcal_goal_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_macro_goal_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_tracked_day_usecase.dart';
-import 'package:opennutritracker/core/utils/energy_unit_provider.dart';
 import 'package:opennutritracker/core/utils/navigation_options.dart';
 import 'package:opennutritracker/features/add_meal/data/dto/off/off_product_dto.dart';
 import 'package:opennutritracker/features/add_meal/data/repository/products_repository.dart';
@@ -31,7 +30,6 @@ import 'package:opennutritracker/features/meal_detail/meal_detail_screen.dart';
 import 'package:opennutritracker/features/meal_detail/presentation/bloc/meal_detail_bloc.dart';
 import 'package:opennutritracker/features/meal_detail/presentation/widgets/meal_detail_bottom_sheet.dart';
 import 'package:opennutritracker/generated/l10n.dart';
-import 'package:provider/provider.dart';
 
 import '../../helpers/fake_favourites.dart';
 import '../../helpers/test_l10n.dart';
@@ -194,27 +192,23 @@ void main() {
     );
 
     await tester.pumpWidget(
-      ChangeNotifierProvider<EnergyUnitProvider>(
-        create: (_) => EnergyUnitProvider(),
-        child: MaterialApp(
-          localizationsDelegates: const [S.delegate],
-          supportedLocales: S.supportedLocales,
-          initialRoute: NavigationOptions.mealDetailRoute,
-          onGenerateInitialRoutes: (_) => [
-            routeFor(
-              RouteSettings(
-                name: NavigationOptions.mealDetailRoute,
-                arguments: MealDetailScreenArguments(
-                  meal,
-                  IntakeTypeEntity.snack,
-                  DateTime(2026, 9, 17),
-                  false,
-                ),
+      MaterialApp(
+        localizationsDelegates: const [S.delegate],
+        supportedLocales: S.supportedLocales,
+        initialRoute: NavigationOptions.mealDetailRoute,
+        onGenerateInitialRoutes: (_) => [
+          routeFor(
+            RouteSettings(
+              name: NavigationOptions.mealDetailRoute,
+              arguments: MealDetailScreenArguments(
+                meal,
+                IntakeTypeEntity.snack,
+                DateTime(2026, 9, 17),
               ),
             ),
-          ],
-          onGenerateRoute: routeFor,
-        ),
+          ),
+        ],
+        onGenerateRoute: routeFor,
       ),
     );
     // Not pumpAndSettle: the indeterminate LinearProgressIndicator shown

@@ -1,5 +1,3 @@
-import 'package:opennutritracker/core/utils/calc/unit_calc.dart';
-
 class Ranges {
   static const Duration maxAge = Duration(days: 365 * 130);
 
@@ -48,25 +46,12 @@ class Ranges {
   static const double minRecommendedDailyKcalFemale = 1200;
 
   static const bool cmAllowDecimalPlaces = false;
-  static const bool feetAllowDecimalPlaces = true;
   static const bool kgAllowDecimalPlaces = true;
-  static const bool lbsAllowDecimalPlaces = true;
 
   static final RegExp cmRegExp = cmAllowDecimalPlaces
-      ? RegExp(r'^[0-9]+([.,][0-9])?$')
-      : RegExp(r'^[0-9]+$');
-  static final RegExp feetRegExp = feetAllowDecimalPlaces
       ? RegExp(r'^[0-9]+([.,][0-9])?$')
       : RegExp(r'^[0-9]+$');
   static final RegExp kgRegExp = kgAllowDecimalPlaces
       ? RegExp(r'^[0-9]+([.,][0-9])?$')
       : RegExp(r'^[0-9]+$');
-  static final RegExp lbsRegExp = lbsAllowDecimalPlaces
-      ? RegExp(r'^[0-9]+([.,][0-9])?$')
-      : RegExp(r'^[0-9]+$');
-
-  static final double maxHeightInFeet = UnitCalc.cmToFeet(maxHeight);
-  static final double minHeightInFeet = UnitCalc.cmToFeet(minHeight);
-  static final double maxWeightInLbs = UnitCalc.kgToLbs(maxWeight);
-  static final double minWeightInLbs = UnitCalc.kgToLbs(minWeight);
 }

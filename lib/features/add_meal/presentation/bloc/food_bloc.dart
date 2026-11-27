@@ -1,7 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:logging/logging.dart';
-import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
 import 'package:opennutritracker/features/add_meal/domain/usecase/search_products_usecase.dart';
 import 'package:opennutritracker/features/add_meal/presentation/bloc/search_debounce.dart';
@@ -14,7 +13,6 @@ class FoodBloc extends Bloc<FoodEvent, FoodState> {
   final log = Logger('FoodBloc');
 
   final SearchProductsUseCase _searchProductUseCase;
-  final GetConfigUsecase _getConfigUsecase;
 
   String _searchString = "";
 
@@ -26,8 +24,7 @@ class FoodBloc extends Bloc<FoodEvent, FoodState> {
   /// See [ProductsBloc]: only the latest search run of any event may emit.
   int _generation = 0;
 
-  FoodBloc(this._searchProductUseCase, this._getConfigUsecase)
-      : super(FoodInitial()) {
+  FoodBloc(this._searchProductUseCase) : super(FoodInitial()) {
     on<LoadFoodEvent>(
       (event, emit) => _loadFood(event.searchString, emit, force: true),
     );
@@ -81,13 +78,11 @@ class FoodBloc extends Bloc<FoodEvent, FoodState> {
       final result = await _searchProductUseCase.searchFDCFoodByString(
         searchString,
       );
-      final config = await _getConfigUsecase.getConfig();
       // See ProductsBloc: a newer run of any event type supersedes this one.
       if (emit.isDone || run != _generation) return;
       emit(
         FoodLoadedState(
           food: result.meals,
-          usesImperialUnits: config.usesImperialFoodUnits,
           remoteSourceEmpty: result.remoteSourceEmpty,
           remoteSourceFailed: result.remoteSourceFailed,
           query: searchString,

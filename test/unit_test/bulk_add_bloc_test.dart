@@ -182,12 +182,8 @@ BulkAddBloc blocWith(
 int _indexOf(BulkAddRow row, String name) =>
     row.resolved.candidates.indexWhere((c) => c.name == name);
 
-Future<BulkAddLoadedState> parse(
-  BulkAddBloc bloc,
-  String text, {
-  bool imperial = false,
-}) async {
-  bloc.add(ParseBulkTextEvent(text: text, usesImperialUnits: imperial));
+Future<BulkAddLoadedState> parse(BulkAddBloc bloc, String text) async {
+  bloc.add(ParseBulkTextEvent(text: text));
   return await bloc.stream.firstWhere((s) => s is BulkAddLoadedState)
       as BulkAddLoadedState;
 }
@@ -221,17 +217,6 @@ void main() {
       expect(state.rows.single.unit, 'g/ml');
     },
   );
-
-  test('the imperial default is used when the profile is imperial', () async {
-    final bloc = blocWith({
-      'black coffee': [meal('Black coffee')],
-    });
-
-    final state = await parse(bloc, 'black coffee', imperial: true);
-
-    expect(state.rows.single.amountText, '1');
-    expect(state.rows.single.unit, 'oz');
-  });
 
   test('a food with serving values defaults to its serving', () async {
     final bloc = blocWith({
@@ -855,7 +840,7 @@ void main() {
       photoReaderWithoutKey(),
     );
 
-    bloc.add(const ParseBulkTextEvent(text: 'toast', usesImperialUnits: false));
+    bloc.add(const ParseBulkTextEvent(text: 'toast'));
     final state = await bloc.stream.firstWhere(
       (s) => s is BulkAddLoadedState || s is BulkAddErrorState,
     );
@@ -885,7 +870,7 @@ void main() {
       MealPhotoReadResult reading,
     ) async {
       final bloc = blocWith(results, photoReader: _StubPhotoReader(reading));
-      bloc.add(ReadMealPhotoEvent(photo: _photo, usesImperialUnits: false));
+      bloc.add(ReadMealPhotoEvent(photo: _photo));
       return bloc.stream.firstWhere((s) => s is! BulkAddLoadingState);
     }
 
@@ -1590,7 +1575,7 @@ void main() {
           ),
         ),
       );
-      bloc.add(ReadMealPhotoEvent(photo: _photo, usesImperialUnits: false));
+      bloc.add(ReadMealPhotoEvent(photo: _photo));
       final state =
           await bloc.stream.firstWhere((s) => s is BulkAddLoadedState)
               as BulkAddLoadedState;

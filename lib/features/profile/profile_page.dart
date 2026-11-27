@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
 import 'package:opennutritracker/core/domain/entity/calories_profile_entity.dart';
 import 'package:opennutritracker/core/domain/entity/user_bmi_entity.dart';
 import 'package:opennutritracker/core/domain/entity/user_entity.dart';
@@ -16,7 +15,6 @@ import 'package:opennutritracker/core/presentation/widgets/calories_profile_info
 import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
 import 'package:opennutritracker/core/utils/bounds/validator.dart';
-import 'package:opennutritracker/core/utils/calc/unit_calc.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/core/utils/navigation_options.dart';
 import 'package:opennutritracker/features/profile/presentation/bloc/profile_bloc.dart';
@@ -73,10 +71,7 @@ class _ProfilePageState extends State<ProfilePage> {
             context,
             state.userBMI,
             state.userEntity,
-            state.bodyWeightUnit,
-            state.usesImperialHeightUnits,
             state.effectiveWaterGoalMl,
-            state.usesImperialFoodUnits,
           );
         } else {
           return _getLoadingContent();
@@ -93,10 +88,7 @@ class _ProfilePageState extends State<ProfilePage> {
     BuildContext context,
     UserBMIEntity userBMIEntity,
     UserEntity user,
-    BodyWeightUnit bodyWeightUnit,
-    bool usesImperialHeightUnits,
     int effectiveWaterGoalMl,
-    bool usesImperialFoodUnits,
   ) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final palette = isDark ? AppPalette.dark : AppPalette.light;
@@ -141,12 +133,8 @@ class _ProfilePageState extends State<ProfilePage> {
               palette: palette,
               icon: Icons.trending_down_rounded,
               title: S.of(context).weeklyWeightGoalLabel,
-              subtitle: _weeklyGoalSubtitle(context, user, bodyWeightUnit),
-              onTap: () => _showSetWeeklyWeightGoalDialog(
-                context,
-                user,
-                bodyWeightUnit,
-              ),
+              subtitle: _weeklyGoalSubtitle(context, user),
+              onTap: () => _showSetWeeklyWeightGoalDialog(context, user),
             ),
           ],
         ),
@@ -168,14 +156,11 @@ class _ProfilePageState extends State<ProfilePage> {
                   Text(
                     formatBodyWeight(
                       user.weightKG,
-                      bodyWeightUnit,
                       kgLabel: S.of(context).kgLabel,
-                      lbLabel: S.of(context).lbsLabel,
-                      stLabel: S.of(context).stLabel,
                     ),
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: palette.textMuted,
-                        ),
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodyMedium?.copyWith(color: palette.textMuted),
                   ),
                   // #119: When the user has set a concrete target weight, surface
                   // the distance to it directly below the current weight. The
@@ -183,15 +168,15 @@ class _ProfilePageState extends State<ProfilePage> {
                   // target is above or below current (cut or gain).
                   if (user.targetWeightKg != null)
                     Text(
-                      _targetWeightSubLabel(context, user, bodyWeightUnit),
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: palette.textMuted,
-                          ),
+                      _targetWeightSubLabel(context, user),
+                      style: Theme.of(
+                        context,
+                      ).textTheme.bodySmall?.copyWith(color: palette.textMuted),
                     ),
                 ],
               ),
               onTap: () {
-                _showSetWeightDialog(context, user, bodyWeightUnit);
+                _showSetWeightDialog(context, user);
               },
             ),
             _ProfileTile(
@@ -203,13 +188,9 @@ class _ProfilePageState extends State<ProfilePage> {
                   ? S.of(context).profileTargetWeightNotSetLabel
                   : formatBodyWeight(
                       user.targetWeightKg!,
-                      bodyWeightUnit,
                       kgLabel: S.of(context).kgLabel,
-                      lbLabel: S.of(context).lbsLabel,
-                      stLabel: S.of(context).stLabel,
                     ),
-              onTap: () =>
-                  _showSetTargetWeightDialog(context, user, bodyWeightUnit),
+              onTap: () => _showSetTargetWeightDialog(context, user),
             ),
             // The opt-in linear taper scales the daily kcal deficit down
             // as current weight approaches the target. Surfaced here only
@@ -235,15 +216,6 @@ class _ProfilePageState extends State<ProfilePage> {
                 context,
               ).pushNamed(NavigationOptions.weightHistoryRoute),
             ),
-            _ProfileTile(
-              identifier: 'profile-fasting-entry',
-              palette: palette,
-              icon: Icons.timer_rounded,
-              title: S.of(context).profileFastingEntry,
-              showChevron: true,
-              onTap: () =>
-                  Navigator.of(context).pushNamed(NavigationOptions.fastingRoute),
-            ),
           ],
         ),
         const SizedBox(height: Dimens.spacing24),
@@ -260,18 +232,13 @@ class _ProfilePageState extends State<ProfilePage> {
               palette: palette,
               icon: Icons.water_drop_rounded,
               title: S.of(context).settingsWaterGoalLabel,
-              subtitle: usesImperialFoodUnits
-                  ? '${UnitCalc.mlToFlOz(effectiveWaterGoalMl.toDouble()).round()} ${S.of(context).flOzUnit}'
-                  : '$effectiveWaterGoalMl ${S.of(context).mlLabel}',
-              onTap: () => _showWaterGoalDialog(context, usesImperialFoodUnits),
+              subtitle: '$effectiveWaterGoalMl ${S.of(context).mlLabel}',
+              onTap: () => _showWaterGoalDialog(context),
             ),
           ],
         ),
         const SizedBox(height: Dimens.spacing24),
-        SectionHeader(
-          label: S.of(context).profileLabel,
-          palette: palette,
-        ),
+        SectionHeader(label: S.of(context).profileLabel, palette: palette),
         const SizedBox(height: Dimens.spacing12),
         SectionGroup(
           palette: palette,
@@ -283,13 +250,10 @@ class _ProfilePageState extends State<ProfilePage> {
               title: S.of(context).heightLabel,
               subtitle: formatHeight(
                 user.heightCM,
-                usesImperialHeightUnits,
                 cmLabel: S.of(context).cmLabel,
-                ftLabel: S.of(context).ftLabel,
-                inLabel: S.of(context).inLabel,
               ),
               onTap: () {
-                _showSetHeightDialog(context, user, usesImperialHeightUnits);
+                _showSetHeightDialog(context, user);
               },
             ),
             _ProfileTile(
@@ -318,8 +282,9 @@ class _ProfilePageState extends State<ProfilePage> {
                 palette: palette,
                 icon: Icons.tune_rounded,
                 title: S.of(context).caloriesProfileInfoTitle,
-                subtitle: (user.caloriesProfile ?? CaloriesProfileEntity.averaged)
-                    .getName(context),
+                subtitle:
+                    (user.caloriesProfile ?? CaloriesProfileEntity.averaged)
+                        .getName(context),
                 onTap: () {
                   _showCaloriesProfileDialog(context, user);
                 },
@@ -338,8 +303,9 @@ class _ProfilePageState extends State<ProfilePage> {
               icon: Icons.menu_book_rounded,
               title: S.of(context).recipesLabel,
               showChevron: true,
-              onTap: () =>
-                  Navigator.of(context).pushNamed(NavigationOptions.recipesRoute),
+              onTap: () => Navigator.of(
+                context,
+              ).pushNamed(NavigationOptions.recipesRoute),
             ),
           ],
         ),
@@ -387,40 +353,24 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
-  String _weeklyGoalSubtitle(
-    BuildContext context,
-    UserEntity user,
-    BodyWeightUnit bodyWeightUnit,
-  ) {
+  String _weeklyGoalSubtitle(BuildContext context, UserEntity user) {
     final goal = user.weeklyWeightGoalKg;
     if (goal == null) return S.of(context).weeklyWeightGoalNoneLabel;
     if (goal == 0.0) return S.of(context).goalMaintainWeight;
-    switch (bodyWeightUnit) {
-      case BodyWeightUnit.kg:
-        final sign = goal > 0 ? '+' : '';
-        return S.of(context).weeklyWeightGoalKgPerWeek('$sign${goal.toStringAsFixed(2)}');
-      case BodyWeightUnit.lb:
-        final displayLb = goal * 2.20462;
-        final sign = displayLb > 0 ? '+' : '';
-        return S.of(context).weeklyWeightGoalLbsPerWeek('$sign${displayLb.toStringAsFixed(2)}');
-      case BodyWeightUnit.st:
-        final displaySt = goal * 2.20462 / 14;
-        final sign = displaySt > 0 ? '+' : '';
-        return '$sign${displaySt.toStringAsFixed(2)} ${S.of(context).stLabel}'
-            '${S.of(context).trendsPerWeekSuffix}';
-    }
+    final sign = goal > 0 ? '+' : '';
+    return S
+        .of(context)
+        .weeklyWeightGoalKgPerWeek('$sign${goal.toStringAsFixed(2)}');
   }
 
   Future<void> _showSetWeeklyWeightGoalDialog(
     BuildContext context,
     UserEntity userEntity,
-    BodyWeightUnit bodyWeightUnit,
   ) async {
     final result = await showDialog<WeeklyWeightGoalResult>(
       context: context,
       builder: (context) => SetWeeklyWeightGoalDialog(
         currentGoalKg: userEntity.weeklyWeightGoalKg,
-        bodyWeightUnit: bodyWeightUnit,
       ),
     );
     switch (result) {
@@ -454,14 +404,10 @@ class _ProfilePageState extends State<ProfilePage> {
   Future<void> _showSetHeightDialog(
     BuildContext context,
     UserEntity userEntity,
-    bool usesImperialUnits,
   ) async {
     final selectedHeightCm = await showDialog<double>(
       context: context,
-      builder: (context) => SetHeightDialog(
-        userHeightCm: userEntity.heightCM,
-        usesImperialUnits: usesImperialUnits,
-      ),
+      builder: (context) => SetHeightDialog(userHeightCm: userEntity.heightCM),
     );
     if (selectedHeightCm != null) {
       userEntity.heightCM = selectedHeightCm;
@@ -472,14 +418,10 @@ class _ProfilePageState extends State<ProfilePage> {
   Future<void> _showSetWeightDialog(
     BuildContext context,
     UserEntity userEntity,
-    BodyWeightUnit bodyWeightUnit,
   ) async {
     final newKg = await showDialog<double>(
       context: context,
-      builder: (context) => SetWeightDialog(
-        initialKg: userEntity.weightKG,
-        unit: bodyWeightUnit,
-      ),
+      builder: (context) => SetWeightDialog(initialKg: userEntity.weightKG),
     );
     if (newKg != null) {
       final now = DateTime.now();
@@ -502,7 +444,6 @@ class _ProfilePageState extends State<ProfilePage> {
   Future<void> _showSetTargetWeightDialog(
     BuildContext context,
     UserEntity userEntity,
-    BodyWeightUnit bodyWeightUnit,
   ) async {
     // Seed the picker from the existing target if set, otherwise from the
     // user's current weight so the wheel doesn't snap to a wildly different
@@ -515,7 +456,6 @@ class _ProfilePageState extends State<ProfilePage> {
       builder: (context) => SetTargetWeightDialog(
         initialKg: seedKg,
         hasExistingTarget: userEntity.targetWeightKg != null,
-        unit: bodyWeightUnit,
       ),
     );
     if (result == null) return;
@@ -591,13 +531,12 @@ class _ProfilePageState extends State<ProfilePage> {
     await _profileBloc.updateUser(userEntity);
   }
 
-  void _showWaterGoalDialog(BuildContext context, bool usesImperialUnits) {
+  void _showWaterGoalDialog(BuildContext context) {
     showDialog(
       context: context,
       builder: (context) => WaterGoalDialog(
         settingsBloc: locator<SettingsBloc>(),
         homeBloc: locator<HomeBloc>(),
-        usesImperialUnits: usesImperialUnits,
       ),
     );
   }
@@ -618,11 +557,7 @@ class _ProfilePageState extends State<ProfilePage> {
     await _profileBloc.updateUser(userEntity);
   }
 
-  String _targetWeightSubLabel(
-    BuildContext context,
-    UserEntity user,
-    BodyWeightUnit bodyWeightUnit,
-  ) {
+  String _targetWeightSubLabel(BuildContext context, UserEntity user) {
     final target = user.targetWeightKg;
     if (target == null) return '';
     final deltaKg = (target - user.weightKG).abs();
@@ -632,20 +567,7 @@ class _ProfilePageState extends State<ProfilePage> {
     if (deltaKg < 0.1) {
       return S.of(context).profileTargetWeightReached;
     }
-    final String formatted;
-    switch (bodyWeightUnit) {
-      case BodyWeightUnit.kg:
-        formatted = '${deltaKg.toStringAsFixed(1)} ${S.of(context).kgLabel}';
-      case BodyWeightUnit.lb:
-        formatted =
-            '${(deltaKg * 2.20462).toStringAsFixed(1)} ${S.of(context).lbsLabel}';
-      case BodyWeightUnit.st:
-        // Split at the one decimal this line prints, so a remainder that
-        // rounds to 14 lb lands as the next whole stone instead.
-        final (stones, pounds) = UnitCalc.kgToStLb(deltaKg, poundsDecimals: 1);
-        formatted =
-            '$stones ${S.of(context).stLabel} ${pounds.toStringAsFixed(1)} ${S.of(context).lbsLabel}';
-    }
+    final formatted = '${deltaKg.toStringAsFixed(1)} ${S.of(context).kgLabel}';
     return S.of(context).profileTargetWeightToGo(formatted);
   }
 }
@@ -685,12 +607,17 @@ class _ProfileTile extends StatelessWidget {
     return Semantics(
       identifier: identifier,
       child: ListTile(
-        leading: _IconChip(palette: palette, icon: icon, iconWidget: iconWidget),
+        leading: _IconChip(
+          palette: palette,
+          icon: icon,
+          iconWidget: iconWidget,
+        ),
         title: Text(
           title,
           style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
         ),
-        subtitle: subtitleWidget ??
+        subtitle:
+            subtitleWidget ??
             (subtitle != null
                 ? Text(
                     subtitle!,

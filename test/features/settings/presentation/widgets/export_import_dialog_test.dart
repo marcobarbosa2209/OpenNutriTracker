@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/features/diary/presentation/bloc/calendar_day_bloc.dart';
 import 'package:opennutritracker/features/diary/presentation/bloc/diary_bloc.dart';
@@ -97,7 +96,6 @@ void main() {
         days: [],
         priorWeek: [],
         weight: [],
-        bodyWeightUnit: BodyWeightUnit.kg,
         targetWeightKg: null,
         waterByDay: {},
         waterGoalMl: 2000,

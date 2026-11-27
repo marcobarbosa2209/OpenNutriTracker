@@ -13,10 +13,13 @@ class ConfigDBO extends HiveObject {
   bool hasAcceptedDisclaimer;
   @HiveField(1)
   bool hasAcceptedPolicy;
+  // Kilo: unused (no crash reporting, no consent screen). Kept so stored
+  // configs stay readable.
   @HiveField(2)
   bool hasAcceptedSendAnonymousData;
   @HiveField(3)
   AppThemeDBO selectedAppTheme;
+  // Kilo: unused, kcal/metric only.
   @HiveField(4)
   bool? usesImperialUnits;
   @HiveField(5)
@@ -29,28 +32,26 @@ class ConfigDBO extends HiveObject {
   double? userFatGoalPct;
   @HiveField(9)
   bool? showActivityTracking;
-  @HiveField(10)
-  bool? notificationsEnabled;
-  @HiveField(11)
-  int? notificationHour;
-  @HiveField(12)
-  int? notificationMinute;
+  // Kilo: fields 10, 11 and 12 (daily reminder switch, hour, minute) were
+  // retired with the reminders, do not reuse.
   @HiveField(13)
   String? selectedLocale;
   @HiveField(14)
   bool? showMealMacros;
   @HiveField(15)
   bool? showMicronutrients; // #237: null means default (false)
+  // Kilo: unused, kcal/metric only.
   @HiveField(16)
-  bool? usesKilojoules; // #177: null means default (false → kcal)
+  bool? usesKilojoules;
   // #150: per-meal kcal share, percent values keyed by meal type
   // ("breakfast" / "lunch" / "dinner" / "snack"). Null means use defaults.
   @HiveField(17)
   Map<String, int>? mealKcalSharesPct;
   @HiveField(18)
   String? customMealFormMode; // #232: 'simple' or 'advanced'; null means default (simple)
+  // Kilo: unused, the day always starts at midnight.
   @HiveField(19)
-  int? dayStartOffsetHours; // #139: 0-23, null means default (0 = wall-clock midnight)
+  int? dayStartOffsetHours;
   // #160 follow-up: per-nutrient show/hide map for the daily nutrient panel.
   // Keys are nutrient identifiers from [DailyNutrientPanel]; values are
   // explicit user overrides. A nutrient not present in the map (or a null
@@ -59,16 +60,10 @@ class ConfigDBO extends HiveObject {
   @HiveField(22)
   Map<String, bool>? nutrientPanelVisibility;
 
-  /// Per-meal sort preference for the diary day view. Keys are meal type
-  /// strings (`breakfast` / `lunch` / `dinner` / `snack`) and values are the
-  /// `DiarySortType` enum index. Nullable so existing configs without a
-  /// persisted preference keep falling back to the widget-state default
-  /// (`DiarySortType.timeAdded`) until the user picks a sort.
+  // Kilo: unused, the diary has no sort preference.
   @HiveField(21)
   Map<String, int>? diarySortPreferences;
-  // #139 follow-up: 0-59 minute companion. Composes additively with
-  // dayStartOffsetHours so existing users with hours=4 and a null minutes
-  // value see a 4:00 boundary, unchanged.
+  // Kilo: unused, the day always starts at midnight.
   @HiveField(23)
   int? dayStartOffsetMinutes;
   // #32: configurable daily water goal in millilitres. Null means use the
@@ -76,14 +71,10 @@ class ConfigDBO extends HiveObject {
   // working without a migration.
   @HiveField(24)
   int? dailyWaterGoalMl;
-  // #84: persisted acknowledgement of the disordered-eating sensitivity
-  // warning shown the first time the fasting screen is opened. Once true,
-  // the warning dialog stays suppressed. Nullable so existing configs
-  // (and never-opened users) keep being treated as "not yet acknowledged".
-  @HiveField(25)
-  bool? fastingWarningAcknowledged;
   // Kilo: fields 20 (Material You) and 26 (accent colour) were removed with
   // the accent picker; their indices must not be reused.
+  // Kilo: field 25 (fasting warning acknowledged) was retired with fasting,
+  // do not reuse.
   // #165: whether the barcode scanner forces portrait. Null means the user
   // has not made a deliberate choice, which the scanner treats as "follow the
   // device" — locked on phone-sized screens (so the camera preview can't tip
@@ -95,10 +86,11 @@ class ConfigDBO extends HiveObject {
   // fall back to the legacy flag (see `ConfigEntity.fromConfigDBO`) and keep
   // their current behaviour without a migration. `usesImperialUnits` is kept
   // around as that fallback and as a coherent value for an older build.
+  // Kilo: 28, 29 and 30 are unused, kcal/metric only.
   @HiveField(28)
-  bool? usesImperialFoodUnits; // g/oz + ml/fl oz
+  bool? usesImperialFoodUnits;
   @HiveField(29)
-  bool? usesImperialHeightUnits; // cm/ft
+  bool? usesImperialHeightUnits;
   // Body weight is a three-way choice (kg / lb / st), persisted as the
   // BodyWeightUnit enum index. Null means "derive from usesImperialUnits".
   @HiveField(30)
@@ -119,44 +111,9 @@ class ConfigDBO extends HiveObject {
   // leaving demo mode clears this for free.
   @HiveField(32)
   bool? isDemoData;
-  // Opt-in workout import from Health Connect (Android) / Apple Health (iOS).
-  // Null means the user has never enabled it, which reads as off — no health
-  // data is touched until they say so.
-  @HiveField(33)
-  bool? healthImportEnabled;
-  // Share of an imported workout's device-reported energy that counts toward
-  // the daily goal, stored as a fraction in 0.50–1.00. Null means "not chosen
-  // yet"; the settings flow writes a body-composition-derived suggestion the
-  // moment import is switched on (see WorkoutCompensationCalc).
-  @HiveField(34)
-  double? healthWorkoutKcalMultiplier;
-  // Watermark: the end of the window the last successful import read. Doubles
-  // as the debounce timestamp so a resume storm can't hammer the platform.
-  @HiveField(35)
-  DateTime? healthLastImportAt;
-  // External record ids of imported workouts the user has deleted. The
-  // importer's dedupe set is built from the activities actually on file, so
-  // without this the next overlapping read would file a deleted workout all
-  // over again. Kept indefinitely — it only grows by one entry per deletion,
-  // and forgetting an entry resurrects the workout it stands for. Null means
-  // nothing has been deleted.
-  // Superseded by [healthDeletedWorkouts], which carries the date each
-  // tombstone needs in order to be prunable. Read once and folded into the
-  // new field, then cleared — see `ConfigDataSource._migrateDeletedWorkouts`.
-  // Only pre-release installs can have anything here; #651 has not shipped.
-  @HiveField(36)
-  List<String>? healthDeletedExternalIds;
-  // External record ids of imported workouts the user deleted, mapped to the
-  // workout's own start time. The importer skips them, so a deletion sticks
-  // instead of being undone by the next overlapping read.
-  //
-  // The date is what makes this boundable (#768). A tombstone is only ever
-  // consulted against workouts the platform returns for the import window, so
-  // once its workout falls outside the widest window any future run could ask
-  // for, it can never match again and is dropped. Without a date the list grew
-  // with the lifetime of the install rather than with recent activity.
-  @HiveField(38)
-  Map<String, DateTime>? healthDeletedWorkouts;
+  // Kilo: fields 33, 34, 35, 36 and 38 (Health Connect / Apple Health import
+  // settings and deleted-workout tombstones) were retired with the health
+  // import, do not reuse.
   // Which revision of the privacy policy the user has been *shown a notice
   // about* — not which one they accepted, which `hasAcceptedPolicy` cannot
   // answer because it is an unversioned bool (#887).
@@ -202,14 +159,7 @@ class ConfigDBO extends HiveObject {
   // about the device.
   @HiveField(41)
   bool? localeSyncSeeded;
-  // #1536: whether a tip from the Support page's tip jar has gone through on
-  // this device. It only shows a "you left a tip" line on that page: text
-  // only, unlocking nothing, never sent anywhere. Device-wide like the store
-  // account that paid it, so it is absent from the personal-field overlay in
-  // `ConfigDataSource._readMerged`; Reset profile data still clears it
-  // (`DeleteAllUserDataUsecase`). Null means no tip.
-  @HiveField(42)
-  bool? hasLeftTip;
+  // Kilo: field 42 (hasLeftTip) was retired with the tip jar, do not reuse.
 
   // Kilo: the meals of the day (renamable, up to six, reorderable).
   @HiveField(43)
@@ -233,9 +183,6 @@ class ConfigDBO extends HiveObject {
     this.userKcalAdjustment,
     this.showActivityTracking,
     this.showMealMacros,
-    this.notificationsEnabled,
-    this.notificationHour,
-    this.notificationMinute,
     this.selectedLocale,
     this.showMicronutrients,
     this.usesKilojoules,
@@ -246,7 +193,6 @@ class ConfigDBO extends HiveObject {
     this.nutrientPanelVisibility,
     this.dayStartOffsetMinutes,
     this.dailyWaterGoalMl,
-    this.fastingWarningAcknowledged,
     this.scannerPortraitLock,
     this.usesImperialFoodUnits,
     this.usesImperialHeightUnits,
@@ -257,16 +203,10 @@ class ConfigDBO extends HiveObject {
     this.showFoodPhotos,
     this.foodSourceToggles,
     this.isDemoData,
-    this.healthImportEnabled,
-    this.healthWorkoutKcalMultiplier,
-    this.healthLastImportAt,
-    this.healthDeletedExternalIds,
     this.policyNoticeRevisionSeen,
-    this.healthDeletedWorkouts,
     this.defaultToRawFoodUnits,
     this.trackedDaysOffsetMinutes,
     this.localeSyncSeeded,
-    this.hasLeftTip,
   });
 
   factory ConfigDBO.empty() =>
@@ -277,10 +217,6 @@ class ConfigDBO extends HiveObject {
     entity.hasAcceptedPolicy,
     entity.hasAcceptedSendAnonymousData,
     AppThemeDBO.fromAppThemeEntity(entity.appTheme),
-    usesImperialUnits: entity.usesImperialUnits,
-    usesImperialFoodUnits: entity.usesImperialFoodUnits,
-    usesImperialHeightUnits: entity.usesImperialHeightUnits,
-    bodyWeightUnitIndex: entity.bodyWeightUnit.index,
   );
 
   factory ConfigDBO.fromJson(Map<String, dynamic> json) =>

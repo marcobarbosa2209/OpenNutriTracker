@@ -11,17 +11,9 @@ class NavigationOptions {
   static const addActivityRoute = "addActivity";
   static const activityDetailRoute = "activityDetail";
   static const imageFullScreenRoute = "imageFullScreen";
-  static const importMealScannerRoute = "importMealScanner";
-  static const importActivityScannerRoute = "importActivityScanner";
   static const recipesRoute = "recipes";
   static const recipeBuilderRoute = "recipeBuilder";
   static const recipeDetailRoute = "recipeDetail";
-  static const importRecipeScannerRoute = "importRecipeScanner";
   static const weightHistoryRoute = "weightHistory";
-  static const fastingRoute = "fasting";
-
-  /// Named rather than pushed directly because Health Connect can ask for this
-  /// screen from outside the app — see `HealthRationaleService` (#927).
-  static const healthSyncRoute = "healthSync";
   static const manageProfilesRoute = "manageProfiles";
 }

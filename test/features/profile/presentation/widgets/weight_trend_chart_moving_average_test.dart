@@ -2,7 +2,6 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
 import 'package:opennutritracker/core/domain/entity/weight_log_entity.dart';
 import 'package:opennutritracker/features/profile/presentation/widgets/weight_trend_chart.dart';
 import 'package:opennutritracker/generated/l10n.dart';
@@ -34,7 +33,6 @@ Future<LineChartData> _pumpChart(
           data: const MediaQueryData(size: Size(400, 400)),
           child: WeightTrendChart(
             entries: entries,
-            bodyWeightUnit: BodyWeightUnit.kg,
             targetWeightKg: null,
             windowDays: windowDays,
             movingAverageWindowDays: movingAverageWindowDays,
@@ -58,7 +56,10 @@ void main() {
       // 30 days by default; the moving-average overlay looks 7 days back.
       final entries = [
         for (var i = 0; i < 10; i++)
-          _entry(today0.subtract(Duration(days: 9 - i)), 80 + (i.isEven ? 0.5 : -0.5)),
+          _entry(
+            today0.subtract(Duration(days: 9 - i)),
+            80 + (i.isEven ? 0.5 : -0.5),
+          ),
       ];
 
       final data = await _pumpChart(tester, entries: entries);
@@ -82,8 +83,11 @@ void main() {
       final rawYs = raw.spots.map((s) => s.y).toList();
       final maYs = ma.spots.map((s) => s.y).toList();
       expect(
-        maYs.every((y) => y >= rawYs.reduce((a, b) => a < b ? a : b) &&
-            y <= rawYs.reduce((a, b) => a > b ? a : b)),
+        maYs.every(
+          (y) =>
+              y >= rawYs.reduce((a, b) => a < b ? a : b) &&
+              y <= rawYs.reduce((a, b) => a > b ? a : b),
+        ),
         isTrue,
         reason: 'MA never escapes the raw envelope on this data',
       );
@@ -151,9 +155,12 @@ void main() {
       final rawMax = data.lineBarsData[0].spots
           .map((s) => s.y)
           .reduce((a, b) => a > b ? a : b);
-      expect(maxMa, greaterThan(rawMax),
-          reason:
-              'sanity: pre-window readings should pull the leftmost MA above raw max');
+      expect(
+        maxMa,
+        greaterThan(rawMax),
+        reason:
+            'sanity: pre-window readings should pull the leftmost MA above raw max',
+      );
       // The plot's y-range extends to cover every MA spot, so the dashed
       // line never runs outside the chart.
       expect(data.maxY, greaterThanOrEqualTo(maxMa));
@@ -176,8 +183,11 @@ void main() {
 
       final data = await _pumpChart(tester, entries: entries);
 
-      expect(data.lineBarsData, hasLength(1),
-          reason: 'primary line only — MA has no points that meet minSamples');
+      expect(
+        data.lineBarsData,
+        hasLength(1),
+        reason: 'primary line only — MA has no points that meet minSamples',
+      );
     },
   );
 }

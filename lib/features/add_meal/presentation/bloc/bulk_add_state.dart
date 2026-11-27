@@ -108,8 +108,6 @@ class BulkAddLoadedState extends BulkAddState {
   /// should still log the three.
   final List<MealTextParseError> parseErrors;
 
-  final bool usesImperialUnits;
-
   /// What produced these rows. Surfaced so the user can see what they are
   /// being asked to confirm.
   final BulkAddReadSource source;
@@ -122,7 +120,6 @@ class BulkAddLoadedState extends BulkAddState {
   const BulkAddLoadedState({
     required this.rows,
     required this.parseErrors,
-    required this.usesImperialUnits,
     this.source = BulkAddReadSource.parser,
     this.modelFailure,
   });
@@ -137,17 +134,10 @@ class BulkAddLoadedState extends BulkAddState {
   BulkAddLoadedState copyWith({List<BulkAddRow>? rows}) => BulkAddLoadedState(
     rows: rows ?? this.rows,
     parseErrors: parseErrors,
-    usesImperialUnits: usesImperialUnits,
     source: source,
     modelFailure: modelFailure,
   );
 
   @override
-  List<Object?> get props => [
-    rows,
-    parseErrors,
-    usesImperialUnits,
-    source,
-    modelFailure,
-  ];
+  List<Object?> get props => [rows, parseErrors, source, modelFailure];
 }

@@ -22,7 +22,6 @@ import 'package:opennutritracker/features/add_meal/data/repository/products_repo
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
 import 'package:opennutritracker/features/meal_detail/util/hydrate_off_meal.dart';
 import 'package:opennutritracker/features/meal_detail/util/meal_quantity_converter.dart';
-import 'package:sentry_flutter/sentry_flutter.dart';
 
 part 'meal_detail_event.dart';
 
@@ -59,11 +58,11 @@ class MealDetailBloc extends Bloc<MealDetailEvent, MealDetailState> {
   }) : _favourites = favourites,
        _deleteIntakeUsecase = deleteIntake,
        super(
-          MealDetailInitial(
-            totalQuantityConverted: '100',
-            selectedUnit: UnitDropdownItem.gml.toString(),
-          ),
-        ) {
+         MealDetailInitial(
+           totalQuantityConverted: '100',
+           selectedUnit: UnitDropdownItem.gml.toString(),
+         ),
+       ) {
     on<UpdateKcalEvent>((event, emit) async {
       try {
         final selectedTotalQuantity =
@@ -102,7 +101,6 @@ class MealDetailBloc extends Bloc<MealDetailEvent, MealDetailState> {
         );
       } catch (e) {
         log.severe('Error calculating kcal: $e');
-        Sentry.captureException(e);
       }
     });
 
@@ -118,16 +116,10 @@ class MealDetailBloc extends Bloc<MealDetailEvent, MealDetailState> {
           );
         } else {
           final goal = await _getKcalGoalUsecase.getKcalGoal();
-          emit(
-            state.copyWith(
-              dayKcalConsumed: 0,
-              dayKcalGoal: goal,
-            ),
-          );
+          emit(state.copyWith(dayKcalConsumed: 0, dayKcalGoal: goal));
         }
       } catch (e) {
         log.severe('Error loading daily totals: $e');
-        Sentry.captureException(e);
       }
     });
 

@@ -4,38 +4,26 @@ import 'package:opennutritracker/features/profile/presentation/utils/profile_pic
 void main() {
   group('profile picker bounds', () {
     test('metric height minimum is clamped to 1', () {
-      expect(minSelectableHeight(80, false), 1);
-    });
-
-    test('imperial height minimum is clamped to 1', () {
-      expect(minSelectableHeight(5, true), 1);
+      expect(minSelectableHeight(80), 1);
     });
 
     test('metric height maximum keeps expected range', () {
-      expect(maxSelectableHeight(170, false), 270);
+      expect(maxSelectableHeight(170), 270);
     });
 
-    test('weight minimum is clamped to 1 for metric and imperial', () {
-      expect(minSelectableWeight(40, false), 1);
-      expect(minSelectableWeight(80, true), 1);
+    test('weight minimum is clamped to 1', () {
+      expect(minSelectableWeight(40), 1);
     });
 
     test('weight maximum keeps expected range', () {
-      expect(maxSelectableWeight(75, false), 125);
-      expect(maxSelectableWeight(140, true), 240);
+      expect(maxSelectableWeight(75), 125);
     });
 
     test(
       'extreme negative persisted values still produce a valid metric range',
       () {
-        expect(
-          maxSelectableHeight(-200, false) >= minSelectableHeight(-200, false),
-          isTrue,
-        );
-        expect(
-          maxSelectableWeight(-200, false) >= minSelectableWeight(-200, false),
-          isTrue,
-        );
+        expect(maxSelectableHeight(-200) >= minSelectableHeight(-200), isTrue);
+        expect(maxSelectableWeight(-200) >= minSelectableWeight(-200), isTrue);
       },
     );
 

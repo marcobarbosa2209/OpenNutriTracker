@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
-import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
 import 'package:opennutritracker/core/domain/entity/profile_entity.dart';
 import 'package:opennutritracker/core/domain/entity/user_bmi_entity.dart';
 import 'package:opennutritracker/core/domain/entity/user_entity.dart';
@@ -88,8 +87,6 @@ void main() {
         ),
         userEntity:
             UserEntityFixtures.youngSedentaryMaleWantingToMaintainWeight,
-        bodyWeightUnit: BodyWeightUnit.kg,
-        usesImperialHeightUnits: false,
         effectiveWaterGoalMl: 2000,
       ),
     );
@@ -116,8 +113,12 @@ void main() {
 
     final list = find.byType(Scrollable).first;
     final position = tester.state<ScrollableState>(list).position;
-    position.jumpTo(position.maxScrollExtent);
-    await tester.pumpAndSettle();
+    // Lazy children refine the extent as they lay out, so scroll until it
+    // stops growing.
+    for (var i = 0; i < 3; i++) {
+      position.jumpTo(position.maxScrollExtent);
+      await tester.pumpAndSettle();
+    }
 
     // Collapsed, the Settings row is the last thing in the list.
     final lastRow = tester.getRect(find.byType(ExpansionTile));

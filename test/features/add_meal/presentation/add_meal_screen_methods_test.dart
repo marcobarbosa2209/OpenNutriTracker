@@ -26,7 +26,6 @@ import 'package:opennutritracker/features/scanner/scanner_screen.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
 import '../../../helpers/fake_favourites.dart';
-import '../../../helpers/test_l10n.dart';
 
 class _FakeGetIntakeUsecase implements GetIntakeUsecase {
   @override
@@ -38,18 +37,9 @@ class _FakeGetIntakeUsecase implements GetIntakeUsecase {
 }
 
 class _FakeGetConfigUsecase implements GetConfigUsecase {
-  final bool imperial;
-
-  _FakeGetConfigUsecase({this.imperial = false});
-
   @override
-  Future<ConfigEntity> getConfig() async => ConfigEntity(
-    true,
-    true,
-    false,
-    AppThemeEntity.system,
-    usesImperialFoodUnits: imperial,
-  );
+  Future<ConfigEntity> getConfig() async =>
+      ConfigEntity(true, true, false, AppThemeEntity.system);
 
   @override
   dynamic noSuchMethod(Invocation invocation) =>
@@ -101,25 +91,25 @@ class _HiddenAiStorage implements FlutterSecureStorage {
 final getIt = GetIt.instance;
 FakeFavourites? _favourites;
 
-Future<void> _register({bool imperial = false, bool aiHidden = false}) async {
+Future<void> _register({bool aiHidden = false}) async {
   await getIt.reset();
   if (aiHidden) {
     getIt.registerSingleton<AiCredentialStorage>(
       AiCredentialStorage(_HiddenAiStorage()),
     );
   }
-  final config = _FakeGetConfigUsecase(imperial: imperial);
+  final config = _FakeGetConfigUsecase();
   final search = _FakeSearch();
   getIt.registerFactory<AddMealBloc>(() => AddMealBloc(config));
-  getIt.registerFactory<ProductsBloc>(() => ProductsBloc(search, config));
-  getIt.registerFactory<FoodBloc>(() => FoodBloc(search, config));
+  getIt.registerFactory<ProductsBloc>(() => ProductsBloc(search));
+  getIt.registerFactory<FoodBloc>(() => FoodBloc(search));
   getIt.registerFactory<RecentMealBloc>(
-    () => RecentMealBloc(_FakeGetIntakeUsecase(), config),
+    () => RecentMealBloc(_FakeGetIntakeUsecase()),
   );
   await _favourites?.dispose();
   final favourites = _favourites = FakeFavourites();
   getIt.registerFactory<FavouriteMealBloc>(
-    () => FavouriteMealBloc(favourites.get, config),
+    () => FavouriteMealBloc(favourites.get),
   );
   getIt.registerFactory<FavouriteToggleBloc>(
     () => FavouriteToggleBloc(favourites.get, favourites.toggle),
@@ -158,7 +148,7 @@ Widget _app(List<RouteSettings> pushed) => MaterialApp(
 );
 
 void main() {
-  testWidgets('the three entry methods sit under the search field', (
+  testWidgets('the two entry methods sit under the search field', (
     tester,
   ) async {
     await _register();
@@ -169,26 +159,22 @@ void main() {
       find.bySemanticsIdentifier('add-meal-method-barcode'),
       findsOneWidget,
     );
-    expect(find.bySemanticsIdentifier('add-meal-method-photo'), findsOneWidget);
     expect(
       find.bySemanticsIdentifier('add-meal-method-describe'),
       findsOneWidget,
     );
-    expect(find.text(l10nEn.addMealSnapMealLabel), findsOneWidget);
     // The barcode moved from the field's suffix to its own tile, and the
     // second screen's app-bar icon is gone: both now start from here.
     expect(find.bySemanticsIdentifier('meal-search-barcode'), findsNothing);
     expect(find.bySemanticsIdentifier('add-meal-bulk-add'), findsNothing);
   });
 
-  testWidgets('with the AI features hidden, Snap meal goes and Describe '
+  testWidgets('with the AI features hidden, Describe '
       'loses its AI badge (#1518)', (tester) async {
     await _register(aiHidden: true);
     await tester.pumpWidget(_app([]));
     await tester.pumpAndSettle();
 
-    expect(find.bySemanticsIdentifier('add-meal-method-photo'), findsNothing);
-    expect(find.text(l10nEn.addMealSnapMealLabel), findsNothing);
     expect(
       find.bySemanticsIdentifier('add-meal-method-barcode'),
       findsOneWidget,
@@ -220,7 +206,7 @@ void main() {
   testWidgets('Describe opens a panel, and Find foods takes the text along', (
     tester,
   ) async {
-    await _register(imperial: true);
+    await _register();
     final pushed = <RouteSettings>[];
     await tester.pumpWidget(_app(pushed));
     await tester.pumpAndSettle();
@@ -252,26 +238,7 @@ void main() {
     expect(pushed.single.name, NavigationOptions.bulkAddRoute);
     final args = pushed.single.arguments as BulkAddScreenArguments;
     expect(args.initialText, '200g broccoli and 3 eggs');
-    expect(args.startWithPhoto, isFalse);
     expect(args.intakeTypeEntity, IntakeTypeEntity.breakfast);
-    expect(args.usesImperialUnits, isTrue);
-  });
-
-  testWidgets('Snap meal goes to the review screen ready for a photo', (
-    tester,
-  ) async {
-    await _register();
-    final pushed = <RouteSettings>[];
-    await tester.pumpWidget(_app(pushed));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.bySemanticsIdentifier('add-meal-method-photo'));
-    await tester.pumpAndSettle();
-
-    expect(pushed.single.name, NavigationOptions.bulkAddRoute);
-    final args = pushed.single.arguments as BulkAddScreenArguments;
-    expect(args.startWithPhoto, isTrue);
-    expect(args.initialText, isNull);
   });
 
   // Portrait and the landscape case #165 was about: the tiles and the open

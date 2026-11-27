@@ -18,17 +18,12 @@ import 'package:opennutritracker/core/presentation/widgets/edit_activity_dialog.
 import 'package:opennutritracker/core/presentation/widgets/edit_dialog.dart';
 import 'package:opennutritracker/core/presentation/widgets/delete_dialog.dart';
 import 'package:opennutritracker/core/presentation/widgets/disclaimer_dialog.dart';
-import 'package:opennutritracker/core/domain/usecase/import_workouts_usecase.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/features/add_meal/presentation/add_meal_type.dart';
-import 'package:opennutritracker/features/diary/presentation/bloc/calendar_day_bloc.dart';
-import 'package:opennutritracker/features/diary/presentation/bloc/diary_bloc.dart';
 import 'package:opennutritracker/features/home/presentation/bloc/home_bloc.dart';
 import 'package:opennutritracker/features/home/presentation/widgets/dashboard_widget.dart';
 import 'package:opennutritracker/features/home/presentation/widgets/intake_vertical_list.dart';
-import 'package:opennutritracker/features/home/presentation/widgets/fasting_home_chip.dart';
 import 'package:opennutritracker/features/home/presentation/widgets/quick_water_widget.dart';
-import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
 import 'package:opennutritracker/features/home/presentation/widgets/quick_weight_widget.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
@@ -51,10 +46,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   void initState() {
     WidgetsBinding.instance.addObserver(this);
     _homeBloc = locator<HomeBloc>();
-    // Workouts that landed in the health store while the app was closed. Run
-    // from here rather than from bootstrap so a launch import reaches the
-    // same diary refresh a resume import does.
-    unawaited(_importHealthWorkouts());
     super.initState();
   }
 
@@ -95,8 +86,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             state.dinnerIntakeList,
             state.snackIntakeList,
             state.userActivityList,
-            state.usesImperialUnits,
-            state.bodyWeightUnit,
             state.showActivityTracking,
             state.showMealMacros,
             state.userWeightKg,
@@ -123,7 +112,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) {
       log.info('App resumed');
       _refreshPageOnDayChange();
-      unawaited(_importHealthWorkouts());
     }
     super.didChangeAppLifecycleState(state);
   }
@@ -152,8 +140,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     List<IntakeEntity> dinnerIntakeList,
     List<IntakeEntity> snackIntakeList,
     List<UserActivityEntity> userActivities,
-    bool usesImperialUnits,
-    BodyWeightUnit bodyWeightUnit,
     bool showActivityTracking,
     bool showMealMacros,
     double userWeightKg,
@@ -188,19 +174,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 spacing: Dimens.spacing12,
                 runSpacing: Dimens.spacing8,
                 children: [
-                  QuickWeightWidget(
-                    weightKg: userWeightKg,
-                    bodyWeightUnit: bodyWeightUnit,
-                  ),
+                  QuickWeightWidget(weightKg: userWeightKg),
                   QuickWaterWidget(
                     waterMlToday: waterMlToday,
                     waterGoalMl: waterGoalMl,
-                    usesImperialUnits: usesImperialUnits,
                   ),
                 ],
               ),
             ),
-            const FastingHomeChip(),
             const SizedBox(height: Dimens.spacing8),
             DashboardWidget(
               totalKcalDaily: totalKcalDaily,
@@ -262,7 +243,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 onDeleteIntakeCallback: onDeleteIntake,
                 onItemDragCallback: onIntakeItemDrag,
                 onItemTappedCallback: onIntakeItemTapped,
-                usesImperialUnits: usesImperialUnits,
                 showMealMacros: showMealMacros,
                 mealKcalTarget: breakfastKcalTarget,
               ),
@@ -279,7 +259,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 onDeleteIntakeCallback: onDeleteIntake,
                 onItemDragCallback: onIntakeItemDrag,
                 onItemTappedCallback: onIntakeItemTapped,
-                usesImperialUnits: usesImperialUnits,
                 showMealMacros: showMealMacros,
                 mealKcalTarget: lunchKcalTarget,
               ),
@@ -296,7 +275,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 onDeleteIntakeCallback: onDeleteIntake,
                 onItemDragCallback: onIntakeItemDrag,
                 onItemTappedCallback: onIntakeItemTapped,
-                usesImperialUnits: usesImperialUnits,
                 showMealMacros: showMealMacros,
                 mealKcalTarget: dinnerKcalTarget,
               ),
@@ -313,7 +291,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 onDeleteIntakeCallback: onDeleteIntake,
                 onItemDragCallback: onIntakeItemDrag,
                 onItemTappedCallback: onIntakeItemTapped,
-                usesImperialUnits: usesImperialUnits,
                 showMealMacros: showMealMacros,
                 mealKcalTarget: snackKcalTarget,
               ),
@@ -461,14 +438,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   void onIntakeItemTapped(
     BuildContext context,
     IntakeEntity intakeEntity,
-    bool usesImperialUnits,
   ) async {
     final changeIntakeAmount = await showDialog<double>(
       context: context,
-      builder: (context) => EditDialog(
-        intakeEntity: intakeEntity,
-        usesImperialUnits: usesImperialUnits,
-      ),
+      builder: (context) => EditDialog(intakeEntity: intakeEntity),
     );
     if (changeIntakeAmount != null) {
       await _homeBloc.updateIntakeItem(intakeEntity.id, {
@@ -549,19 +522,5 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   /// and it is correct under any boundary setting.
   void _refreshPageOnDayChange() {
     _homeBloc.add(const LoadItemsEvent());
-  }
-
-  /// Picks up workouts that landed in the platform health store while the app
-  /// was away — at launch and on every resume. Debounced, serialized and
-  /// opt-in inside the use case, so this costs nothing on an ordinary resume;
-  /// the diary only reloads when something actually came in. Failures are
-  /// swallowed by [ImportWorkoutsUsecase.importIfDue]: there is no user
-  /// waiting on this and nowhere to show an error.
-  Future<void> _importHealthWorkouts() async {
-    final imported = await locator<ImportWorkoutsUsecase>().importIfDue();
-    if (imported == 0 || !mounted) return;
-    _homeBloc.add(const LoadItemsEvent());
-    locator<DiaryBloc>().add(const LoadDiaryYearEvent());
-    locator<CalendarDayBloc>().add(RefreshCalendarDayEvent());
   }
 }

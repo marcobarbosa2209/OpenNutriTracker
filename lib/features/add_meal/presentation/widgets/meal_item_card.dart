@@ -23,7 +23,6 @@ class MealItemCard extends StatelessWidget {
   final DateTime day;
   final AddMealType addMealType;
   final MealEntity mealEntity;
-  final bool usesImperialUnits;
   final String? favouriteSemanticsIdentifier;
 
   /// The add-food screen's "To log" list. With one, opening the food adds
@@ -39,7 +38,6 @@ class MealItemCard extends StatelessWidget {
     required this.day,
     required this.mealEntity,
     required this.addMealType,
-    required this.usesImperialUnits,
     this.favouriteSemanticsIdentifier,
     this.logTray,
     this.onQuickAdd,
@@ -55,7 +53,9 @@ class MealItemCard extends StatelessWidget {
     // noun reliably identifies the food ("Milk, fluid, nonfat..." → milk).
     // OFF products are branded, so a head-noun match would often be
     // misleading; they keep the outline icon as a placeholder.
-    final emoji = (mealEntity.thumbnailImageUrl == null && mealEntity.source == MealSourceEntity.fdc)
+    final emoji =
+        (mealEntity.thumbnailImageUrl == null &&
+            mealEntity.source == MealSourceEntity.fdc)
         ? resolveFoodEmoji(mealEntity.name)
         : null;
     return Padding(
@@ -82,9 +82,8 @@ class MealItemCard extends StatelessWidget {
                       children: [
                         TextSpan(
                           text: ' ${mealEntity.brands ?? ""}',
-                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                color: palette.textMuted,
-                              ),
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(color: palette.textMuted),
                         ),
                       ],
                     ),
@@ -110,7 +109,9 @@ class MealItemCard extends StatelessWidget {
                 style: IconButton.styleFrom(
                   foregroundColor: Theme.of(context).colorScheme.onPrimary,
                   backgroundColor: accent,
-                  shape: const RoundedRectangleBorder(borderRadius: Dimens.borderRadiusM),
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: Dimens.borderRadiusM,
+                  ),
                 ),
                 icon: const Icon(Icons.add_rounded, size: 24),
                 onPressed: onQuickAdd ?? () => _onItemPressed(context),
@@ -162,7 +163,12 @@ class MealItemCard extends StatelessWidget {
     );
   }
 
-  Widget _buildSubtitle(BuildContext context, AppPalette palette, Color accent, bool isRecipe) {
+  Widget _buildSubtitle(
+    BuildContext context,
+    AppPalette palette,
+    Color accent,
+    bool isRecipe,
+  ) {
     if (isRecipe) {
       return _labelChip(
         context,
@@ -189,7 +195,6 @@ class MealItemCard extends StatelessWidget {
         ? MealValueUnitText(
             value: mealEntity.mealQuantity?.toLenientDoubleOrNull() ?? 0,
             meal: mealEntity,
-            usesImperialUnits: usesImperialUnits,
           )
         : null;
 
@@ -227,7 +232,10 @@ class MealItemCard extends StatelessWidget {
     required Color foreground,
   }) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: Dimens.spacing8, vertical: Dimens.spacing4),
+      padding: const EdgeInsets.symmetric(
+        horizontal: Dimens.spacing8,
+        vertical: Dimens.spacing4,
+      ),
       decoration: BoxDecoration(
         color: background,
         borderRadius: Dimens.borderRadiusS,
@@ -251,7 +259,6 @@ class MealItemCard extends StatelessWidget {
         mealEntity,
         addMealType.getIntakeType(),
         day,
-        usesImperialUnits,
         logTray: logTray,
       ),
     );

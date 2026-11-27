@@ -15,10 +15,7 @@ class AddMealBloc extends Bloc<AddMealEvent, AddMealState> {
 
       final config = await _getConfigUsecase.getConfig();
       emit(
-        AddMealLoadedState(
-          usesImperialUnits: config.usesImperialFoodUnits,
-          defaultToRawFoodUnits: config.defaultToRawFoodUnits,
-        ),
+        AddMealLoadedState(defaultToRawFoodUnits: config.defaultToRawFoodUnits),
       );
     });
   }

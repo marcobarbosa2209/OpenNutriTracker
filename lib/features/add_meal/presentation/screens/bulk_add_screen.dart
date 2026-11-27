@@ -4,22 +4,17 @@ import 'dart:math' as math;
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:logging/logging.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:opennutritracker/core/domain/entity/intake_type_entity.dart';
 import 'package:opennutritracker/core/utils/ai_credential_storage.dart';
 import 'package:opennutritracker/features/add_meal/presentation/log_tray.dart';
 import 'package:opennutritracker/core/utils/navigation_predicates.dart';
-import 'package:opennutritracker/features/add_meal/domain/usecase/run_ai_endpoint_probe_usecase.dart';
-import 'package:opennutritracker/core/utils/ai_model_catalogue.dart';
 import 'package:opennutritracker/core/utils/energy_display.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/core/utils/navigation_options.dart';
-import 'package:opennutritracker/features/add_meal/domain/meal_photo_interpreter.dart';
 import 'package:opennutritracker/features/add_meal/domain/usecase/read_meal_text_usecase.dart';
 import 'package:opennutritracker/features/add_meal/presentation/bloc/bulk_add_bloc.dart';
-import 'package:opennutritracker/features/add_meal/util/meal_photo_encoder.dart';
 import 'package:opennutritracker/features/add_meal/util/portion_label.dart';
 import 'package:opennutritracker/features/add_meal/util/portion_unit.dart';
 import 'package:opennutritracker/features/add_meal/util/meal_text_parser.dart';
@@ -37,16 +32,11 @@ import 'package:opennutritracker/generated/l10n.dart';
 class BulkAddScreenArguments {
   final IntakeTypeEntity intakeTypeEntity;
   final DateTime day;
-  final bool usesImperialUnits;
 
   /// A description typed on the add-food screen. Matched as soon as the
   /// screen opens, so the user lands on the rows rather than on a second
   /// copy of the field they just filled in.
   final String? initialText;
-
-  /// Opened from the Snap meal tile: go straight to the camera, or to the AI
-  /// setup when no model that can read a photo is configured yet.
-  final bool startWithPhoto;
 
   /// The add-food screen's "To log" list. With one, the button puts the
   /// checked rows on it and returns there instead of logging them.
@@ -54,10 +44,8 @@ class BulkAddScreenArguments {
 
   const BulkAddScreenArguments(
     this.intakeTypeEntity,
-    this.day,
-    this.usesImperialUnits, {
+    this.day, {
     this.initialText,
-    this.startWithPhoto = false,
     this.logTray,
   });
 }
@@ -98,31 +86,6 @@ class _BulkAddScreenState extends State<BulkAddScreen> {
   /// each. #1013.
   final _quantityErrors = <int, BulkAddQuantityError>{};
 
-  /// Whether the photo action is offered at all. Held rather than resolved
-  /// inside `build` — a future rebuilt on every frame would re-read the
-  /// keystore continuously for an answer that changes only when the user
-  /// visits settings. It is re-read when they come back from there, and only
-  /// then; see [_openSettings].
-  /// **Both halves are load-bearing, and neither implies the other.**
-  ///
-  /// Found on a Pixel 6: with a server the user runs configured, the feature
-  /// *is* enabled, so the camera icon appeared — and did nothing, because
-  /// nothing had established that the model on the other end can see. A
-  /// button that is present and inert is worse than one that is absent.
-  ///
-  /// The destination alone is not the answer either. It resolves for an
-  /// install that has never opened settings: nothing stored reads as
-  /// Anthropic (#688), and an absent model id falls back to the list's first
-  /// entry — so gating on it alone offered the camera to every user with no
-  /// key at all, and to every user who had deliberately switched the feature
-  /// off.
-  late Future<bool> _photoAvailable = _resolvePhotoAvailable();
-
-  Future<bool> _resolvePhotoAvailable() async {
-    if (!await locator<AiCredentialStorage>().isEnabled()) return false;
-    return await _photoDestination != null;
-  }
-
   /// Whether to offer the model at all, for someone who has never set it up.
   ///
   /// Asked of *every* provider rather than the active one. `readSummary`'s
@@ -144,75 +107,6 @@ class _BulkAddScreenState extends State<BulkAddScreen> {
     final storage = locator<AiCredentialStorage>();
     if (await storage.isHidden()) return false;
     return !await storage.hasAnyUsableProvider();
-  }
-
-  /// Where a photo would actually go, **and the name the sheet gives it**.
-  ///
-  /// The sheet below is the last moment the user can decline, so it has to
-  /// name the real destination — it named Anthropic unconditionally until a
-  /// Pixel 6 showed it saying so while OpenRouter was selected.
-  ///
-  /// The name is one field rather than two because there is one question:
-  /// *who is at the far end?* For the three providers reached at a
-  /// compiled-in endpoint that is a company, taken from the curated model's
-  /// [AiModel.servedBy]; for a server the user runs there is no company to
-  /// name and the only honest answer is **the address they configured**,
-  /// which is what #736 settled and what #781 makes this record able to
-  /// express. Two of the four sentences carry the name inside themselves
-  /// rather than as a placeholder, which does not make the field less true
-  /// for them.
-  ///
-  /// Deliberately not `readSelection()`: that carries the API key, and
-  /// nothing in the widget layer has any business holding it.
-  /// Null when the stored provider is a name this build does not know. The
-  /// sheet cannot name a destination it cannot identify, so it does not open
-  /// — the same outcome as a provider with no key, and the point of #753.
-  late Future<({AiProvider provider, String name})?> _photoDestination =
-      _resolvePhotoDestination();
-
-  Future<({AiProvider provider, String name})?>
-  _resolvePhotoDestination() async {
-    final storage = locator<AiCredentialStorage>();
-    final provider = await storage.activeProvider();
-    if (provider == null) return null;
-    if (provider == AiProvider.ownServer) {
-      return await _ownServerDestination(storage);
-    }
-    final model = AiModelCatalogue.resolve(
-      provider,
-      await storage.readModel(provider: provider),
-    );
-    if (model == null) return null;
-    return (provider: provider, name: model.servedBy);
-  }
-
-  /// A server the user runs, **only once a photo probe has passed against the
-  /// pair currently configured** — and null otherwise.
-  ///
-  /// The stored pass is the whole gate (#735). There is no curated list here
-  /// and no behavioural screen the project can run against a machine it has
-  /// never seen, so the app's own setup-time test is what stands in for one;
-  /// and unlike the text path there is nothing underneath a photo to fall
-  /// back to, so offering the camera to a model that cannot see is offering a
-  /// dead end. [AiCredentialStorage.writeEndpoint] and
-  /// [AiCredentialStorage.writeModel] each discard the record when their
-  /// value changes, so a pass read here can only describe the address and
-  /// model in use right now.
-  ///
-  /// A missing host is a second, independent null: the sheet's whole job for
-  /// this provider is to say the address out loud, and it cannot do that from
-  /// text that is not one.
-  Future<({AiProvider provider, String name})?> _ownServerDestination(
-    AiCredentialStorage storage,
-  ) async {
-    const provider = AiProvider.ownServer;
-    final probe = await storage.readProbe(provider: provider);
-    if (probe.photo != AiCapability.passed) return null;
-    final endpoint = await storage.readEndpoint(provider: provider);
-    if (endpoint == null) return null;
-    final host = AiCredentialStorage.displayHost(endpoint);
-    if (host == null) return null;
-    return (provider: provider, name: host);
   }
 
   /// Whether a read from this screen waits on a server the user runs.
@@ -241,8 +135,7 @@ class _BulkAddScreenState extends State<BulkAddScreen> {
   bool _submitting = false;
 
   /// Whether the entry point in [_args] has been acted on. Dependencies can
-  /// change more than once over the screen's life, and a second camera or a
-  /// second search would replace whatever the user has done since.
+  /// change more than once over the screen's life, and a second search would replace whatever the user has done since.
   bool _startHandled = false;
 
   /// Opens settings, and re-reads the three answers above once it pops.
@@ -263,49 +156,13 @@ class _BulkAddScreenState extends State<BulkAddScreen> {
     ).pushNamed(NavigationOptions.settingsRoute, arguments: arguments);
     if (!mounted) return;
     _resolveAiAnswers();
-    await _resolveAgainWhenProbeLands();
   }
 
   void _resolveAiAnswers() {
     setState(() {
-      // Destination first: the availability answer awaits this field.
-      _photoDestination = _resolvePhotoDestination();
-      _photoAvailable = _resolvePhotoAvailable();
       _modelUnknown = _resolveModelUnknown();
       _waitsOnOwnServer = _resolveWaitsOnOwnServer();
     });
-  }
-
-  /// A second trigger, for the one answer that is not ready when the user
-  /// comes back. #1089.
-  ///
-  /// Saving an own-server address starts a capability probe **without
-  /// awaiting it**, and it takes long enough that returning promptly reads
-  /// the verdict as `unknown`. `_ownServerDestination` requires
-  /// `photo == passed`, so the camera stays hidden — and the route pop was
-  /// the only thing that would have re-read it, and has already happened.
-  ///
-  /// The waiting itself is deliberate and stays: the camera is offered only
-  /// once a photograph has actually been read (#735). What was missing is
-  /// that nothing told the screen the verdict had arrived.
-  ///
-  /// Own-server only, because it is the only provider whose availability
-  /// depends on a probe. `current` is null between one probe finishing and
-  /// its replacement registering — two keystore reads wide, documented on
-  /// the runner — and this returns rather than polling: the answer it would
-  /// have waited for is already stored, so the re-resolve above read it.
-  Future<void> _resolveAgainWhenProbeLands() async {
-    const provider = AiProvider.ownServer;
-    if (await locator<AiCredentialStorage>().activeProvider() != provider) {
-      return;
-    }
-
-    final running = locator<AiEndpointProbeRunner>().current(provider);
-    if (running == null) return;
-
-    await running;
-    if (!mounted) return;
-    _resolveAiAnswers();
   }
 
   @override
@@ -321,33 +178,8 @@ class _BulkAddScreenState extends State<BulkAddScreen> {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) _onParsePressed();
         });
-      } else if (_args.startWithPhoto) {
-        WidgetsBinding.instance.addPostFrameCallback(
-          (_) => unawaited(_startWithPhoto()),
-        );
       }
     }
-  }
-
-  /// The Snap meal tile's way in. Offered to everyone, so it has to have
-  /// somewhere to go for a user with no model: the same AI dialog the
-  /// failure notices open, and the camera after it once a model that can
-  /// see is set up. Backing out of the dialog leaves them here, where they
-  /// can still type the meal instead.
-  Future<void> _startWithPhoto() async {
-    if (!mounted) return;
-    // No tile leads here while the AI features are hidden (#1518), and the
-    // set-up dialog below is exactly what such a user asked not to be shown.
-    if (await locator<AiCredentialStorage>().isHidden()) return;
-    if (!await _photoAvailable) {
-      if (!mounted) return;
-      await _openSettings(
-        arguments: const SettingsScreenArguments(openAiAssist: true),
-      );
-      if (!mounted || !await _photoAvailable) return;
-    }
-    if (!mounted) return;
-    await _onPhotoPressed();
   }
 
   @override
@@ -377,24 +209,6 @@ class _BulkAddScreenState extends State<BulkAddScreen> {
                 : S.of(context).bulkAddTitle,
           ),
         ),
-        actions: [
-          // Only offered when the user has a key enabled. There is no
-          // offline way to read a photo, so showing the action to everyone
-          // would advertise a button that can only ever apologise.
-          FutureBuilder<bool>(
-            future: _photoAvailable,
-            builder: (context, snapshot) => snapshot.data == true
-                ? Semantics(
-                    identifier: 'bulk-add-photo',
-                    child: IconButton(
-                      onPressed: _onPhotoPressed,
-                      icon: const Icon(Icons.photo_camera_rounded),
-                      tooltip: S.of(context).bulkAddPhotoLabel,
-                    ),
-                  )
-                : const SizedBox.shrink(),
-          ),
-        ],
       ),
       body: SafeArea(
         child: BlocBuilder<BulkAddBloc, BulkAddState>(
@@ -417,15 +231,11 @@ class _BulkAddScreenState extends State<BulkAddScreen> {
                 // at large text scales would take multi-line entry away from
                 // exactly the users who need the biggest text, on a screen
                 // that exists for typing several items at once.
-                if (state is BulkAddLoadedState &&
-                    state.source == BulkAddReadSource.photo)
-                  _buildPhotoSource(context)
-                else
-                  _buildInput(
-                    context,
-                    state,
-                    maxFieldHeight: constraints.maxHeight * 0.3,
-                  ),
+                _buildInput(
+                  context,
+                  state,
+                  maxFieldHeight: constraints.maxHeight * 0.3,
+                ),
                 const Divider(height: 1),
                 Expanded(child: _buildBody(context, state)),
                 if (state is BulkAddLoadedState)
@@ -529,49 +339,6 @@ class _BulkAddScreenState extends State<BulkAddScreen> {
     },
   );
 
-  /// Stands in for the text field once a photo has been read: there is no
-  /// typed line to edit, so the one thing to offer is another photo.
-  Widget _buildPhotoSource(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-      child: Row(
-        children: [
-          Container(
-            width: 56,
-            height: 56,
-            decoration: BoxDecoration(
-              color: theme.colorScheme.secondaryContainer,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Icon(
-              Icons.image_outlined,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(width: 12),
-          // One line beside Retake at any text size (AGENTS.md, row titles).
-          Expanded(
-            child: AutoSizeText(
-              S.of(context).bulkAddYourPhotoLabel,
-              maxLines: 1,
-              minFontSize: 12,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.titleSmall,
-            ),
-          ),
-          Semantics(
-            identifier: 'bulk-add-photo-retake',
-            child: TextButton(
-              onPressed: _onPhotoPressed,
-              child: Text(S.of(context).bulkAddRetakeLabel),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildInput(
     BuildContext context,
     BulkAddState state, {
@@ -658,54 +425,6 @@ class _BulkAddScreenState extends State<BulkAddScreen> {
     if (state is BulkAddErrorState) {
       return _centeredMessage(context, S.of(context).bulkAddSearchFailedLabel);
     }
-    if (state is BulkAddPhotoErrorState) {
-      return _centeredMessage(
-        context,
-        switch (state.error) {
-          BulkAddPhotoError.unavailable =>
-            S.of(context).bulkAddPhotoUnavailableLabel,
-          BulkAddPhotoError.auth => S.of(context).bulkAddPhotoKeyRejectedLabel,
-          BulkAddPhotoError.transient => S.of(context).bulkAddPhotoFailedLabel,
-          BulkAddPhotoError.camera =>
-            S.of(context).bulkAddPhotoCameraFailedLabel,
-          BulkAddPhotoError.unreadable =>
-            S.of(context).bulkAddPhotoUnreadableLabel,
-          BulkAddPhotoError.unsupported =>
-            S.of(context).bulkAddPhotoUnsupportedLabel,
-          BulkAddPhotoError.insecureDestination =>
-            S.of(context).bulkAddModelInsecureServerLabel,
-          BulkAddPhotoError.billing => S.of(context).bulkAddPhotoNoCreditLabel,
-        },
-        // #992. Three of these sentences send the user to Settings by name and
-        // the fourth is answered there too, but only the *text* path ever
-        // carried a way in — the photo path said "check it in Settings" and
-        // left the user to find it, which is the hunt #852 already fixed once,
-        // in the same dialog, for the same failures.
-        //
-        // Exhaustive, and deliberately not a `_ => null` default: a ninth photo
-        // failure has to say here whether Settings answers it, rather than
-        // inheriting silence from a case nobody weighed it against.
-        //
-        // The four that get nothing point somewhere else, and a Settings button
-        // under them would send the user to fix the one thing that is not
-        // broken: the camera case is a permission the OS holds, the unreadable
-        // case wants a different photograph, the transient case wants the
-        // connection or another attempt, and the billing case is settled on the
-        // provider's own site — its sentence says so.
-        action: switch (state.error) {
-          BulkAddPhotoError.unavailable ||
-          BulkAddPhotoError.auth ||
-          BulkAddPhotoError.unsupported ||
-          BulkAddPhotoError.insecureDestination => () => _openAiSettings(
-            context,
-          ),
-          BulkAddPhotoError.transient ||
-          BulkAddPhotoError.camera ||
-          BulkAddPhotoError.unreadable ||
-          BulkAddPhotoError.billing => null,
-        },
-      );
-    }
     if (state is! BulkAddLoadedState) {
       // Scrollable because here the line *is* the body and takes a tight
       // height from the Expanded above: at 2x in German its two rows want
@@ -723,13 +442,6 @@ class _BulkAddScreenState extends State<BulkAddScreen> {
             context,
             state.parseErrors,
           ),
-          // The model looked at a photograph and reported no food. "Nothing to
-          // log yet" is true but reads as though nothing happened, and the
-          // notice that would have said a photo was read is not drawn on this
-          // branch — so the one screen where the user most needs to know a
-          // machine answered was the one screen that never said so.
-          _ when state.source == BulkAddReadSource.photo =>
-            S.of(context).bulkAddPhotoNoFoodLabel,
           _ => S.of(context).bulkAddNothingToLogLabel,
         }),
       );
@@ -818,14 +530,11 @@ class _BulkAddScreenState extends State<BulkAddScreen> {
     // can compare a row against what they wrote; reading a photograph there
     // is nothing to compare against, and the food itself may be misidentified
     // rather than merely mis-measured.
-    final photo = state.source == BulkAddReadSource.photo;
     return _noticeAbove(
       context,
       list,
-      icon: photo ? Icons.photo_camera_rounded : Icons.auto_awesome_rounded,
-      text: photo
-          ? S.of(context).bulkAddReadFromPhotoLabel
-          : S.of(context).bulkAddReadByModelLabel,
+      icon: Icons.auto_awesome_rounded,
+      text: S.of(context).bulkAddReadByModelLabel,
     );
   }
 
@@ -1585,114 +1294,6 @@ class _BulkAddScreenState extends State<BulkAddScreen> {
     _bloc.add(
       ParseBulkTextEvent(
         text: _textController.text,
-        usesImperialUnits: _args.usesImperialUnits,
-        localeCode: Localizations.localeOf(context).languageCode,
-      ),
-    );
-  }
-
-  Future<void> _onPhotoPressed() async {
-    FocusScope.of(context).unfocus();
-    final destination = await _photoDestination;
-    if (!mounted) return;
-    // Refusing rather than guessing: with no identifiable destination there
-    // is no honest sentence to put in the sheet, and the sheet is the last
-    // moment the user can decline.
-    if (destination == null) return;
-    final disclosure = switch (destination.provider) {
-      AiProvider.anthropic => S.of(context).bulkAddPhotoDisclosureAnthropic,
-      AiProvider.openrouter =>
-        S.of(context).bulkAddPhotoDisclosureOpenRouter(destination.name),
-      // No placeholder: a direct path has no serving vendor to name, so this
-      // string is flat where OpenRouter's is parameterised.
-      AiProvider.openai => S.of(context).bulkAddPhotoDisclosureOpenAI,
-      // The address, and nothing beyond it. Not "no third party receives it",
-      // however tempting: the app cannot tell a local runtime from a
-      // self-hosted proxy forwarding to OpenAI, and #732 ruled those out of
-      // scope by making no claim about them rather than by detecting them.
-      // The no-copy sentence below is about this app and still holds.
-      AiProvider.ownServer =>
-        S.of(context).bulkAddPhotoDisclosureOwnServer(destination.name),
-    };
-    final shouldOpenCamera = await showModalBottomSheet<bool>(
-      context: context,
-      builder: (sheetContext) => SafeArea(
-        child: Wrap(
-          children: [
-            // The disclosure sits here rather than in a dialog the user has
-            // to dismiss: this is the moment a photograph would leave the
-            // device, and it is the last moment they can decline.
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-              child: Text(
-                '$disclosure '
-                '${S.of(sheetContext).bulkAddPhotoDisclosureCommon}\n\n'
-                // The photo path has no deterministic fallback, so this is
-                // the only surface besides Settings where a user opts into a
-                // model. The stability note belongs on both.
-                '${S.of(sheetContext).aiAssistExperimentalNote}',
-                style: Theme.of(sheetContext).textTheme.bodySmall,
-              ),
-            ),
-            Semantics(
-              identifier: 'bulk-add-photo-camera',
-              child: ListTile(
-                leading: const Icon(Icons.photo_camera_rounded),
-                title: Text(S.of(sheetContext).mealImageTakePhoto),
-                onTap: () => Navigator.of(sheetContext).pop(true),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (shouldOpenCamera != true || !mounted) return;
-
-    final XFile? picked;
-    try {
-      picked = await ImagePicker().pickImage(source: ImageSource.camera);
-    } catch (e, stackTrace) {
-      _log.warning('Opening the meal photo camera failed', e, stackTrace);
-      if (!mounted) return;
-      _bloc.add(const ReadMealPhotoFailedEvent(BulkAddPhotoError.camera));
-      return;
-    }
-    // A cancelled picker is not a failure and says nothing to the user.
-    if (picked == null || !mounted) return;
-
-    final MealPhoto? photo;
-    try {
-      // Discards the picker's cache copy once it has been encoded — see
-      // [MealPhotoEncoder.encodeAndDiscardSource]. Without it the app leaves
-      // the photo on disk, which the settings disclosure says it does not.
-      photo = await MealPhotoEncoder.encodeAndDiscardSource(
-        picked.path,
-        // Per destination, not per app: a server the user runs may be
-        // llama.cpp, which cannot decode WebP at all (#747).
-        format: MealPhotoFormat.forProvider(destination.provider),
-      );
-    } catch (e, stackTrace) {
-      // Never logged with the path: on Android the picker's temp filename
-      // can carry the original image name.
-      _log.warning('Encoding a meal photo failed', e, stackTrace);
-      if (!mounted) return;
-      _bloc.add(const ReadMealPhotoFailedEvent(BulkAddPhotoError.unreadable));
-      return;
-    }
-    if (!mounted) return;
-
-    if (photo == null) {
-      _bloc.add(const ReadMealPhotoFailedEvent(BulkAddPhotoError.unreadable));
-      return;
-    }
-
-    // A photo replaces the previous batch, so the old controllers go with it.
-    _resetAmountControllers();
-
-    _bloc.add(
-      ReadMealPhotoEvent(
-        photo: photo,
-        usesImperialUnits: _args.usesImperialUnits,
         localeCode: Localizations.localeOf(context).languageCode,
       ),
     );

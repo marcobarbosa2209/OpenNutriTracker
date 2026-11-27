@@ -3,10 +3,8 @@ import 'package:opennutritracker/core/design/kilo.dart';
 import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
 import 'package:opennutritracker/core/presentation/widgets/add_item_bottom_sheet.dart';
 import 'package:opennutritracker/core/presentation/widgets/demo_mode_banner.dart';
-import 'package:opennutritracker/core/utils/health_rationale_service.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/core/utils/meal_type_suggester.dart';
-import 'package:opennutritracker/core/utils/navigation_options.dart';
 import 'package:opennutritracker/features/today/presentation/today_page.dart';
 import 'package:opennutritracker/features/profile/profile_page.dart';
 import 'package:opennutritracker/features/trends/presentation/trends_page.dart';
@@ -18,37 +16,14 @@ class MainScreen extends StatefulWidget {
   State<MainScreen> createState() => _MainScreenState();
 }
 
-class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
+class _MainScreenState extends State<MainScreen> {
   int _selectedPageIndex = 0;
   bool _isDemoData = false;
-
-  /// Guards against two lifecycle events asking the platform at once. The
-  /// platform side clears the flag on read, so a race would not open the
-  /// screen twice — but it would spend two channel round trips finding out.
-  bool _checkingHealthRationale = false;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
     _loadConfigDrivenUi();
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    super.didChangeAppLifecycleState(state);
-    // The activity is singleTop, so Health Connect reaching a process that is
-    // already running never rebuilds this screen — a resume is the only signal
-    // that an intent arrived.
-    if (state == AppLifecycleState.resumed) {
-      _maybeOpenHealthRationale();
-    }
   }
 
   // Checked once per screen instance rather than kept live — leaving demo mode
@@ -69,27 +44,6 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     final config = await locator<GetConfigUsecase>().getConfig();
     if (!mounted) return;
     setState(() => _isDemoData = config.isDemoData);
-    await _maybeOpenHealthRationale();
-  }
-
-  /// Opens the health-sync screen when Health Connect asked the app to explain
-  /// what it wants health data for (#927).
-  ///
-  /// Health Connect starts the app rather than rendering anything itself, so
-  /// without this the user is dropped on the diary having asked a question
-  /// nothing answered. The screen names the data, says what it is used for,
-  /// and links the privacy policy.
-  Future<void> _maybeOpenHealthRationale() async {
-    if (_checkingHealthRationale) return;
-    _checkingHealthRationale = true;
-    final bool requested;
-    try {
-      requested = await HealthRationaleService.consumePendingRequest();
-    } finally {
-      _checkingHealthRationale = false;
-    }
-    if (!requested || !mounted) return;
-    await Navigator.of(context).pushNamed(NavigationOptions.healthSyncRoute);
   }
 
   static const _tabs = [
@@ -169,7 +123,6 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
         return AddItemBottomSheet(
           day: DateTime.now(),
           showActivityTracking: config.showActivityTracking,
-          usesImperialUnits: config.usesImperialFoodUnits,
           suggestedType: MealTypeSuggester.suggestFromTime(
             DateTime.now(),
             mealSharesPct: config.mealKcalSharesPct,

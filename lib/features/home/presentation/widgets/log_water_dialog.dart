@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
-import 'package:opennutritracker/core/utils/calc/unit_calc.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/features/home/presentation/bloc/home_bloc.dart';
 import 'package:opennutritracker/generated/l10n.dart';
@@ -18,28 +17,17 @@ class LogWaterDialog extends StatefulWidget {
   static const int sliderDivisions = sliderMaxMl ~/ sliderStepMl;
   static const int sliderDefaultMl = 250;
 
-  // #1306: with imperial food units the slider runs in whole fluid ounces,
-  // up to a quart, starting on a cup. The amount is still stored in ml.
-  static const int sliderMaxFlOz = 32;
-  static const int sliderDefaultFlOz = 8;
-
-  final bool usesImperialUnits;
-
-  const LogWaterDialog({super.key, this.usesImperialUnits = false});
+  const LogWaterDialog({super.key});
 
   @override
   State<LogWaterDialog> createState() => _LogWaterDialogState();
 }
 
 class _LogWaterDialogState extends State<LogWaterDialog> {
-  // The slider value, in ml or in fl oz depending on the unit setting.
-  late double _selected = widget.usesImperialUnits
-      ? LogWaterDialog.sliderDefaultFlOz.toDouble()
-      : LogWaterDialog.sliderDefaultMl.toDouble();
+  // The slider value, in ml.
+  late double _selected = LogWaterDialog.sliderDefaultMl.toDouble();
 
-  int get _selectedMl => widget.usesImperialUnits
-      ? UnitCalc.flOzToMl(_selected).round()
-      : _selected.round();
+  int get _selectedMl => _selected.round();
 
   @override
   Widget build(BuildContext context) {
@@ -50,10 +38,7 @@ class _LogWaterDialogState extends State<LogWaterDialog> {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Expanded(
-            child: Text(
-              s.logWaterDialogTitle,
-              overflow: TextOverflow.ellipsis,
-            ),
+            child: Text(s.logWaterDialogTitle, overflow: TextOverflow.ellipsis),
           ),
           const SizedBox(width: 8),
           Semantics(
@@ -73,14 +58,12 @@ class _LogWaterDialogState extends State<LogWaterDialog> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            widget.usesImperialUnits
-                ? s.logWaterAmountLabelFlOz(_selected.round())
-                : s.logWaterAmountLabel(_selected.round()),
+            s.logWaterAmountLabel(_selected.round()),
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  color: Theme.of(context).colorScheme.primary,
-                  fontWeight: FontWeight.w800,
-                ),
+              color: Theme.of(context).colorScheme.primary,
+              fontWeight: FontWeight.w800,
+            ),
           ),
           const SizedBox(height: 8),
           Semantics(
@@ -88,15 +71,9 @@ class _LogWaterDialogState extends State<LogWaterDialog> {
             child: Slider(
               value: _selected,
               min: 0,
-              max: widget.usesImperialUnits
-                  ? LogWaterDialog.sliderMaxFlOz.toDouble()
-                  : LogWaterDialog.sliderMaxMl.toDouble(),
-              divisions: widget.usesImperialUnits
-                  ? LogWaterDialog.sliderMaxFlOz
-                  : LogWaterDialog.sliderDivisions,
-              label: widget.usesImperialUnits
-                  ? '${_selected.round()} ${s.flOzUnit}'
-                  : '${_selected.round()} ${s.mlLabel}',
+              max: LogWaterDialog.sliderMaxMl.toDouble(),
+              divisions: LogWaterDialog.sliderDivisions,
+              label: '${_selected.round()} ${s.mlLabel}',
               onChanged: (value) {
                 setState(() => _selected = value);
               },

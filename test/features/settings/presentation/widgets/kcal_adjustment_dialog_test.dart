@@ -1,14 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:opennutritracker/core/domain/entity/user_entity.dart';
-import 'package:opennutritracker/core/utils/energy_unit_provider.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/features/home/presentation/bloc/home_bloc.dart';
 import 'package:opennutritracker/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:opennutritracker/features/settings/presentation/bloc/settings_bloc.dart';
 import 'package:opennutritracker/features/settings/presentation/widgets/kcal_adjustment_dialog.dart';
 import 'package:opennutritracker/generated/l10n.dart';
-import 'package:provider/provider.dart';
 
 import '../../../../fixture/user_entity_fixtures.dart';
 import '../../../../helpers/fake_reload_blocs.dart';
@@ -64,24 +62,21 @@ void main() {
     'tracked day has its new goal (#1359)',
     (tester) async {
       await tester.pumpWidget(
-        ChangeNotifierProvider<EnergyUnitProvider>(
-          create: (_) => EnergyUnitProvider(),
-          child: MaterialApp(
-            localizationsDelegates: const [S.delegate],
-            supportedLocales: S.supportedLocales,
-            home: Scaffold(
-              body: Builder(
-                builder: (context) => ElevatedButton(
-                  onPressed: () => showDialog<void>(
-                    context: context,
-                    builder: (_) => KcalAdjustmentDialog(
-                      settingsBloc: _FakeSettingsBloc(recorder.log),
-                      profileBloc: _FakeProfileBloc(),
-                      homeBloc: _FakeHomeBloc(),
-                    ),
+        MaterialApp(
+          localizationsDelegates: const [S.delegate],
+          supportedLocales: S.supportedLocales,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () => showDialog<void>(
+                  context: context,
+                  builder: (_) => KcalAdjustmentDialog(
+                    settingsBloc: _FakeSettingsBloc(recorder.log),
+                    profileBloc: _FakeProfileBloc(),
+                    homeBloc: _FakeHomeBloc(),
                   ),
-                  child: const Text('Open'),
                 ),
+                child: const Text('Open'),
               ),
             ),
           ),

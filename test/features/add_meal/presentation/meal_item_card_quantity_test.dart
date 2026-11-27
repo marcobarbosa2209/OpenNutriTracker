@@ -56,7 +56,6 @@ void main() {
             day: DateTime(2026, 10, 4),
             mealEntity: _meal(quantity),
             addMealType: AddMealType.lunchType,
-            usesImperialUnits: false,
           ),
         ),
       ),

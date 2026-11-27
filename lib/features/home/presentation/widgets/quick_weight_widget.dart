@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
 import 'package:opennutritracker/core/domain/entity/weight_log_entity.dart';
 import 'package:opennutritracker/core/domain/usecase/add_weight_log_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_user_usecase.dart';
@@ -18,22 +17,14 @@ import 'package:opennutritracker/generated/l10n.dart';
 /// write and silently displayed the dummy 80 kg fallback.
 class QuickWeightWidget extends StatelessWidget {
   final double weightKg;
-  final BodyWeightUnit bodyWeightUnit;
 
-  const QuickWeightWidget({
-    super.key,
-    required this.weightKg,
-    required this.bodyWeightUnit,
-  });
+  const QuickWeightWidget({super.key, required this.weightKg});
 
   @override
   Widget build(BuildContext context) {
     final displayStr = formatBodyWeight(
       weightKg,
-      bodyWeightUnit,
       kgLabel: S.of(context).kgLabel,
-      lbLabel: S.of(context).lbsLabel,
-      stLabel: S.of(context).stLabel,
     );
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final palette = isDark ? AppPalette.dark : AppPalette.light;
@@ -86,10 +77,7 @@ class QuickWeightWidget extends StatelessWidget {
   Future<void> _showWeightDialog(BuildContext context) async {
     final newKg = await showDialog<double>(
       context: context,
-      builder: (context) => SetWeightDialog(
-        initialKg: weightKg,
-        unit: bodyWeightUnit,
-      ),
+      builder: (context) => SetWeightDialog(initialKg: weightKg),
     );
 
     if (newKg == null || !context.mounted) return;

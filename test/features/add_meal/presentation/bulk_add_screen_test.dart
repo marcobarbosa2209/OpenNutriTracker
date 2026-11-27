@@ -1,4 +1,3 @@
-import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -6,19 +5,12 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:opennutritracker/features/add_meal/presentation/voice/voice_input_button.dart';
 import 'dart:async';
-import 'package:opennutritracker/features/add_meal/domain/usecase/probe_ai_endpoint_usecase.dart';
-import 'package:opennutritracker/features/add_meal/domain/usecase/run_ai_endpoint_probe_usecase.dart';
 import 'package:opennutritracker/core/utils/ai_credential_storage.dart';
-import 'package:opennutritracker/core/utils/ai_model_catalogue.dart';
-import 'package:opennutritracker/features/add_meal/domain/meal_photo_interpreter.dart';
 import 'package:opennutritracker/features/add_meal/domain/usecase/read_meal_photo_usecase.dart';
 import 'package:opennutritracker/features/add_meal/domain/meal_text_interpreter.dart';
 import 'package:opennutritracker/features/add_meal/domain/usecase/read_meal_text_usecase.dart';
 import 'package:get_it/get_it.dart';
-import 'package:provider/provider.dart';
-import 'package:opennutritracker/core/domain/entity/app_theme_entity.dart';
 import 'package:opennutritracker/core/domain/entity/intake_type_entity.dart';
-import 'package:opennutritracker/core/utils/energy_unit_provider.dart';
 import 'package:opennutritracker/core/utils/navigation_options.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_portion_entity.dart';
@@ -34,11 +26,7 @@ import 'package:opennutritracker/features/diary/presentation/bloc/calendar_day_b
 import 'package:opennutritracker/features/diary/presentation/bloc/diary_bloc.dart';
 import 'package:opennutritracker/features/home/presentation/bloc/home_bloc.dart';
 import 'package:opennutritracker/features/meal_detail/presentation/bloc/meal_detail_bloc.dart';
-import 'package:opennutritracker/features/profile/presentation/bloc/profile_bloc.dart';
-import 'package:opennutritracker/features/settings/presentation/bloc/settings_bloc.dart';
-import 'package:opennutritracker/features/settings/presentation/widgets/ai_assist_dialog.dart';
 import 'package:opennutritracker/features/settings/settings_screen.dart';
-import 'package:opennutritracker/features/trends/presentation/bloc/trends_bloc.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 
 import '../../../helpers/fake_dictation_service.dart';
@@ -97,30 +85,6 @@ class _FakeCalendarDayBloc extends Fake implements CalendarDayBloc {
   @override
   void add(CalendarDayEvent event) {}
 }
-
-/// What the real settings screen needs beyond the blocs [_register] already
-/// provides. A fixed loaded state renders the list without Hive behind it.
-class _FakeSettingsBloc extends Fake implements SettingsBloc {
-  @override
-  SettingsState get state =>
-      const SettingsLoadedState('1.0.0', false, AppThemeEntity.system, false);
-
-  @override
-  Stream<SettingsState> get stream => const Stream<SettingsState>.empty();
-
-  @override
-  void add(SettingsEvent event) {}
-}
-
-class _FakeProfileBloc extends Fake implements ProfileBloc {}
-
-class _FakeTrendsBloc extends Fake implements TrendsBloc {
-  @override
-  void add(TrendsEvent event) {}
-}
-
-/// Never asked: only an own-server save starts a probe.
-class _FakeProber extends Fake implements AiEndpointProber {}
 
 class _FakeSearch implements SearchProductsUseCase {
   final Map<String, List<MealEntity>> results;
@@ -221,26 +185,6 @@ Future<void> _register(
   getIt.registerFactory<CalendarDayBloc>(() => _FakeCalendarDayBloc());
 }
 
-/// Same graph, but the bloc is a singleton over a stubbed photo reader so a
-/// test can hold the instance the screen holds and drive a photo read
-/// without a picker. Returns that bloc.
-Future<BulkAddBloc> _registerWithPhotoReading(
-  MealPhotoReadResult reading,
-) async {
-  await _register(const {});
-  final bloc = BulkAddBloc(
-    ResolveParsedMealsUseCase(_FakeSearch(const {})),
-    ReadMealTextUseCase(
-      AiCredentialStorage(_EmptyStorage()),
-      (_) => throw StateError('must not be built without a key'),
-    ),
-    _StubPhotoReader(reading),
-  );
-  getIt.unregister<BulkAddBloc>();
-  getIt.registerSingleton<BulkAddBloc>(bloc);
-  return bloc;
-}
-
 /// Same graph, but the text reader always fails the given way and a key *is*
 /// present, so the screen renders the "the model was skipped" notice.
 Future<BulkAddBloc> _registerWithFailingReader(
@@ -283,49 +227,6 @@ MealInterpreterFailure _throwsFor(MealTextModelFailure kind) => switch (kind) {
   MealTextModelFailure.insecureDestination =>
     MealInterpreterFailure.insecureDestination,
 };
-
-/// Whether the photo failure [error] is one the AI settings dialog answers.
-///
-/// A switch over the enum for the same reason [_throwsFor] is one: a ninth
-/// photo failure cannot be added without saying here whether Settings is
-/// where its user should be sent, rather than inheriting an answer from a
-/// default it was never weighed against.
-///
-/// The four that say `false` are answered somewhere this app does not own —
-/// the camera permission, a different photograph, the connection, and the
-/// provider's own billing page.
-bool _offersSettings(BulkAddPhotoError error) => switch (error) {
-  BulkAddPhotoError.unavailable ||
-  BulkAddPhotoError.auth ||
-  BulkAddPhotoError.unsupported ||
-  BulkAddPhotoError.insecureDestination => true,
-  BulkAddPhotoError.transient ||
-  BulkAddPhotoError.camera ||
-  BulkAddPhotoError.unreadable ||
-  BulkAddPhotoError.billing => false,
-};
-
-/// Puts the screen in front of the photo failure [error], without a picker
-/// and without a model: the bloc takes the failure as an event, which is how
-/// the camera path reports one anyway.
-Future<void> _photoFailure(
-  WidgetTester tester,
-  BulkAddPhotoError error, {
-  List<RouteSettings>? pushed,
-  Locale? locale,
-  Widget Function(Widget app)? wrap,
-}) async {
-  final bloc = await _registerWithPhotoReading(
-    const MealPhotoFailed(MealPhotoFailure.transient),
-  );
-  final app = _app(pushed: pushed, locale: locale);
-  await tester.pumpWidget(wrap == null ? app : wrap(app));
-  tester.state<NavigatorState>(find.byType(Navigator)).pushNamed('/bulk');
-  await tester.pumpAndSettle();
-
-  bloc.add(ReadMealPhotoFailedEvent(error));
-  await tester.pumpAndSettle();
-}
 
 /// An interpreter held open, so a read can be left in flight for as long as
 /// a test needs and answered on demand. #1148.
@@ -417,28 +318,6 @@ class _AlwaysFailsInterpreter implements MealTextInterpreter {
       throw failure;
 }
 
-/// A prober held open, so a probe can be started, left in flight while the
-/// user comes back, and landed on demand. #1089.
-class _GatedProber implements AiEndpointProber {
-  _GatedProber(this.result);
-
-  AiEndpointProbe result;
-  final gate = Completer<void>();
-
-  @override
-  Future<AiEndpointProbe> probe(
-    AiSelection selection, {
-    String? localeCode,
-    Future<bool> Function()? stillWanted,
-  }) async {
-    await gate.future;
-    return result;
-  }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
 class _MapStorage implements FlutterSecureStorage {
   final Map<String, String> values;
 
@@ -524,62 +403,55 @@ class _PushRecorder extends NavigatorObserver {
 }
 
 Widget _app({
-  bool imperial = false,
   Locale? locale,
   List<RouteSettings>? pushed,
   String? initialText,
-  bool startWithPhoto = false,
   LogTray? logTray,
   bool realSettings = false,
-}) => ChangeNotifierProvider<EnergyUnitProvider>(
-  create: (_) => EnergyUnitProvider(usesKilojoules: false),
-  child: MaterialApp(
-    localizationsDelegates: const [
-      S.delegate,
-      GlobalMaterialLocalizations.delegate,
-      GlobalWidgetsLocalizations.delegate,
-      GlobalCupertinoLocalizations.delegate,
-    ],
-    supportedLocales: S.supportedLocales,
-    locale: locale,
-    navigatorObservers: [if (pushed != null) _PushRecorder(pushed)],
-    initialRoute: NavigationOptions.mainRoute,
-    onGenerateRoute: (settings) {
-      if (settings.name == NavigationOptions.mainRoute) {
-        return MaterialPageRoute<void>(
-          settings: settings,
-          builder: (_) => const Scaffold(body: SizedBox()),
-        );
-      }
-      // A stand-in for the settings screen, which needs a locator graph
-      // of its own. It keeps the arguments the caller passed — those are
-      // what carries the request to open the AI dialog (#852), and
-      // rewriting them here, as the branch below has to for the screen
-      // under test, would hide the thing being asserted.
-      if (settings.name == NavigationOptions.settingsRoute) {
-        return MaterialPageRoute<void>(
-          settings: settings,
-          builder: (_) => realSettings
-              ? const SettingsScreen()
-              : const Scaffold(key: Key('settings-stub'), body: SizedBox()),
-        );
-      }
+}) => MaterialApp(
+  localizationsDelegates: const [
+    S.delegate,
+    GlobalMaterialLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
+    GlobalCupertinoLocalizations.delegate,
+  ],
+  supportedLocales: S.supportedLocales,
+  locale: locale,
+  navigatorObservers: [if (pushed != null) _PushRecorder(pushed)],
+  initialRoute: NavigationOptions.mainRoute,
+  onGenerateRoute: (settings) {
+    if (settings.name == NavigationOptions.mainRoute) {
       return MaterialPageRoute<void>(
-        settings: RouteSettings(
-          name: settings.name,
-          arguments: BulkAddScreenArguments(
-            IntakeTypeEntity.breakfast,
-            DateTime(2026, 8, 10),
-            imperial,
-            initialText: initialText,
-            startWithPhoto: startWithPhoto,
-            logTray: logTray,
-          ),
-        ),
-        builder: (_) => const BulkAddScreen(),
+        settings: settings,
+        builder: (_) => const Scaffold(body: SizedBox()),
       );
-    },
-  ),
+    }
+    // A stand-in for the settings screen, which needs a locator graph
+    // of its own. It keeps the arguments the caller passed — those are
+    // what carries the request to open the AI dialog (#852), and
+    // rewriting them here, as the branch below has to for the screen
+    // under test, would hide the thing being asserted.
+    if (settings.name == NavigationOptions.settingsRoute) {
+      return MaterialPageRoute<void>(
+        settings: settings,
+        builder: (_) => realSettings
+            ? const SettingsScreen()
+            : const Scaffold(key: Key('settings-stub'), body: SizedBox()),
+      );
+    }
+    return MaterialPageRoute<void>(
+      settings: RouteSettings(
+        name: settings.name,
+        arguments: BulkAddScreenArguments(
+          IntakeTypeEntity.breakfast,
+          DateTime(2026, 8, 10),
+          initialText: initialText,
+          logTray: logTray,
+        ),
+      ),
+      builder: (_) => const BulkAddScreen(),
+    );
+  },
 );
 
 /// Pushes the screen, types [text] and taps Search, then settles.
@@ -1327,211 +1199,6 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the photo sheet names the destination that is actually used', (
-    tester,
-  ) async {
-    // The sheet is the last moment a user can decline sending a photograph.
-    // It named Anthropic unconditionally until a Pixel 6 showed it doing so
-    // while OpenRouter was selected — a false statement at exactly the
-    // moment the statement matters.
-    await _register(const {});
-    getIt.unregister<AiCredentialStorage>();
-    getIt.registerLazySingleton<AiCredentialStorage>(
-      () => AiCredentialStorage(
-        _MapStorage({
-          'AiApiKeyTag.openrouter': 'sk-or-test',
-          'AiAssistEnabledTag': 'true',
-          'AiProviderTag': 'openrouter',
-        }),
-      ),
-    );
-
-    await tester.pumpWidget(_app());
-    await tester.pumpAndSettle();
-    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
-    navigator.pushNamed('/bulk');
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byIcon(Icons.photo_camera_rounded).first);
-    await tester.pumpAndSettle();
-
-    final vendor = AiModelCatalogue.defaultFor(AiProvider.openrouter)!.servedBy;
-    expect(
-      find.textContaining(l10nEn.bulkAddPhotoDisclosureOpenRouter(vendor)),
-      findsOneWidget,
-    );
-    // A broker hop has two ends and the sheet has to name both.
-    expect(find.textContaining('OpenRouter'), findsWidgets);
-    expect(find.textContaining(vendor), findsWidgets);
-    // The sentence true either way is still there, once.
-    expect(
-      find.textContaining(l10nEn.bulkAddPhotoDisclosureCommon),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('a photo with no food says so, not "nothing to log yet"', (
-    tester,
-  ) async {
-    // Driving this on a Pixel 6, a photo the model found no food in landed
-    // on the same line an untouched screen shows. The user had just handed
-    // the app a photograph and got back a message that reads as though
-    // nothing happened — and the notice saying a model answered is not
-    // drawn on the empty branch, so nothing on screen mentioned the photo.
-    final bloc = await _registerWithPhotoReading(
-      const MealPhotoRead(MealTextParseResult(items: [], errors: [])),
-    );
-    await tester.pumpWidget(_app());
-    tester.state<NavigatorState>(find.byType(Navigator)).pushNamed('/bulk');
-    await tester.pumpAndSettle();
-
-    bloc.add(
-      ReadMealPhotoEvent(
-        photo: MealPhoto(
-          bytes: Uint8List.fromList([1, 2, 3]),
-          mediaType: 'image/webp',
-        ),
-        usesImperialUnits: false,
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    final l10n = await S.delegate.load(const Locale('en'));
-    expect(find.text(l10n.bulkAddPhotoNoFoodLabel), findsOneWidget);
-    expect(find.text(l10n.bulkAddNothingToLogLabel), findsNothing);
-  });
-
-  testWidgets(
-    'a refused photo destination points at the address, not the model',
-    (tester) async {
-      final bloc = await _registerWithPhotoReading(
-        const MealPhotoFailed(MealPhotoFailure.insecureDestination),
-      );
-      await tester.pumpWidget(_app());
-      tester.state<NavigatorState>(find.byType(Navigator)).pushNamed('/bulk');
-      await tester.pumpAndSettle();
-
-      bloc.add(
-        ReadMealPhotoEvent(
-          photo: MealPhoto(
-            bytes: Uint8List.fromList([1, 2, 3]),
-            mediaType: 'image/webp',
-          ),
-          usesImperialUnits: false,
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      final l10n = await S.delegate.load(const Locale('en'));
-      expect(find.text(l10n.bulkAddModelInsecureServerLabel), findsOneWidget);
-      expect(find.text(l10n.bulkAddPhotoUnsupportedLabel), findsNothing);
-    },
-  );
-
-  // #992. "Your API key was rejected. Check it in Settings." was the whole of
-  // the photo path's recovery: it named the place and then left the user to
-  // find it, four category groups down a list — the same hunt #852 fixed for
-  // the text path, on failures answered in the same dialog. The destination
-  // is asserted the way the text path's is, arguments and all, because
-  // landing at the top of Settings is the bug rather than a detail of it.
-  for (final error in BulkAddPhotoError.values) {
-    testWidgets(
-      _offersSettings(error)
-          ? 'the photo ${error.name} failure opens the AI settings'
-          : 'the photo ${error.name} failure offers no settings button',
-      (tester) async {
-        final pushed = <RouteSettings>[];
-        await _photoFailure(tester, error, pushed: pushed);
-
-        final action = find.bySemanticsIdentifier('bulk-add-message-action');
-        if (!_offersSettings(error)) {
-          expect(
-            action,
-            findsNothing,
-            reason:
-                '${error.name} is not fixed in Settings, and a button that '
-                'sends the user there is a wrong instruction, not a spare one',
-          );
-          return;
-        }
-
-        expect(action, findsOneWidget, reason: '${error.name} names Settings');
-        // The same word the text path's control carries, from the same key:
-        // one action, one label, however the read was started.
-        expect(
-          find.descendant(
-            of: action,
-            matching: find.text(l10nEn.settingsLabel),
-          ),
-          findsOneWidget,
-        );
-
-        await tester.tap(action);
-        await tester.pumpAndSettle();
-
-        final settings = pushed
-            .where((route) => route.name == NavigationOptions.settingsRoute)
-            .toList();
-        expect(settings, hasLength(1));
-        expect(
-          settings.single.arguments,
-          isA<SettingsScreenArguments>().having(
-            (arguments) => arguments.openAiAssist,
-            'openAiAssist',
-            isTrue,
-          ),
-          reason:
-              'the photo path has to land where the text path lands: on the '
-              'AI dialog, not at the top of Settings',
-        );
-        expect(tester.takeException(), isNull);
-      },
-    );
-  }
-
-  testWidgets('the settings button is reachable at 2x in German', (
-    tester,
-  ) async {
-    // The size #777 measured this screen against. The button sits under a
-    // sentence that wants many lines here, and the region is 484px short of
-    // holding both — so "offers the action" is only true if it scrolls. A
-    // plain `Center` paints the control off the bottom of the screen, where
-    // it is findable and untappable.
-    tester.view.physicalSize = const Size(320 * 3, 640 * 3);
-    tester.view.devicePixelRatio = 3.0;
-    addTearDown(tester.view.reset);
-
-    final pushed = <RouteSettings>[];
-    await _photoFailure(
-      tester,
-      BulkAddPhotoError.unsupported,
-      pushed: pushed,
-      locale: const Locale('de'),
-      wrap: (app) => MediaQuery(
-        data: const MediaQueryData(textScaler: TextScaler.linear(2.0)),
-        child: app,
-      ),
-    );
-
-    expect(
-      tester.takeException(),
-      isNull,
-      reason: 'the message and its control must not overflow the body',
-    );
-
-    final action = find.bySemanticsIdentifier('bulk-add-message-action');
-    await tester.ensureVisible(action);
-    await tester.pumpAndSettle();
-    await tester.tap(action);
-    await tester.pumpAndSettle();
-
-    expect(
-      pushed.map((route) => route.name),
-      contains(NavigationOptions.settingsRoute),
-    );
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets('a message with nowhere to go stays a sentence', (tester) async {
     // The centred message's other callers were not given a button by this
     // change. An empty parse is not fixed in Settings, and sending someone
@@ -2069,238 +1736,6 @@ void main() {
     );
   });
 
-  testWidgets('the camera is hidden with no credential at all', (tester) async {
-    // The other half of the gate, and the one a destination-only check let
-    // through: an install that has never opened settings resolves a
-    // destination anyway, because nothing stored reads as Anthropic (#688)
-    // and an absent model id falls back to the list's first entry. Every
-    // such user was offered a camera whose sheet names Anthropic and whose
-    // request cannot be signed.
-    await _register(const {});
-
-    await tester.pumpWidget(_app());
-    await tester.pumpAndSettle();
-    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
-    navigator.pushNamed('/bulk');
-    await tester.pumpAndSettle();
-
-    expect(await getIt<AiCredentialStorage>().isEnabled(), isFalse);
-    expect(find.byIcon(Icons.photo_camera_rounded), findsNothing);
-  });
-
-  testWidgets('the camera is hidden once the user switches the feature off', (
-    tester,
-  ) async {
-    // Pausing is the cheap act `setEnabled` exists for, and it has to reach
-    // the camera as well as the text path — a destination stays perfectly
-    // resolvable while the user is telling the app not to use it.
-    await _register(const {});
-    getIt.unregister<AiCredentialStorage>();
-    final storage = AiCredentialStorage(
-      _MapStorage({
-        'AiProviderTag': 'anthropic',
-        'AiApiKeyTag.anthropic': 'sk-test',
-        'AiAssistEnabledTag': 'false',
-      }),
-    );
-    getIt.registerLazySingleton<AiCredentialStorage>(() => storage);
-
-    await tester.pumpWidget(_app());
-    await tester.pumpAndSettle();
-    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
-    navigator.pushNamed('/bulk');
-    await tester.pumpAndSettle();
-
-    expect(find.byIcon(Icons.photo_camera_rounded), findsNothing);
-  });
-
-  testWidgets('the camera is hidden for a server nobody has probed', (
-    tester,
-  ) async {
-    // Found on a Pixel 6, not here. With an address configured the feature
-    // *is* enabled, so gating the icon on `isEnabled()` alone put a camera in
-    // the app bar that did nothing. #735 settled what stands in for the
-    // behavioural screen the project cannot run against a machine it has
-    // never seen — a setup-time self-test — and until one has passed, nothing
-    // has established that the model on the other end can see. The photo path
-    // has no deterministic fallback, so offering it is offering a dead end.
-    await _register(const {});
-    getIt.unregister<AiCredentialStorage>();
-    // Seeded rather than written, so the assertion is about what the screen
-    // does with stored state and does not depend on the writer.
-    final storage = AiCredentialStorage(
-      _MapStorage({
-        'AiProviderTag': 'ownServer',
-        'AiEndpointTag.ownServer': 'http://192.168.1.5:11434',
-        'AiModelTag.ownServer': 'gemma3:4b',
-      }),
-    );
-    getIt.registerLazySingleton<AiCredentialStorage>(() => storage);
-
-    await tester.pumpWidget(_app());
-    await tester.pumpAndSettle();
-    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
-    navigator.pushNamed('/bulk');
-    await tester.pumpAndSettle();
-
-    expect(
-      await storage.isEnabled(),
-      isTrue,
-      reason: 'the feature is on; only the photo path is unproven',
-    );
-    expect(
-      (await storage.readProbe()).photo,
-      AiCapability.unknown,
-      reason: 'guard against asserting on a state the seed did not create',
-    );
-    expect(find.byIcon(Icons.photo_camera_rounded), findsNothing);
-  });
-
-  testWidgets('the camera is hidden when the photo probe failed', (
-    tester,
-  ) async {
-    // The gate is the *photo* half and only that half. This seed passes the
-    // text probe, which is the state a text-only model on the user's own
-    // hardware produces — the commonest thing they will have pulled. #735
-    // made the two consequences deliberately asymmetric: a failed text probe
-    // only warns, because the deterministic parser is still underneath it,
-    // and a failed photo probe takes the camera away, because nothing is.
-    await _register(const {});
-    getIt.unregister<AiCredentialStorage>();
-    final storage = AiCredentialStorage(
-      _MapStorage({
-        'AiProviderTag': 'ownServer',
-        'AiEndpointTag.ownServer': 'http://192.168.1.5:11434',
-        'AiModelTag.ownServer': 'gemma3:4b',
-        // `text` first, `photo` second — see `AiEndpointProbe.encode`.
-        'AiProbeTag.ownServer': 'pf',
-      }),
-    );
-    getIt.registerLazySingleton<AiCredentialStorage>(() => storage);
-
-    await tester.pumpWidget(_app());
-    await tester.pumpAndSettle();
-    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
-    navigator.pushNamed('/bulk');
-    await tester.pumpAndSettle();
-
-    expect(
-      (await storage.readProbe()).text,
-      AiCapability.passed,
-      reason: 'the text half passed, so this is the photo half being read',
-    );
-    expect(find.byIcon(Icons.photo_camera_rounded), findsNothing);
-  });
-
-  testWidgets('the camera appears once the photo probe has passed', (
-    tester,
-  ) async {
-    // #781. The strongest privacy story the feature has, and the only
-    // destination the app can name exactly rather than by company — but the
-    // stored pass is the whole gate, and nothing else opens it.
-    await _register(const {});
-    getIt.unregister<AiCredentialStorage>();
-    final storage = AiCredentialStorage(
-      _MapStorage({
-        'AiProviderTag': 'ownServer',
-        'AiEndpointTag.ownServer': 'http://192.168.1.5:11434',
-        'AiModelTag.ownServer': 'gemma3:4b',
-        // Photo passed, text never established. The photo half is what this
-        // screen reads, and it does not need the other one.
-        'AiProbeTag.ownServer': '-p',
-      }),
-    );
-    getIt.registerLazySingleton<AiCredentialStorage>(() => storage);
-
-    await tester.pumpWidget(_app());
-    await tester.pumpAndSettle();
-    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
-    navigator.pushNamed('/bulk');
-    await tester.pumpAndSettle();
-
-    expect(find.byIcon(Icons.photo_camera_rounded), findsOneWidget);
-  });
-
-  testWidgets('the photo sheet names the address and no company', (
-    tester,
-  ) async {
-    // The address is the whole of what the app knows about this destination,
-    // and #736 settled that it is also the whole of what the sheet may claim.
-    // Not "no third party receives it", however tempting: a self-hosted proxy
-    // forwarding to OpenAI looks identical from here.
-    await _register(const {});
-    getIt.unregister<AiCredentialStorage>();
-    getIt.registerLazySingleton<AiCredentialStorage>(
-      () => AiCredentialStorage(
-        _MapStorage({
-          'AiProviderTag': 'ownServer',
-          // Stored as `writeEndpoint` really stores it — resolved, with the
-          // chat route on the end — so this also pins that the sheet shows
-          // the host and drops a path that distinguishes nothing.
-          'AiEndpointTag.ownServer':
-              'http://192.168.1.5:11434/v1/chat/completions',
-          'AiModelTag.ownServer': 'gemma3:4b',
-          'AiProbeTag.ownServer': '-p',
-        }),
-      ),
-    );
-
-    await tester.pumpWidget(_app());
-    await tester.pumpAndSettle();
-    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
-    navigator.pushNamed('/bulk');
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byIcon(Icons.photo_camera_rounded).first);
-    await tester.pumpAndSettle();
-
-    expect(
-      find.textContaining(
-        l10nEn.bulkAddPhotoDisclosureOwnServer('192.168.1.5:11434'),
-      ),
-      findsOneWidget,
-    );
-    // Every company this app has ever sent a photograph to. None of them is
-    // known to be involved here, and saying one would be a false statement
-    // at exactly the moment the statement matters.
-    for (final company in ['Anthropic', 'OpenAI', 'OpenRouter']) {
-      expect(
-        find.textContaining(company),
-        findsNothing,
-        reason: 'the sheet names $company for a machine it knows nothing about',
-      );
-    }
-    // The app's own no-copy sentence is about this app, so it survives
-    // unchanged — and appears once, not twice.
-    expect(
-      find.textContaining(l10nEn.bulkAddPhotoDisclosureCommon),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('the same harness does show the camera for a hosted provider', (
-    tester,
-  ) async {
-    await _register(const {});
-    getIt.unregister<AiCredentialStorage>();
-    final storage = AiCredentialStorage(
-      _MapStorage({
-        'AiProviderTag': 'anthropic',
-        'AiApiKeyTag.anthropic': 'sk-test',
-      }),
-    );
-    getIt.registerLazySingleton<AiCredentialStorage>(() => storage);
-
-    await tester.pumpWidget(_app());
-    await tester.pumpAndSettle();
-    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
-    navigator.pushNamed('/bulk');
-    await tester.pumpAndSettle();
-
-    expect(await storage.isEnabled(), isTrue);
-    expect(find.byIcon(Icons.photo_camera_rounded), findsOneWidget);
-  });
-
   group('telling a user a model could read this (#844)', () {
     Future<void> openBulkAdd(WidgetTester tester) async {
       await tester.pumpWidget(_app());
@@ -2396,228 +1831,6 @@ void main() {
           matching: find.textContaining(l10nEn.aiAssistDisclosureCommon),
         ),
         findsNothing,
-      );
-    });
-  });
-
-  // #992. The likeliest first run of the flagship feature ended with the
-  // feature apparently absent: the screen resolved its AI setup once, so a
-  // user who followed the hint into settings, configured a provider and came
-  // back found the camera still hidden — with nothing to suggest it had ever
-  // been there, or that anything they had just done had taken effect.
-  group('coming back from settings with a provider now configured', () {
-    testWidgets('the camera appears without leaving the screen', (
-      tester,
-    ) async {
-      await _register(const {});
-      getIt.unregister<AiCredentialStorage>();
-      // Held rather than passed by value: writing into it partway through is
-      // this test's stand-in for the user configuring a provider over in
-      // settings, and the screen reads the same instance throughout.
-      final stored = _MapStorage(const {});
-      getIt.registerLazySingleton<AiCredentialStorage>(
-        () => AiCredentialStorage(stored),
-      );
-
-      final pushed = <RouteSettings>[];
-      await tester.pumpWidget(_app(pushed: pushed));
-      await tester.pumpAndSettle();
-      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
-      navigator.pushNamed('/bulk');
-      await tester.pumpAndSettle();
-
-      final camera = find.bySemanticsIdentifier('bulk-add-photo');
-      final hint = find.bySemanticsIdentifier('bulk-add-model-hint');
-      expect(camera, findsNothing, reason: 'nothing is configured yet');
-      expect(hint, findsOneWidget);
-
-      await tester.tap(hint);
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('settings-stub')), findsOneWidget);
-
-      // #992: the hint asks for the AI dialog by name, as the failure notice
-      // has since #852. Of this screen's two audiences the one reading this
-      // line knows least about where it is going, and it used to get the
-      // longer way round — the top of a long Settings list.
-      expect(
-        pushed
-            .lastWhere((route) => route.name == NavigationOptions.settingsRoute)
-            .arguments,
-        isA<SettingsScreenArguments>().having(
-          (arguments) => arguments.openAiAssist,
-          'openAiAssist',
-          isTrue,
-        ),
-      );
-
-      stored.values['AiProviderTag'] = 'anthropic';
-      stored.values['AiApiKeyTag.anthropic'] = 'sk-test';
-
-      navigator.pop();
-      await tester.pumpAndSettle();
-
-      expect(
-        camera,
-        findsOneWidget,
-        reason:
-            'the answers are re-resolved when settings pops, so the camera '
-            'appears without leaving and re-entering the screen',
-      );
-      // And the line inviting them to set one up has done its job.
-      expect(hint, findsNothing);
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('and from the failure notice, which lands in the same place', (
-      tester,
-    ) async {
-      // The other route out of this screen (#852). Both call sites now carry
-      // the same arguments, so this asserts the second one keeps them when it
-      // goes through the re-resolving helper.
-      await _registerWithFailingReader(
-        {
-          'toast': [_meal('Toast')],
-        },
-        const MealInterpreterException(
-          'rejected',
-          failure: MealInterpreterFailure.auth,
-        ),
-      );
-      getIt.unregister<AiCredentialStorage>();
-      final stored = _MapStorage(const {});
-      getIt.registerLazySingleton<AiCredentialStorage>(
-        () => AiCredentialStorage(stored),
-      );
-
-      final pushed = <RouteSettings>[];
-      await tester.pumpWidget(_app(pushed: pushed));
-      await tester.pumpAndSettle();
-      await _parse(tester, '100g toast');
-
-      expect(find.bySemanticsIdentifier('bulk-add-photo'), findsNothing);
-
-      await tester.tap(find.bySemanticsIdentifier('bulk-add-notice-action'));
-      await tester.pumpAndSettle();
-
-      // The arguments the action carries are the point of #852 and must
-      // survive the call going through the re-resolving helper.
-      expect(
-        pushed
-            .lastWhere((route) => route.name == NavigationOptions.settingsRoute)
-            .arguments,
-        isA<SettingsScreenArguments>().having(
-          (arguments) => arguments.openAiAssist,
-          'openAiAssist',
-          isTrue,
-        ),
-      );
-
-      stored.values['AiProviderTag'] = 'anthropic';
-      stored.values['AiApiKeyTag.anthropic'] = 'sk-test';
-
-      tester.state<NavigatorState>(find.byType(Navigator)).pop();
-      await tester.pumpAndSettle();
-
-      expect(find.bySemanticsIdentifier('bulk-add-photo'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
-  });
-
-  group('an own-server probe that lands after the user is back (#1089)', () {
-    /// Nothing configured, so the discovery hint is on screen and the route
-    /// out of it is the one this exercises.
-    Future<
-      ({_MapStorage stored, _GatedProber prober, AiEndpointProbeRunner runner})
-    >
-    arrange(WidgetTester tester, AiCapability photo) async {
-      await _register(const {});
-      getIt.unregister<AiCredentialStorage>();
-      final stored = _MapStorage(const {});
-      final storage = AiCredentialStorage(stored);
-      getIt.registerLazySingleton<AiCredentialStorage>(() => storage);
-
-      final prober = _GatedProber(
-        AiEndpointProbe(text: AiCapability.passed, photo: photo, checked: true),
-      );
-      final runner = AiEndpointProbeRunner(storage, prober);
-      getIt.registerLazySingleton<AiEndpointProbeRunner>(() => runner);
-      return (stored: stored, prober: prober, runner: runner);
-    }
-
-    /// What the user does over in settings: saves an address, which starts a
-    /// probe the dialog deliberately does not await (#780).
-    void configureOwnServerAndStartProbe(
-      _MapStorage stored,
-      AiEndpointProbeRunner runner,
-    ) {
-      stored.values['AiProviderTag'] = 'ownServer';
-      stored.values['AiEndpointTag.ownServer'] = 'http://192.168.1.5:11434';
-      stored.values['AiModelTag.ownServer'] = 'gemma3:4b';
-      unawaited(runner.start(AiProvider.ownServer));
-    }
-
-    testWidgets('the camera appears when the verdict arrives', (tester) async {
-      final it = await arrange(tester, AiCapability.passed);
-
-      await tester.pumpWidget(_app());
-      await tester.pumpAndSettle();
-      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
-      navigator.pushNamed('/bulk');
-      await tester.pumpAndSettle();
-
-      final camera = find.bySemanticsIdentifier('bulk-add-photo');
-      expect(camera, findsNothing, reason: 'nothing is configured yet');
-
-      await tester.tap(find.bySemanticsIdentifier('bulk-add-model-hint'));
-      await tester.pumpAndSettle();
-      configureOwnServerAndStartProbe(it.stored, it.runner);
-      await tester.pump();
-
-      navigator.pop();
-      await tester.pumpAndSettle();
-      expect(
-        camera,
-        findsNothing,
-        reason: 'the probe has not landed, so the verdict is still unknown',
-      );
-
-      it.prober.gate.complete();
-      await tester.pumpAndSettle();
-
-      expect(
-        camera,
-        findsOneWidget,
-        reason: 'the screen hears the verdict land without being re-entered',
-      );
-    });
-
-    testWidgets('a probe that finds no photo capability leaves it hidden', (
-      tester,
-    ) async {
-      // Text works, photographs do not — a real llama.cpp answer, and the
-      // reason the camera waits on a probe at all.
-      final it = await arrange(tester, AiCapability.failed);
-
-      await tester.pumpWidget(_app());
-      await tester.pumpAndSettle();
-      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
-      navigator.pushNamed('/bulk');
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.bySemanticsIdentifier('bulk-add-model-hint'));
-      await tester.pumpAndSettle();
-      configureOwnServerAndStartProbe(it.stored, it.runner);
-      await tester.pump();
-      navigator.pop();
-      await tester.pumpAndSettle();
-
-      it.prober.gate.complete();
-      await tester.pumpAndSettle();
-
-      expect(
-        find.bySemanticsIdentifier('bulk-add-photo'),
-        findsNothing,
-        reason: 'a landed verdict is not the same as a passing one',
       );
     });
   });
@@ -2857,135 +2070,7 @@ void main() {
         expect(_mealDetailBloc.writes, isEmpty);
       },
     );
-
-    testWidgets('Snap meal with no model set up opens the AI setup', (
-      tester,
-    ) async {
-      await _register(const {});
-      final pushed = <RouteSettings>[];
-      await tester.pumpWidget(_app(pushed: pushed, startWithPhoto: true));
-      await tester.pumpAndSettle();
-      tester.state<NavigatorState>(find.byType(Navigator)).pushNamed('/bulk');
-      await tester.pumpAndSettle();
-
-      final settings = pushed
-          .where((route) => route.name == NavigationOptions.settingsRoute)
-          .toList();
-      expect(settings, hasLength(1));
-      expect(
-        settings.single.arguments,
-        isA<SettingsScreenArguments>().having(
-          (arguments) => arguments.openAiAssist,
-          'openAiAssist',
-          isTrue,
-        ),
-      );
-
-      // Backing out without configuring anything leaves the user on the
-      // screen, where the meal can still be typed.
-      tester.state<NavigatorState>(find.byType(Navigator)).pop();
-      await tester.pumpAndSettle();
-      expect(find.bySemanticsIdentifier('bulk-add-input'), findsOneWidget);
-      expect(
-        pushed.where((r) => r.name == NavigationOptions.settingsRoute),
-        hasLength(1),
-      );
-    });
-
-    group('closing the AI setup lands back here (#1471)', () {
-      // The stub above pops when told to, so it could not see the bug: the
-      // real Settings route, pushed only to host the dialog, stayed up after
-      // the dialog closed, and the user needed a second Back to get here.
-      Future<void> arrange(WidgetTester tester) async {
-        await _register(const {});
-        getIt.unregister<AiCredentialStorage>();
-        // One store for both screens, so a key saved in the dialog is the
-        // key this screen reads when the route pops.
-        final storage = AiCredentialStorage(_MapStorage(const {}));
-        getIt.registerSingleton<AiCredentialStorage>(storage);
-        getIt.registerSingleton<AiEndpointProbeRunner>(
-          AiEndpointProbeRunner(storage, _FakeProber()),
-        );
-        getIt.registerSingleton<SettingsBloc>(_FakeSettingsBloc());
-        getIt.registerSingleton<ProfileBloc>(_FakeProfileBloc());
-        getIt.registerSingleton<TrendsBloc>(_FakeTrendsBloc());
-
-        await tester.pumpWidget(_app(startWithPhoto: true, realSettings: true));
-        await tester.pumpAndSettle();
-        tester.state<NavigatorState>(find.byType(Navigator)).pushNamed('/bulk');
-        await tester.pumpAndSettle();
-        expect(find.byType(AiAssistDialog), findsOneWidget);
-      }
-
-      // Offstage too: a Settings route covered by this one is the bug.
-      final settings = find.byType(SettingsScreen, skipOffstage: false);
-
-      testWidgets('Cancel', (tester) async {
-        await arrange(tester);
-
-        await tester.tap(find.bySemanticsIdentifier('ai-assist-cancel'));
-        await tester.pumpAndSettle();
-
-        expect(find.byType(AiAssistDialog), findsNothing);
-        expect(settings, findsNothing);
-        expect(
-          ModalRoute.of(tester.element(find.byType(BulkAddScreen)))!.isCurrent,
-          isTrue,
-        );
-        // Where the meal can still be typed, as `_startWithPhoto` promises.
-        expect(find.bySemanticsIdentifier('bulk-add-input'), findsOneWidget);
-        expect(tester.takeException(), isNull);
-      });
-
-      testWidgets('OK after saving a key, and the camera path carries on', (
-        tester,
-      ) async {
-        await arrange(tester);
-
-        final key = find.bySemanticsIdentifier('ai-assist-key-field');
-        await tester.ensureVisible(key);
-        await tester.enterText(
-          find.descendant(of: key, matching: find.byType(TextField)),
-          'sk-test',
-        );
-        final ok = find.bySemanticsIdentifier('ai-assist-save-key');
-        await tester.ensureVisible(ok);
-        await tester.pumpAndSettle();
-        await tester.tap(ok);
-        await tester.pumpAndSettle();
-
-        expect(find.byType(AiAssistDialog), findsNothing);
-        expect(settings, findsNothing);
-        // The keystore is re-read on the pop (#992), so the photo path goes
-        // on to the disclosure sheet over this screen.
-        expect(
-          find.bySemanticsIdentifier('bulk-add-photo-camera'),
-          findsOneWidget,
-        );
-        expect(
-          find.textContaining(l10nEn.bulkAddPhotoDisclosureAnthropic),
-          findsOneWidget,
-        );
-        expect(tester.takeException(), isNull);
-      });
-    });
   });
-}
-
-/// Returns a fixed reading without touching a credential or a network.
-class _StubPhotoReader implements ReadMealPhotoUseCase {
-  final MealPhotoReadResult reading;
-
-  _StubPhotoReader(this.reading);
-
-  @override
-  Future<MealPhotoReadResult> read(
-    MealPhoto photo, {
-    String? localeCode,
-  }) async => reading;
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 /// A keystore with nothing in it, so the read use case always takes the

@@ -1,7 +1,6 @@
 import 'package:opennutritracker/core/domain/entity/meal_slot_entity.dart';
 import 'package:opennutritracker/core/data/repository/config_repository.dart';
 import 'package:opennutritracker/core/domain/entity/app_theme_entity.dart';
-import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
 import 'package:opennutritracker/core/domain/entity/config_entity.dart';
 
 class AddConfigUsecase {
@@ -17,14 +16,6 @@ class AddConfigUsecase {
     await _configRepository.setConfigDisclaimer(hasAcceptedDisclaimer);
   }
 
-  Future<void> setConfigHasAcceptedAnonymousData(
-    bool hasAcceptedAnonymousData,
-  ) async {
-    await _configRepository.setConfigHasAcceptedAnonymousData(
-      hasAcceptedAnonymousData,
-    );
-  }
-
   Future<void> setConfigHasAcceptedPolicy(bool hasAcceptedPolicy) async {
     await _configRepository.setConfigHasAcceptedPolicy(hasAcceptedPolicy);
   }
@@ -35,22 +26,6 @@ class AddConfigUsecase {
 
   Future<void> setConfigAppTheme(AppThemeEntity appTheme) async {
     await _configRepository.setConfigAppTheme(appTheme);
-  }
-
-  Future<void> setConfigUsesImperialUnits(bool usesImperialUnits) async {
-    await _configRepository.setConfigUsesImperialUnits(usesImperialUnits);
-  }
-
-  Future<void> setConfigUsesImperialFoodUnits(bool usesImperial) async {
-    await _configRepository.setConfigUsesImperialFoodUnits(usesImperial);
-  }
-
-  Future<void> setConfigUsesImperialHeightUnits(bool usesImperial) async {
-    await _configRepository.setConfigUsesImperialHeightUnits(usesImperial);
-  }
-
-  Future<void> setConfigBodyWeightUnit(BodyWeightUnit unit) async {
-    await _configRepository.setConfigBodyWeightUnit(unit);
   }
 
   Future<void> setConfigKcalAdjustment(double kcalAdjustment) async {
@@ -85,20 +60,12 @@ class AddConfigUsecase {
     await _configRepository.setConfigShowMicronutrients(show);
   }
 
-  Future<void> setConfigUsesKilojoules(bool usesKilojoules) async {
-    await _configRepository.setConfigUsesKilojoules(usesKilojoules);
-  }
-
   Future<void> setConfigDefaultToRawFoodUnits(bool value) async {
     await _configRepository.setConfigDefaultToRawFoodUnits(value);
   }
 
   Future<void> setConfigMealKcalSharesPct(Map<String, int> shares) async {
     await _configRepository.setConfigMealKcalSharesPct(shares);
-  }
-
-  Future<void> setDiarySortPreference(String mealKey, int sortIndex) async {
-    await _configRepository.setDiarySortPreference(mealKey, sortIndex);
   }
 
   Future<void> setConfigNutrientPanelVisibility(
@@ -132,13 +99,5 @@ class AddConfigUsecase {
 
   Future<void> setConfigIsDemoData(bool isDemoData) async {
     await _configRepository.setIsDemoData(isDemoData);
-  }
-
-  Future<void> setConfigHealthImportEnabled(bool enabled) async {
-    await _configRepository.setConfigHealthImportEnabled(enabled);
-  }
-
-  Future<void> setConfigHealthWorkoutKcalMultiplier(double multiplier) async {
-    await _configRepository.setConfigHealthWorkoutKcalMultiplier(multiplier);
   }
 }

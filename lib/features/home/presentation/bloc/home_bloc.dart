@@ -1,7 +1,6 @@
 import 'package:collection/collection.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
 import 'package:opennutritracker/core/domain/entity/calories_profile_entity.dart';
 import 'package:opennutritracker/core/domain/entity/config_entity.dart';
 import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
@@ -93,8 +92,6 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         configData.dayStartOffsetTotalMinutes,
       );
       currentDay = loadDay;
-      final usesImperialUnits = configData.usesImperialFoodUnits;
-      final bodyWeightUnit = configData.bodyWeightUnit;
       final showDisclaimerDialog = !configData.hasAcceptedDisclaimer;
       final showMealMacros = configData.showMealMacros;
       final showActivityTracking = configData.showActivityTracking;
@@ -228,8 +225,6 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
           dinnerIntakeList: dinnerIntakeList,
           snackIntakeList: snackIntakeList,
           userActivityList: userActivities,
-          usesImperialUnits: usesImperialUnits,
-          bodyWeightUnit: bodyWeightUnit,
           showActivityTracking: showActivityTracking,
           showMealMacros: showMealMacros,
           userWeightKg: user.weightKG,

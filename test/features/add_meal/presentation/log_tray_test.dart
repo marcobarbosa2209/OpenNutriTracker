@@ -7,8 +7,6 @@ import 'package:opennutritracker/features/add_meal/data/repository/products_repo
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
-import 'package:provider/provider.dart';
-import 'package:opennutritracker/core/utils/energy_unit_provider.dart';
 import 'package:opennutritracker/core/domain/entity/app_theme_entity.dart';
 import 'package:opennutritracker/core/domain/entity/config_entity.dart';
 import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
@@ -31,7 +29,6 @@ import 'package:opennutritracker/features/add_meal/presentation/bloc/food_bloc.d
 import 'package:opennutritracker/features/add_meal/presentation/bloc/products_bloc.dart';
 import 'package:opennutritracker/features/add_meal/presentation/bloc/recent_meal_bloc.dart';
 import 'package:opennutritracker/features/add_meal/presentation/log_tray.dart';
-import 'package:opennutritracker/features/add_meal/presentation/screens/bulk_add_screen.dart';
 import 'package:opennutritracker/features/add_meal/presentation/widgets/log_tray_widgets.dart';
 import 'package:opennutritracker/features/diary/presentation/bloc/calendar_day_bloc.dart';
 import 'package:opennutritracker/features/diary/presentation/bloc/diary_bloc.dart';
@@ -237,18 +234,15 @@ Future<void> _register(List<MealEntity> recent) async {
   _mealDetailBloc = _FakeMealDetailBloc();
   _homeBloc = _FakeHomeBloc();
   getIt.registerFactory<AddMealBloc>(() => AddMealBloc(config));
-  getIt.registerFactory<ProductsBloc>(() => ProductsBloc(search, config));
-  getIt.registerFactory<FoodBloc>(() => FoodBloc(search, config));
+  getIt.registerFactory<ProductsBloc>(() => ProductsBloc(search));
+  getIt.registerFactory<FoodBloc>(() => FoodBloc(search));
   getIt.registerFactory<RecentMealBloc>(
-    () => RecentMealBloc(
-      _FakeGetIntakeUsecase(recent.map(_intake).toList()),
-      config,
-    ),
+    () => RecentMealBloc(_FakeGetIntakeUsecase(recent.map(_intake).toList())),
   );
   await _favourites?.dispose();
   final favourites = _favourites = FakeFavourites();
   getIt.registerFactory<FavouriteMealBloc>(
-    () => FavouriteMealBloc(favourites.get, config),
+    () => FavouriteMealBloc(favourites.get),
   );
   getIt.registerFactory<FavouriteToggleBloc>(
     () => FavouriteToggleBloc(favourites.get, favourites.toggle),
@@ -264,43 +258,40 @@ Future<void> _register(List<MealEntity> recent) async {
 
 /// Main at the bottom, the add-food screen pushed over it, and a recording
 /// stub for every other route.
-Widget _app(List<RouteSettings> pushed) => ChangeNotifierProvider(
-  create: (_) => EnergyUnitProvider(usesKilojoules: false),
-  child: MaterialApp(
-    localizationsDelegates: const [
-      S.delegate,
-      GlobalMaterialLocalizations.delegate,
-      GlobalWidgetsLocalizations.delegate,
-      GlobalCupertinoLocalizations.delegate,
-    ],
-    supportedLocales: S.supportedLocales,
-    initialRoute: NavigationOptions.mainRoute,
-    onGenerateRoute: (settings) {
-      if (settings.name == NavigationOptions.mainRoute) {
-        return MaterialPageRoute<void>(
-          settings: settings,
-          builder: (_) => const Scaffold(key: Key('main'), body: SizedBox()),
-        );
-      }
-      if (settings.name == NavigationOptions.addMealRoute) {
-        return MaterialPageRoute<void>(
-          settings: RouteSettings(
-            name: settings.name,
-            arguments: AddMealScreenArguments(
-              AddMealType.breakfastType,
-              DateTime(2026, 10, 18),
-            ),
-          ),
-          builder: (_) => const AddMealScreen(),
-        );
-      }
-      pushed.add(settings);
+Widget _app(List<RouteSettings> pushed) => MaterialApp(
+  localizationsDelegates: const [
+    S.delegate,
+    GlobalMaterialLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
+    GlobalCupertinoLocalizations.delegate,
+  ],
+  supportedLocales: S.supportedLocales,
+  initialRoute: NavigationOptions.mainRoute,
+  onGenerateRoute: (settings) {
+    if (settings.name == NavigationOptions.mainRoute) {
       return MaterialPageRoute<void>(
         settings: settings,
-        builder: (_) => const Scaffold(body: SizedBox()),
+        builder: (_) => const Scaffold(key: Key('main'), body: SizedBox()),
       );
-    },
-  ),
+    }
+    if (settings.name == NavigationOptions.addMealRoute) {
+      return MaterialPageRoute<void>(
+        settings: RouteSettings(
+          name: settings.name,
+          arguments: AddMealScreenArguments(
+            AddMealType.breakfastType,
+            DateTime(2026, 10, 18),
+          ),
+        ),
+        builder: (_) => const AddMealScreen(),
+      );
+    }
+    pushed.add(settings);
+    return MaterialPageRoute<void>(
+      settings: settings,
+      builder: (_) => const Scaffold(body: SizedBox()),
+    );
+  },
 );
 
 Future<void> _openAddMeal(
@@ -412,18 +403,15 @@ void main() {
         );
       }
       await tester.pumpWidget(
-        ChangeNotifierProvider(
-          create: (_) => EnergyUnitProvider(usesKilojoules: false),
-          child: MaterialApp(
-            localizationsDelegates: const [
-              S.delegate,
-              GlobalMaterialLocalizations.delegate,
-              GlobalWidgetsLocalizations.delegate,
-            ],
-            supportedLocales: S.supportedLocales,
-            home: Scaffold(
-              body: LogTrayLogButton(tray: tray, onPressed: () {}),
-            ),
+        MaterialApp(
+          localizationsDelegates: const [
+            S.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+          ],
+          supportedLocales: S.supportedLocales,
+          home: Scaffold(
+            body: LogTrayLogButton(tray: tray, onPressed: () {}),
           ),
         ),
       );
@@ -451,7 +439,6 @@ void main() {
     Future<LogTrayItem?> resolve(
       WidgetTester tester,
       MealEntity meal, {
-      bool imperial = false,
       bool raw = false,
     }) async {
       LogTrayItem? item;
@@ -468,7 +455,6 @@ void main() {
               item = defaultLogTrayItem(
                 context,
                 meal,
-                usesImperialUnits: imperial,
                 defaultToRawFoodUnits: raw,
               );
               return const SizedBox();
@@ -500,12 +486,6 @@ void main() {
       expect(item!.unit, 'g');
       expect(item.amount, 100);
       expect(item.amountLabel, '100 ${l10nEn.gramUnit}');
-    });
-
-    testWidgets('imperial starts at one ounce', (tester) async {
-      final item = await resolve(tester, _meal('Rice'), imperial: true);
-      expect(item!.unit, 'oz');
-      expect(item.amount, closeTo(28.35, 0.01));
     });
 
     testWidgets('a food missing a macro has no default', (tester) async {
@@ -623,13 +603,8 @@ void main() {
       tester.state<NavigatorState>(find.byType(Navigator)).pop();
       await tester.pumpAndSettle();
 
-      await tester.tap(find.bySemanticsIdentifier('add-meal-method-photo'));
-      await tester.pumpAndSettle();
-      final review = pushed.last.arguments as BulkAddScreenArguments;
-
       expect(detail.logTray, isNotNull);
       expect(scanner.logTray, same(detail.logTray));
-      expect(review.logTray, same(detail.logTray));
     });
 
     Future<void> fillQuickAdd(WidgetTester tester) async {

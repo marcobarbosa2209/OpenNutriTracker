@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:opennutritracker/core/data/data_source/config_data_source.dart';
-import 'package:opennutritracker/core/data/dbo/app_theme_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/config_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/intake_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/intake_type_dbo.dart';
@@ -203,25 +202,6 @@ void main() {
     test('counts only the intakes logged on that day', () async {
       await intakeBox.addAll([
         _intake('same-day', _okMeal(), DateTime(2026, 9, 24, 13)),
-        _intake('next-day', _okMeal(), DateTime(2026, 9, 25, 13)),
-      ]);
-      await trackedDayBox.put('broken', _day(broken, kcal: double.nan));
-
-      await repair();
-
-      expect(trackedDayBox.get('broken')!.caloriesTracked, 100);
-    });
-
-    test('follows the configured day-start boundary', () async {
-      // With the day starting at 04:00, an entry at 02:00 on the 25th
-      // belongs to the 24th — as the diary lists it.
-      await configBox.put(
-        'ConfigKey',
-        ConfigDBO(false, false, false, AppThemeDBO.system)
-          ..dayStartOffsetHours = 4,
-      );
-      await intakeBox.addAll([
-        _intake('after-midnight', _okMeal(), DateTime(2026, 9, 25, 2)),
         _intake('next-day', _okMeal(), DateTime(2026, 9, 25, 13)),
       ]);
       await trackedDayBox.put('broken', _day(broken, kcal: double.nan));

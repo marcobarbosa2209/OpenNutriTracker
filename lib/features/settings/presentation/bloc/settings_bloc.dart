@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:logging/logging.dart';
 import 'package:opennutritracker/core/data/data_source/remote_search_cache_data_source.dart';
 import 'package:opennutritracker/core/domain/entity/app_theme_entity.dart';
-import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
 import 'package:opennutritracker/core/domain/entity/tracked_day_entity.dart';
 import 'package:opennutritracker/core/domain/usecase/add_config_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/add_tracked_day_usecase.dart';
@@ -11,7 +10,6 @@ import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_kcal_goal_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_macro_goal_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_tracked_day_usecase.dart';
-import 'package:opennutritracker/core/domain/usecase/set_day_boundary_usecase.dart';
 import 'package:opennutritracker/core/utils/app_const.dart';
 import 'package:opennutritracker/core/utils/calc/day_boundary_calc.dart';
 import 'package:opennutritracker/core/utils/tracked_day_lock.dart';
@@ -33,7 +31,6 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
   // fibre / sat-fat / sugar sliders with the user's existing per-day
   // overrides rather than always starting from defaults.
   final GetTrackedDayUsecase _getTrackedDayUsecase;
-  final SetDayBoundaryUsecase _setDayBoundaryUsecase;
 
   SettingsBloc(
     this._getConfigUsecase,
@@ -43,14 +40,12 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
     this._getMacroGoalUsecase,
     this._cachedOffMealDataSource,
     this._getTrackedDayUsecase,
-    this._setDayBoundaryUsecase,
   ) : super(SettingsInitial()) {
     on<LoadSettingsEvent>((event, emit) async {
       emit(SettingsLoadingState());
 
       final userConfig = await _getConfigUsecase.getConfig();
       final appVersion = await AppConst.getVersionNumber();
-      final usesImperialUnits = userConfig.usesImperialUnits;
       final offCacheCount = _cachedOffMealDataSource.count;
       final offCacheSizeBytes = await _cachedOffMealDataSource
           .getStorageSizeBytes();
@@ -58,27 +53,14 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
       emit(
         SettingsLoadedState(
           appVersion,
-          userConfig.hasAcceptedSendAnonymousData,
           userConfig.appTheme,
-          usesImperialUnits,
-          usesImperialFoodUnits: userConfig.usesImperialFoodUnits,
-          usesImperialHeightUnits: userConfig.usesImperialHeightUnits,
-          bodyWeightUnit: userConfig.bodyWeightUnit,
           showActivityTracking: userConfig.showActivityTracking,
           showMealMacros: userConfig.showMealMacros,
-          notificationsEnabled: userConfig.notificationsEnabled,
-          notificationHour: userConfig.notificationHour,
-          notificationMinute: userConfig.notificationMinute,
           selectedLocale: userConfig.selectedLocale,
           offCacheCount: offCacheCount,
           offCacheSizeBytes: offCacheSizeBytes,
           showMicronutrients: userConfig.showMicronutrients,
-          usesKilojoules: userConfig.usesKilojoules,
-          dayStartOffsetHours: userConfig.dayStartOffsetHours,
-          dayStartOffsetMinutes: userConfig.dayStartOffsetMinutes,
           isDemoData: userConfig.isDemoData,
-          healthImportEnabled: userConfig.healthImportEnabled,
-          healthWorkoutKcalMultiplier: userConfig.healthWorkoutKcalMultiplier,
           defaultToRawFoodUnits: userConfig.defaultToRawFoodUnits,
         ),
       );
@@ -90,45 +72,12 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
     add(LoadSettingsEvent());
   }
 
-  Future<void> setHasAcceptedAnonymousData(bool hasAcceptedAnonymousData) {
-    return _addConfigUsecase.setConfigHasAcceptedAnonymousData(
-      hasAcceptedAnonymousData,
-    );
-  }
-
   void setAppTheme(AppThemeEntity appTheme) async {
     await _addConfigUsecase.setConfigAppTheme(appTheme);
   }
 
-  void setUsesImperialUnits(bool usesImperialUnits) {
-    _addConfigUsecase.setConfigUsesImperialUnits(usesImperialUnits);
-  }
-
-  void setUsesImperialFoodUnits(bool usesImperial) {
-    _addConfigUsecase.setConfigUsesImperialFoodUnits(usesImperial);
-  }
-
-  void setUsesImperialHeightUnits(bool usesImperial) {
-    _addConfigUsecase.setConfigUsesImperialHeightUnits(usesImperial);
-  }
-
-  void setBodyWeightUnit(BodyWeightUnit unit) {
-    _addConfigUsecase.setConfigBodyWeightUnit(unit);
-  }
-
   void setShowActivityTracking(bool showActivityTracking) {
     _addConfigUsecase.setConfigShowActivityTracking(showActivityTracking);
-  }
-
-  Future<void> setHealthImportEnabled(bool enabled) {
-    return _addConfigUsecase.setConfigHealthImportEnabled(enabled);
-  }
-
-  /// Persists the share of an imported workout's reported energy that counts
-  /// toward the daily goal, as a fraction. Applies to future imports only —
-  /// activities already filed keep the calories they were written with.
-  Future<void> setHealthWorkoutKcalMultiplier(double multiplier) {
-    return _addConfigUsecase.setConfigHealthWorkoutKcalMultiplier(multiplier);
   }
 
   Future<void> setShowMealMacros(bool showMealMacros) {
@@ -142,39 +91,8 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
     _addConfigUsecase.setConfigShowMicronutrients(show);
   }
 
-  void setUsesKilojoules(bool usesKilojoules) {
-    _addConfigUsecase.setConfigUsesKilojoules(usesKilojoules);
-  }
-
   void setDefaultToRawFoodUnits(bool value) {
     _addConfigUsecase.setConfigDefaultToRawFoodUnits(value);
-  }
-
-  Future<Map<String, int>?> getDiarySortPreferences() async {
-    final config = await _getConfigUsecase.getConfig();
-    return config.diarySortPreferences;
-  }
-
-  Future<void> setDiarySortPreference(String mealKey, int sortIndex) async {
-    await _addConfigUsecase.setDiarySortPreference(mealKey, sortIndex);
-  }
-
-  // #139: persist the configurable diary day boundary — hours 0-23 and,
-  // since the follow-up, minutes 0-59 so shift workers on 04:30 (or
-  // 03:45) can be exact. One write that also moves the tracked-day rows
-  // onto the days their entries are now listed under (#1317).
-  Future<void> setDayStartOffset(int hours, int minutes) async {
-    await _setDayBoundaryUsecase.setDayBoundary(hours, minutes);
-  }
-
-  Future<int> getDayStartOffsetHours() async {
-    final config = await _getConfigUsecase.getConfig();
-    return config.dayStartOffsetHours;
-  }
-
-  Future<int> getDayStartOffsetMinutes() async {
-    final config = await _getConfigUsecase.getConfig();
-    return config.dayStartOffsetMinutes;
   }
 
   Future<double> getKcalAdjustment() async {
@@ -335,5 +253,3 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
         }
       });
 }
-
-enum SystemDropDownType { metric, imperial }

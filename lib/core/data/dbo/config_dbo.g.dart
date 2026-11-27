@@ -25,9 +25,6 @@ class ConfigDBOAdapter extends TypeAdapter<ConfigDBO> {
         userKcalAdjustment: (fields[5] as num?)?.toDouble(),
         showActivityTracking: fields[9] as bool?,
         showMealMacros: fields[14] as bool?,
-        notificationsEnabled: fields[10] as bool?,
-        notificationHour: (fields[11] as num?)?.toInt(),
-        notificationMinute: (fields[12] as num?)?.toInt(),
         selectedLocale: fields[13] as String?,
         showMicronutrients: fields[15] as bool?,
         usesKilojoules: fields[16] as bool?,
@@ -38,7 +35,6 @@ class ConfigDBOAdapter extends TypeAdapter<ConfigDBO> {
         nutrientPanelVisibility: (fields[22] as Map?)?.cast<String, bool>(),
         dayStartOffsetMinutes: (fields[23] as num?)?.toInt(),
         dailyWaterGoalMl: (fields[24] as num?)?.toInt(),
-        fastingWarningAcknowledged: fields[25] as bool?,
         scannerPortraitLock: fields[27] as bool?,
         usesImperialFoodUnits: fields[28] as bool?,
         usesImperialHeightUnits: fields[29] as bool?,
@@ -49,16 +45,10 @@ class ConfigDBOAdapter extends TypeAdapter<ConfigDBO> {
         showFoodPhotos: fields[46] as bool?,
         foodSourceToggles: (fields[31] as Map?)?.cast<String, bool>(),
         isDemoData: fields[32] as bool?,
-        healthImportEnabled: fields[33] as bool?,
-        healthWorkoutKcalMultiplier: (fields[34] as num?)?.toDouble(),
-        healthLastImportAt: fields[35] as DateTime?,
-        healthDeletedExternalIds: (fields[36] as List?)?.cast<String>(),
         policyNoticeRevisionSeen: (fields[37] as num?)?.toInt(),
-        healthDeletedWorkouts: (fields[38] as Map?)?.cast<String, DateTime>(),
         defaultToRawFoodUnits: fields[39] as bool?,
         trackedDaysOffsetMinutes: (fields[40] as num?)?.toInt(),
         localeSyncSeeded: fields[41] as bool?,
-        hasLeftTip: fields[42] as bool?,
       )
       ..userCarbGoalPct = (fields[6] as num?)?.toDouble()
       ..userProteinGoalPct = (fields[7] as num?)?.toDouble()
@@ -68,7 +58,7 @@ class ConfigDBOAdapter extends TypeAdapter<ConfigDBO> {
   @override
   void write(BinaryWriter writer, ConfigDBO obj) {
     writer
-      ..writeByte(45)
+      ..writeByte(35)
       ..writeByte(0)
       ..write(obj.hasAcceptedDisclaimer)
       ..writeByte(1)
@@ -89,12 +79,6 @@ class ConfigDBOAdapter extends TypeAdapter<ConfigDBO> {
       ..write(obj.userFatGoalPct)
       ..writeByte(9)
       ..write(obj.showActivityTracking)
-      ..writeByte(10)
-      ..write(obj.notificationsEnabled)
-      ..writeByte(11)
-      ..write(obj.notificationHour)
-      ..writeByte(12)
-      ..write(obj.notificationMinute)
       ..writeByte(13)
       ..write(obj.selectedLocale)
       ..writeByte(14)
@@ -117,8 +101,6 @@ class ConfigDBOAdapter extends TypeAdapter<ConfigDBO> {
       ..write(obj.dayStartOffsetMinutes)
       ..writeByte(24)
       ..write(obj.dailyWaterGoalMl)
-      ..writeByte(25)
-      ..write(obj.fastingWarningAcknowledged)
       ..writeByte(27)
       ..write(obj.scannerPortraitLock)
       ..writeByte(28)
@@ -131,26 +113,14 @@ class ConfigDBOAdapter extends TypeAdapter<ConfigDBO> {
       ..write(obj.foodSourceToggles)
       ..writeByte(32)
       ..write(obj.isDemoData)
-      ..writeByte(33)
-      ..write(obj.healthImportEnabled)
-      ..writeByte(34)
-      ..write(obj.healthWorkoutKcalMultiplier)
-      ..writeByte(35)
-      ..write(obj.healthLastImportAt)
-      ..writeByte(36)
-      ..write(obj.healthDeletedExternalIds)
       ..writeByte(37)
       ..write(obj.policyNoticeRevisionSeen)
-      ..writeByte(38)
-      ..write(obj.healthDeletedWorkouts)
       ..writeByte(39)
       ..write(obj.defaultToRawFoodUnits)
       ..writeByte(40)
       ..write(obj.trackedDaysOffsetMinutes)
       ..writeByte(41)
       ..write(obj.localeSyncSeeded)
-      ..writeByte(42)
-      ..write(obj.hasLeftTip)
       ..writeByte(43)
       ..write(obj.mealSlots)
       ..writeByte(44)
@@ -186,9 +156,6 @@ ConfigDBO _$ConfigDBOFromJson(Map<String, dynamic> json) =>
         userKcalAdjustment: (json['userKcalAdjustment'] as num?)?.toDouble(),
         showActivityTracking: json['showActivityTracking'] as bool?,
         showMealMacros: json['showMealMacros'] as bool?,
-        notificationsEnabled: json['notificationsEnabled'] as bool?,
-        notificationHour: (json['notificationHour'] as num?)?.toInt(),
-        notificationMinute: (json['notificationMinute'] as num?)?.toInt(),
         selectedLocale: json['selectedLocale'] as String?,
         showMicronutrients: json['showMicronutrients'] as bool?,
         usesKilojoules: json['usesKilojoules'] as bool?,
@@ -206,7 +173,6 @@ ConfigDBO _$ConfigDBOFromJson(Map<String, dynamic> json) =>
             ),
         dayStartOffsetMinutes: (json['dayStartOffsetMinutes'] as num?)?.toInt(),
         dailyWaterGoalMl: (json['dailyWaterGoalMl'] as num?)?.toInt(),
-        fastingWarningAcknowledged: json['fastingWarningAcknowledged'] as bool?,
         scannerPortraitLock: json['scannerPortraitLock'] as bool?,
         usesImperialFoodUnits: json['usesImperialFoodUnits'] as bool?,
         usesImperialHeightUnits: json['usesImperialHeightUnits'] as bool?,
@@ -225,27 +191,12 @@ ConfigDBO _$ConfigDBOFromJson(Map<String, dynamic> json) =>
         foodSourceToggles: (json['foodSourceToggles'] as Map<String, dynamic>?)
             ?.map((k, e) => MapEntry(k, e as bool)),
         isDemoData: json['isDemoData'] as bool?,
-        healthImportEnabled: json['healthImportEnabled'] as bool?,
-        healthWorkoutKcalMultiplier:
-            (json['healthWorkoutKcalMultiplier'] as num?)?.toDouble(),
-        healthLastImportAt: json['healthLastImportAt'] == null
-            ? null
-            : DateTime.parse(json['healthLastImportAt'] as String),
-        healthDeletedExternalIds:
-            (json['healthDeletedExternalIds'] as List<dynamic>?)
-                ?.map((e) => e as String)
-                .toList(),
         policyNoticeRevisionSeen: (json['policyNoticeRevisionSeen'] as num?)
             ?.toInt(),
-        healthDeletedWorkouts:
-            (json['healthDeletedWorkouts'] as Map<String, dynamic>?)?.map(
-              (k, e) => MapEntry(k, DateTime.parse(e as String)),
-            ),
         defaultToRawFoodUnits: json['defaultToRawFoodUnits'] as bool?,
         trackedDaysOffsetMinutes: (json['trackedDaysOffsetMinutes'] as num?)
             ?.toInt(),
         localeSyncSeeded: json['localeSyncSeeded'] as bool?,
-        hasLeftTip: json['hasLeftTip'] as bool?,
       )
       ..userCarbGoalPct = (json['userCarbGoalPct'] as num?)?.toDouble()
       ..userProteinGoalPct = (json['userProteinGoalPct'] as num?)?.toDouble()
@@ -262,9 +213,6 @@ Map<String, dynamic> _$ConfigDBOToJson(ConfigDBO instance) => <String, dynamic>{
   'userProteinGoalPct': instance.userProteinGoalPct,
   'userFatGoalPct': instance.userFatGoalPct,
   'showActivityTracking': instance.showActivityTracking,
-  'notificationsEnabled': instance.notificationsEnabled,
-  'notificationHour': instance.notificationHour,
-  'notificationMinute': instance.notificationMinute,
   'selectedLocale': instance.selectedLocale,
   'showMealMacros': instance.showMealMacros,
   'showMicronutrients': instance.showMicronutrients,
@@ -276,25 +224,16 @@ Map<String, dynamic> _$ConfigDBOToJson(ConfigDBO instance) => <String, dynamic>{
   'diarySortPreferences': instance.diarySortPreferences,
   'dayStartOffsetMinutes': instance.dayStartOffsetMinutes,
   'dailyWaterGoalMl': instance.dailyWaterGoalMl,
-  'fastingWarningAcknowledged': instance.fastingWarningAcknowledged,
   'scannerPortraitLock': instance.scannerPortraitLock,
   'usesImperialFoodUnits': instance.usesImperialFoodUnits,
   'usesImperialHeightUnits': instance.usesImperialHeightUnits,
   'bodyWeightUnitIndex': instance.bodyWeightUnitIndex,
   'foodSourceToggles': instance.foodSourceToggles,
   'isDemoData': instance.isDemoData,
-  'healthImportEnabled': instance.healthImportEnabled,
-  'healthWorkoutKcalMultiplier': instance.healthWorkoutKcalMultiplier,
-  'healthLastImportAt': instance.healthLastImportAt?.toIso8601String(),
-  'healthDeletedExternalIds': instance.healthDeletedExternalIds,
-  'healthDeletedWorkouts': instance.healthDeletedWorkouts?.map(
-    (k, e) => MapEntry(k, e.toIso8601String()),
-  ),
   'policyNoticeRevisionSeen': instance.policyNoticeRevisionSeen,
   'defaultToRawFoodUnits': instance.defaultToRawFoodUnits,
   'trackedDaysOffsetMinutes': instance.trackedDaysOffsetMinutes,
   'localeSyncSeeded': instance.localeSyncSeeded,
-  'hasLeftTip': instance.hasLeftTip,
   'mealSlots': instance.mealSlots,
   'todaySectionOrder': instance.todaySectionOrder,
   'todaySectionVisibility': instance.todaySectionVisibility,

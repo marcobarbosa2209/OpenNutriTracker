@@ -110,14 +110,13 @@ class LogTray extends ChangeNotifier {
 /// detail screen put the same thing on the list.
 ///
 /// One serving where the food has one the app can scale, unless the user
-/// prefers raw units (#1126); otherwise 100 g/ml, or 1 oz/fl oz in imperial.
+/// prefers raw units (#1126); otherwise 100 g/ml.
 /// Null when the food lacks the values the detail screen requires before it
 /// lets anything be added — the caller opens that screen instead, so the
 /// user sees why.
 LogTrayItem? defaultLogTrayItem(
   BuildContext context,
   MealEntity meal, {
-  required bool usesImperialUnits,
   required bool defaultToRawFoodUnits,
 }) {
   final n = meal.nutriments;
@@ -135,17 +134,13 @@ LogTrayItem? defaultLogTrayItem(
     quantity = 1;
   } else {
     if (meal.isLiquid) {
-      unit = usesImperialUnits
-          ? UnitDropdownItem.flOz.toString()
-          : UnitDropdownItem.ml.toString();
+      unit = UnitDropdownItem.ml.toString();
     } else if (meal.isSolid) {
-      unit = usesImperialUnits
-          ? UnitDropdownItem.oz.toString()
-          : UnitDropdownItem.g.toString();
+      unit = UnitDropdownItem.g.toString();
     } else {
       unit = UnitDropdownItem.gml.toString();
     }
-    quantity = usesImperialUnits ? 1 : 100;
+    quantity = 100;
   }
   return LogTrayItem(
     meal: meal,
@@ -196,7 +191,7 @@ String logTrayUnitLabel(BuildContext context, String unit, MealEntity meal) {
   };
 }
 
-/// The energy of [item] as the rest of the app writes it — kcal or kJ.
+/// The energy of [item] as the rest of the app writes it — kcal.
 String logTrayKcalLabel(BuildContext context, double kcal) =>
     EnergyDisplay.formatWithUnit(context, kcal);
 

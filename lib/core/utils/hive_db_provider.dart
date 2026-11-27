@@ -6,7 +6,6 @@ import 'package:opennutritracker/core/data/data_source/custom_activity_template_
 import 'package:opennutritracker/core/data/data_source/user_activity_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/config_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/favourite_meal_dbo.dart';
-import 'package:opennutritracker/core/data/dbo/fasting_session_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/intake_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/meal_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/profile_dbo.dart';
@@ -22,10 +21,10 @@ import 'package:opennutritracker/hive_registrar.g.dart';
 ///
 /// Boxes fall into two groups. The **global** ones are shared across every
 /// profile: the Open Food Facts response cache, the profile registry, the
-/// app-wide settings (theme, language, units, notifications, ...), and the
+/// app-wide settings (theme, language, ...), and the
 /// reusable content libraries (custom meals, recipes, activity templates).
 /// The **per-profile** ones are each profile's own private data — the meal,
-/// activity, weight, water and fasting logs, tracked-day totals, the user's
+/// activity, weight and water logs, tracked-day totals, the user's
 /// body stats, their favourites, and the personal nutrition goals in
 /// ConfigBox.
 ///
@@ -58,10 +57,8 @@ class HiveDBProvider extends ChangeNotifier {
   // dialog's "undo last" can roll a single entry back without losing the
   // rest of the day.
   static const waterIntakeBoxName = 'WaterIntakeBox';
-  // #84: persisted fasting sessions, one record per start. The data layer
-  // intentionally keeps cancelled and completed sessions side by side with no
-  // success/failure label on the record — see `FastingSessionDBO`.
-  static const fastingBoxName = 'FastingBox';
+  // Kilo: the 'FastingBox' box and FastingSessionDBO (Hive typeId 22) were
+  // removed with the fasting feature. typeId 22 is retired, do not reuse it.
   // #1307: the foods and meals the user starred. Per-profile — it is the
   // list of what *this* person usually eats, unlike the shared custom-meal
   // and recipe libraries it may point into.
@@ -88,7 +85,6 @@ class HiveDBProvider extends ChangeNotifier {
     trackedDayBoxName,
     weightLogBoxName,
     waterIntakeBoxName,
-    fastingBoxName,
     favouriteMealBoxName,
   ];
 
@@ -116,7 +112,6 @@ class HiveDBProvider extends ChangeNotifier {
   Box<TrackedDayDBO>? _trackedDayBox;
   Box<WeightLogDBO>? _weightLogBox;
   Box<WaterIntakeDBO>? _waterIntakeBox;
-  Box<FastingSessionDBO>? _fastingBox;
   Box<FavouriteMealDBO>? _favouriteMealBox;
 
   late final HiveAesCipher _cipher;
@@ -137,8 +132,6 @@ class HiveDBProvider extends ChangeNotifier {
       _requireBox(_weightLogBox, weightLogBoxName);
   Box<WaterIntakeDBO> get waterIntakeBox =>
       _requireBox(_waterIntakeBox, waterIntakeBoxName);
-  Box<FastingSessionDBO> get fastingBox =>
-      _requireBox(_fastingBox, fastingBoxName);
   Box<FavouriteMealDBO> get favouriteMealBox =>
       _requireBox(_favouriteMealBox, favouriteMealBoxName);
 
@@ -237,7 +230,6 @@ class HiveDBProvider extends ChangeNotifier {
     _waterIntakeBox = await _openEncryptedBox(
       boxNameFor(waterIntakeBoxName, suffix),
     );
-    _fastingBox = await _openEncryptedBox(boxNameFor(fastingBoxName, suffix));
     _favouriteMealBox = await _openEncryptedBox(
       boxNameFor(favouriteMealBoxName, suffix),
     );
@@ -252,7 +244,6 @@ class HiveDBProvider extends ChangeNotifier {
       if (_trackedDayBox != null) _trackedDayBox!.close(),
       if (_weightLogBox != null) _weightLogBox!.close(),
       if (_waterIntakeBox != null) _waterIntakeBox!.close(),
-      if (_fastingBox != null) _fastingBox!.close(),
       if (_favouriteMealBox != null) _favouriteMealBox!.close(),
     ]);
     _configBox = null;
@@ -262,7 +253,6 @@ class HiveDBProvider extends ChangeNotifier {
     _trackedDayBox = null;
     _weightLogBox = null;
     _waterIntakeBox = null;
-    _fastingBox = null;
     _favouriteMealBox = null;
   }
 

@@ -2,7 +2,6 @@ import 'package:auto_size_text/auto_size_text.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
 import 'package:opennutritracker/core/domain/entity/tracked_day_entity.dart';
 import 'package:opennutritracker/core/domain/entity/weight_log_entity.dart';
 import 'package:opennutritracker/core/domain/usecase/add_weight_log_usecase.dart';
@@ -10,7 +9,6 @@ import 'package:opennutritracker/core/domain/usecase/get_user_usecase.dart';
 import 'package:opennutritracker/core/presentation/widgets/app_card.dart';
 import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
-import 'package:opennutritracker/core/utils/calc/unit_calc.dart';
 import 'package:opennutritracker/core/utils/energy_display.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/features/profile/presentation/bloc/profile_bloc.dart';
@@ -62,7 +60,11 @@ class _TrendsView extends StatelessWidget {
         }
         return ListView(
           padding: const EdgeInsets.fromLTRB(
-              Dimens.spacing16, Dimens.spacing8, Dimens.spacing16, Dimens.spacing32),
+            Dimens.spacing16,
+            Dimens.spacing8,
+            Dimens.spacing16,
+            Dimens.spacing32,
+          ),
           children: [
             _StreakCard(
               days: state.days,
@@ -74,22 +76,26 @@ class _TrendsView extends StatelessWidget {
             _RangeSelector(rangeDays: state.rangeDays),
             const SizedBox(height: Dimens.spacing16),
             _CaloriesTrendCard(
-                days: state.days, rangeDays: state.windowDays, palette: palette),
+              days: state.days,
+              rangeDays: state.windowDays,
+              palette: palette,
+            ),
             const SizedBox(height: Dimens.spacing16),
             _MacrosTrendCard(
-                days: state.days, rangeDays: state.windowDays, palette: palette),
+              days: state.days,
+              rangeDays: state.windowDays,
+              palette: palette,
+            ),
             const SizedBox(height: Dimens.spacing16),
             _WaterTrendCard(
               waterByDay: state.waterByDay,
               goalMl: state.waterGoalMl,
               rangeDays: state.windowDays,
               palette: palette,
-              usesImperialUnits: state.usesImperialFoodUnits,
             ),
             const SizedBox(height: Dimens.spacing16),
             _WeightCard(
               entries: state.weight,
-              bodyWeightUnit: state.bodyWeightUnit,
               targetWeightKg: state.targetWeightKg,
               rangeDays: state.windowDays,
               palette: palette,
@@ -121,9 +127,9 @@ class _RangeSelector extends StatelessWidget {
             ButtonSegment(value: 0, label: Text(S.of(context).allItemsLabel)),
           ],
           selected: {rangeDays},
-          onSelectionChanged: (s) => context
-              .read<TrendsBloc>()
-              .add(LoadTrendsEvent(rangeDays: s.first)),
+          onSelectionChanged: (s) => context.read<TrendsBloc>().add(
+            LoadTrendsEvent(rangeDays: s.first),
+          ),
         ),
       ),
     );
@@ -149,8 +155,11 @@ class _StreakCard extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final windowStart =
-        DateTime(today.year, today.month, today.day - (rangeDays - 1));
+    final windowStart = DateTime(
+      today.year,
+      today.month,
+      today.day - (rangeDays - 1),
+    );
     final weekEnd = today;
     final weekStart = weekEnd.subtract(const Duration(days: 6));
 
@@ -168,13 +177,13 @@ class _StreakCard extends StatelessWidget {
     // no baseline would otherwise see a large green delta against 0.
     final priorOnTrack = priorWeek.where(onTrack).toList();
     final thisWeek = onTrackDays
-        .where((day) =>
-            day.isAfter(weekStart.subtract(const Duration(days: 1))) &&
-            day.isBefore(weekEnd.add(const Duration(days: 1))))
+        .where(
+          (day) =>
+              day.isAfter(weekStart.subtract(const Duration(days: 1))) &&
+              day.isBefore(weekEnd.add(const Duration(days: 1))),
+        )
         .length;
-    final delta = priorOnTrack.isNotEmpty
-        ? thisWeek - priorOnTrack.length
-        : 0;
+    final delta = priorOnTrack.isNotEmpty ? thisWeek - priorOnTrack.length : 0;
 
     return AppCard(
       padding: const EdgeInsets.all(Dimens.spacing20),
@@ -183,9 +192,14 @@ class _StreakCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(Dimens.spacing12),
             decoration: BoxDecoration(
-                color: accent.withValues(alpha: 0.16), shape: BoxShape.circle),
-            child: Icon(Icons.local_fire_department_rounded,
-                color: accent, size: 28),
+              color: accent.withValues(alpha: 0.16),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.local_fire_department_rounded,
+              color: accent,
+              size: 28,
+            ),
           ),
           const SizedBox(width: Dimens.spacing16),
           Expanded(
@@ -193,8 +207,10 @@ class _StreakCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('${stats.current}', style: text.headlineSmall),
-                Text(S.of(context).trendsDayStreakLabel,
-                    style: text.bodyMedium?.copyWith(color: palette.textMuted)),
+                Text(
+                  S.of(context).trendsDayStreakLabel,
+                  style: text.bodyMedium?.copyWith(color: palette.textMuted),
+                ),
               ],
             ),
           ),
@@ -230,7 +246,10 @@ class _WeekDeltaChip extends StatelessWidget {
     final up = delta > 0;
     final color = up ? palette.proteinColor : palette.fatColor;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: Dimens.spacing12, vertical: 6),
+      padding: const EdgeInsets.symmetric(
+        horizontal: Dimens.spacing12,
+        vertical: 6,
+      ),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.16),
         borderRadius: Dimens.borderRadiusS,
@@ -238,10 +257,18 @@ class _WeekDeltaChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(up ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded, color: color, size: 16),
+          Icon(
+            up ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded,
+            color: color,
+            size: 16,
+          ),
           const SizedBox(width: 2),
-          Text('${delta.abs()}',
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(color: color)),
+          Text(
+            '${delta.abs()}',
+            style: Theme.of(
+              context,
+            ).textTheme.labelMedium?.copyWith(color: color),
+          ),
         ],
       ),
     );
@@ -252,7 +279,11 @@ class _CaloriesTrendCard extends StatelessWidget {
   final List<TrackedDayEntity> days;
   final int rangeDays;
   final AppPalette palette;
-  const _CaloriesTrendCard({required this.days, required this.rangeDays, required this.palette});
+  const _CaloriesTrendCard({
+    required this.days,
+    required this.rangeDays,
+    required this.palette,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -260,7 +291,9 @@ class _CaloriesTrendCard extends StatelessWidget {
     final accent = Theme.of(context).colorScheme.primary;
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final byDay = {for (final d in days) DateTime(d.day.year, d.day.month, d.day.day): d};
+    final byDay = {
+      for (final d in days) DateTime(d.day.year, d.day.month, d.day.day): d,
+    };
     // Full per-day series across the window; missing days contribute 0 tracked.
     // Values are converted to the user's energy unit up front (#1362), so the
     // plotted line, the goal reference and the tooltip all read in kcal or kJ.
@@ -275,9 +308,12 @@ class _CaloriesTrendCard extends StatelessWidget {
         goals.add(EnergyDisplay.convert(context, d.calorieGoal));
       }
     }
-    final avgGoal = goals.isEmpty ? 0.0 : goals.reduce((a, b) => a + b) / goals.length;
+    final avgGoal = goals.isEmpty
+        ? 0.0
+        : goals.reduce((a, b) => a + b) / goals.length;
     final maxTracked = spots.fold<double>(0, (m, s) => s.y > m ? s.y : m);
-    final maxY = [maxTracked, avgGoal].reduce((a, b) => a > b ? a : b) * 1.15 + 1;
+    final maxY =
+        [maxTracked, avgGoal].reduce((a, b) => a > b ? a : b) * 1.15 + 1;
 
     return AppCard(
       padding: const EdgeInsets.all(Dimens.spacing20),
@@ -289,53 +325,58 @@ class _CaloriesTrendCard extends StatelessWidget {
           Semantics(
             label: S.of(context).trendsCaloriesLabel,
             child: SizedBox(
-            height: 140,
-            child: LineChart(
-              LineChartData(
-                minX: 0,
-                maxX: (rangeDays - 1).toDouble(),
-                minY: 0,
-                maxY: maxY,
-                gridData: const FlGridData(show: false),
-                borderData: FlBorderData(show: false),
-                titlesData: const FlTitlesData(show: false),
-                lineTouchData: LineTouchData(
-                  touchTooltipData: LineTouchTooltipData(
-                    getTooltipItems: (spots) => [
-                      for (final s in spots)
-                        LineTooltipItem(
-                          s.y.toInt().toString(),
-                          text.labelMedium ?? const TextStyle(),
-                        ),
-                    ],
+              height: 140,
+              child: LineChart(
+                LineChartData(
+                  minX: 0,
+                  maxX: (rangeDays - 1).toDouble(),
+                  minY: 0,
+                  maxY: maxY,
+                  gridData: const FlGridData(show: false),
+                  borderData: FlBorderData(show: false),
+                  titlesData: const FlTitlesData(show: false),
+                  lineTouchData: LineTouchData(
+                    touchTooltipData: LineTouchTooltipData(
+                      getTooltipItems: (spots) => [
+                        for (final s in spots)
+                          LineTooltipItem(
+                            s.y.toInt().toString(),
+                            text.labelMedium ?? const TextStyle(),
+                          ),
+                      ],
+                    ),
                   ),
+                  // Dashed average-goal reference: the line above/below it reads
+                  // as days over / under goal at a glance.
+                  extraLinesData: avgGoal <= 0
+                      ? const ExtraLinesData()
+                      : ExtraLinesData(
+                          horizontalLines: [
+                            HorizontalLine(
+                              y: avgGoal,
+                              color: palette.textMuted,
+                              strokeWidth: 1.2,
+                              dashArray: const [6, 4],
+                            ),
+                          ],
+                        ),
+                  lineBarsData: [
+                    LineChartBarData(
+                      spots: spots,
+                      isCurved: true,
+                      preventCurveOverShooting: true,
+                      color: accent,
+                      barWidth: 3,
+                      dotData: FlDotData(show: rangeDays <= 7),
+                      belowBarData: BarAreaData(
+                        show: true,
+                        color: accent.withValues(alpha: 0.12),
+                      ),
+                    ),
+                  ],
                 ),
-                // Dashed average-goal reference: the line above/below it reads
-                // as days over / under goal at a glance.
-                extraLinesData: avgGoal <= 0
-                    ? const ExtraLinesData()
-                    : ExtraLinesData(horizontalLines: [
-                        HorizontalLine(
-                          y: avgGoal,
-                          color: palette.textMuted,
-                          strokeWidth: 1.2,
-                          dashArray: const [6, 4],
-                        ),
-                      ]),
-                lineBarsData: [
-                  LineChartBarData(
-                    spots: spots,
-                    isCurved: true,
-                    preventCurveOverShooting: true,
-                    color: accent,
-                    barWidth: 3,
-                    dotData: FlDotData(show: rangeDays <= 7),
-                    belowBarData: BarAreaData(show: true, color: accent.withValues(alpha: 0.12)),
-                  ),
-                ],
               ),
             ),
-          ),
           ),
         ],
       ),
@@ -348,19 +389,14 @@ class _WaterTrendCard extends StatelessWidget {
   final int goalMl;
   final int rangeDays;
   final AppPalette palette;
-  final bool usesImperialUnits;
   const _WaterTrendCard({
     required this.waterByDay,
     required this.goalMl,
     required this.rangeDays,
     required this.palette,
-    this.usesImperialUnits = false,
   });
 
-  // #1306: plot, label and tooltip in fl oz with imperial food units, the way
-  // the calorie card follows the energy unit (#1362).
-  double _toUnit(num ml) =>
-      usesImperialUnits ? UnitCalc.mlToFlOz(ml.toDouble()) : ml.toDouble();
+  double _toUnit(num ml) => ml.toDouble();
 
   @override
   Widget build(BuildContext context) {
@@ -393,19 +429,20 @@ class _WaterTrendCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: AutoSizeText(S.of(context).trendsWaterLabel,
-                    style: text.titleMedium,
-                    maxLines: 1,
-                    minFontSize: 12,
-                    overflow: TextOverflow.ellipsis),
+                child: AutoSizeText(
+                  S.of(context).trendsWaterLabel,
+                  style: text.titleMedium,
+                  maxLines: 1,
+                  minFontSize: 12,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
               Text(
-                usesImperialUnits
-                    ? S.of(context).waterChipLabelFlOz(
-                        _toUnit(avgMl).round(), goal.round())
-                    : S.of(context).waterChipLabel(avgMl, goalMl),
+                S.of(context).waterChipLabel(avgMl, goalMl),
                 style: text.bodySmall?.copyWith(
-                    color: palette.textMuted, fontWeight: FontWeight.w700),
+                  color: palette.textMuted,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ],
           ),
@@ -436,14 +473,16 @@ class _WaterTrendCard extends StatelessWidget {
                   ),
                   extraLinesData: goalMl <= 0
                       ? const ExtraLinesData()
-                      : ExtraLinesData(horizontalLines: [
-                          HorizontalLine(
-                            y: goal,
-                            color: palette.textMuted,
-                            strokeWidth: 1.2,
-                            dashArray: const [6, 4],
-                          ),
-                        ]),
+                      : ExtraLinesData(
+                          horizontalLines: [
+                            HorizontalLine(
+                              y: goal,
+                              color: palette.textMuted,
+                              strokeWidth: 1.2,
+                              dashArray: const [6, 4],
+                            ),
+                          ],
+                        ),
                   lineBarsData: [
                     LineChartBarData(
                       spots: spots,
@@ -453,7 +492,9 @@ class _WaterTrendCard extends StatelessWidget {
                       barWidth: 3,
                       dotData: FlDotData(show: rangeDays <= 7),
                       belowBarData: BarAreaData(
-                          show: true, color: color.withValues(alpha: 0.12)),
+                        show: true,
+                        color: color.withValues(alpha: 0.12),
+                      ),
                     ),
                   ],
                 ),
@@ -486,12 +527,24 @@ class _MacrosTrendCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final rows = [
-      (S.of(context).carbsLabel, _avg(days.map((d) => d.carbsTracked)),
-          _avg(days.map((d) => d.carbsGoal)), palette.carbs),
-      (S.of(context).fatLabel, _avg(days.map((d) => d.fatTracked)),
-          _avg(days.map((d) => d.fatGoal)), palette.fat),
-      (S.of(context).proteinLabel, _avg(days.map((d) => d.proteinTracked)),
-          _avg(days.map((d) => d.proteinGoal)), palette.protein),
+      (
+        S.of(context).carbsLabel,
+        _avg(days.map((d) => d.carbsTracked)),
+        _avg(days.map((d) => d.carbsGoal)),
+        palette.carbs,
+      ),
+      (
+        S.of(context).fatLabel,
+        _avg(days.map((d) => d.fatTracked)),
+        _avg(days.map((d) => d.fatGoal)),
+        palette.fat,
+      ),
+      (
+        S.of(context).proteinLabel,
+        _avg(days.map((d) => d.proteinTracked)),
+        _avg(days.map((d) => d.proteinGoal)),
+        palette.protein,
+      ),
     ];
     return AppCard(
       padding: const EdgeInsets.all(Dimens.spacing20),
@@ -505,14 +558,21 @@ class _MacrosTrendCard extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: Text(label,
-                      style: text.labelMedium,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis),
+                  child: Text(
+                    label,
+                    style: text.labelMedium,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
                 const SizedBox(width: Dimens.spacing8),
-                Text('${intake.toInt()} / ${goal.toInt()} g',
-                    style: text.bodySmall?.copyWith(color: palette.textStrong, fontWeight: FontWeight.w700)),
+                Text(
+                  '${intake.toInt()} / ${goal.toInt()} g',
+                  style: text.bodySmall?.copyWith(
+                    color: palette.textStrong,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 6),
@@ -535,13 +595,11 @@ class _MacrosTrendCard extends StatelessWidget {
 
 class _WeightCard extends StatelessWidget {
   final List<WeightLogEntity> entries;
-  final BodyWeightUnit bodyWeightUnit;
   final double? targetWeightKg;
   final int rangeDays;
   final AppPalette palette;
   const _WeightCard({
     required this.entries,
-    required this.bodyWeightUnit,
     required this.targetWeightKg,
     required this.rangeDays,
     required this.palette,
@@ -550,10 +608,9 @@ class _WeightCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final projection = weightProjection(
-      [for (final e in entries) (date: e.date, kg: e.weightKg)],
-      targetWeightKg,
-    );
+    final projection = weightProjection([
+      for (final e in entries) (date: e.date, kg: e.weightKg),
+    ], targetWeightKg);
     return AppCard(
       padding: const EdgeInsets.all(Dimens.spacing20),
       child: Column(
@@ -562,11 +619,13 @@ class _WeightCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: AutoSizeText(S.of(context).weightHistoryWeightLabel,
-                    style: text.titleMedium,
-                    maxLines: 1,
-                    minFontSize: 12,
-                    overflow: TextOverflow.ellipsis),
+                child: AutoSizeText(
+                  S.of(context).weightHistoryWeightLabel,
+                  style: text.titleMedium,
+                  maxLines: 1,
+                  minFontSize: 12,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
               Semantics(
                 identifier: 'trends-log-weight',
@@ -589,7 +648,6 @@ class _WeightCard extends StatelessWidget {
           const SizedBox(height: Dimens.spacing12),
           WeightTrendChart(
             entries: entries,
-            bodyWeightUnit: bodyWeightUnit,
             targetWeightKg: targetWeightKg,
             windowDays: rangeDays,
           ),
@@ -605,25 +663,13 @@ class _WeightCard extends StatelessWidget {
     BuildContext context,
     ({double ratePerWeek, int? weeksToTarget}) projection,
   ) {
-    final String rateStr;
-    switch (bodyWeightUnit) {
-      case BodyWeightUnit.kg:
-        final rate = projection.ratePerWeek;
-        final sign = rate >= 0 ? '+' : '';
-        rateStr = '$sign${rate.toStringAsFixed(1)} ${S.of(context).kgLabel}';
-      case BodyWeightUnit.lb:
-        final rate = projection.ratePerWeek * 2.20462;
-        final sign = rate >= 0 ? '+' : '';
-        rateStr = '$sign${rate.toStringAsFixed(1)} ${S.of(context).lbsLabel}';
-      case BodyWeightUnit.st:
-        // Decimal stones for rate display.
-        final rate = projection.ratePerWeek * 2.20462 / 14;
-        final sign = rate >= 0 ? '+' : '';
-        rateStr = '$sign${rate.toStringAsFixed(2)} ${S.of(context).stLabel}';
-    }
+    final rate = projection.ratePerWeek;
+    final sign = rate >= 0 ? '+' : '';
+    final rateStr = '$sign${rate.toStringAsFixed(1)} ${S.of(context).kgLabel}';
     var label = '$rateStr${S.of(context).trendsPerWeekSuffix}';
     if (projection.weeksToTarget != null) {
-      label += ' · ~${projection.weeksToTarget} '
+      label +=
+          ' · ~${projection.weeksToTarget} '
           '${S.of(context).trendsWeeksToGoalLabel}';
     }
     return label;
@@ -642,21 +688,15 @@ class _WeightCard extends StatelessWidget {
     if (!context.mounted) return;
     final entered = await showDialog<({double weight, DateTime date})>(
       context: context,
-      builder: (_) => SetWeightDialog(
-        initialKg: user.weightKG,
-        unit: bodyWeightUnit,
-        allowDateSelection: true,
-      ),
+      builder: (_) =>
+          SetWeightDialog(initialKg: user.weightKG, allowDateSelection: true),
     );
     if (entered == null) return;
     // The dialog now always returns kg in the weight slot.
     final kg = entered.weight;
     final d = entered.date;
     await locator<AddWeightLogUsecase>().addEntry(
-      WeightLogEntity(
-        date: DateTime(d.year, d.month, d.day),
-        weightKg: kg,
-      ),
+      WeightLogEntity(date: DateTime(d.year, d.month, d.day), weightKg: kg),
     );
     final updated = await locator<GetUserUsecase>().getUserData();
     await locator<ProfileBloc>().updateUser(updated);
