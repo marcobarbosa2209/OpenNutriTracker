@@ -108,6 +108,7 @@ class _ThrowingExportDataUsecase extends ExportDataUsecase {
     String customActivityTemplateJsonFileName, {
     ExportFormat format = ExportFormat.json,
     String favouriteJsonFileName = 'user_favourites.json',
+    String savedMealJsonFileName = 'saved_meals.json',
     String userActivityCsvFileName = 'user_activity.csv',
     String userIntakeCsvFileName = 'user_intake.csv',
     String trackedDayCsvFileName = 'user_tracked_day.csv',

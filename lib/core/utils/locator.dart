@@ -22,6 +22,7 @@ import 'package:opennutritracker/core/data/repository/intake_repository.dart';
 import 'package:opennutritracker/core/data/repository/physical_activity_repository.dart';
 import 'package:opennutritracker/core/data/repository/profile_repository.dart';
 import 'package:opennutritracker/core/data/repository/recipe_repository.dart';
+import 'package:opennutritracker/core/data/repository/saved_meal_repository.dart';
 import 'package:opennutritracker/core/data/repository/tracked_day_repository.dart';
 import 'package:opennutritracker/core/data/repository/user_activity_repository.dart';
 import 'package:opennutritracker/core/data/repository/user_repository.dart';
@@ -519,6 +520,7 @@ Future<void> initLocator() async {
       locator(),
       locator(),
       locator(),
+      savedMealRepository: locator<SavedMealRepository>(),
     ),
   );
   locator.registerLazySingleton(
@@ -531,6 +533,7 @@ Future<void> initLocator() async {
       locator(),
       locator(),
       locator(),
+      savedMealRepository: locator<SavedMealRepository>(),
       restoreTrackedDays:
           (
             write, {

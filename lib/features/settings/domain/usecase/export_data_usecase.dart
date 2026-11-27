@@ -15,6 +15,7 @@ import 'package:opennutritracker/core/data/repository/custom_activity_template_r
 import 'package:opennutritracker/core/data/repository/favourite_meal_repository.dart';
 import 'package:opennutritracker/core/data/repository/intake_repository.dart';
 import 'package:opennutritracker/core/data/repository/recipe_repository.dart';
+import 'package:opennutritracker/core/data/repository/saved_meal_repository.dart';
 import 'package:opennutritracker/core/data/repository/tracked_day_repository.dart';
 import 'package:opennutritracker/core/data/repository/user_activity_repository.dart';
 import 'package:opennutritracker/core/data/repository/weight_log_repository.dart';
@@ -42,6 +43,9 @@ class ExportDataUsecase {
   final ConfigRepository _configRepository;
   final FavouriteMealRepository _favouriteMealRepository;
 
+  /// Kilo: saved meals. Null only in tests that do not look at them.
+  final SavedMealRepository? _savedMealRepository;
+
   ExportDataUsecase(
     this._userActivityRepository,
     this._intakeRepository,
@@ -51,8 +55,9 @@ class ExportDataUsecase {
     this._weightLogRepository,
     this._customActivityTemplateRepository,
     this._configRepository,
-    this._favouriteMealRepository,
-  );
+    this._favouriteMealRepository, {
+    SavedMealRepository? savedMealRepository,
+  }) : _savedMealRepository = savedMealRepository;
 
   /// Exports user activity, intake, tracked day, recipe, weight-log, Custom
   /// activity template and favourites data, plus the profile's goal
@@ -75,6 +80,7 @@ class ExportDataUsecase {
     String customActivityTemplateJsonFileName, {
     ExportFormat format = ExportFormat.json,
     String favouriteJsonFileName = 'user_favourites.json',
+    String savedMealJsonFileName = 'saved_meals.json',
     String userActivityCsvFileName = 'user_activity.csv',
     String userIntakeCsvFileName = 'user_intake.csv',
     String trackedDayCsvFileName = 'user_tracked_day.csv',
@@ -90,6 +96,7 @@ class ExportDataUsecase {
       customActivityTemplateJsonFileName: customActivityTemplateJsonFileName,
       goalSettingsJsonFileName: goalSettingsJsonFileName,
       favouriteJsonFileName: favouriteJsonFileName,
+      savedMealJsonFileName: savedMealJsonFileName,
       userActivityCsvFileName: userActivityCsvFileName,
       userIntakeCsvFileName: userIntakeCsvFileName,
       trackedDayCsvFileName: trackedDayCsvFileName,
@@ -153,6 +160,7 @@ class ExportDataUsecase {
     required String customActivityTemplateJsonFileName,
     String goalSettingsJsonFileName = 'goal_settings.json',
     String favouriteJsonFileName = 'user_favourites.json',
+    String savedMealJsonFileName = 'saved_meals.json',
     String userActivityCsvFileName = 'user_activity.csv',
     String userIntakeCsvFileName = 'user_intake.csv',
     String trackedDayCsvFileName = 'user_tracked_day.csv',
@@ -263,6 +271,17 @@ class ExportDataUsecase {
             favouriteBytes,
           ),
         );
+
+        // Kilo saved meals (live rows only; tombstones stay on the device).
+        final savedMeals = _savedMealRepository?.getAllDBO();
+        if (savedMeals != null) {
+          final savedBytes = utf8.encode(
+            jsonEncode(savedMeals.map((m) => m.toJson()).toList()),
+          );
+          archive.addFile(
+            ArchiveFile(savedMealJsonFileName, savedBytes.length, savedBytes),
+          );
+        }
 
         // Every user-attached photo, under its relative slug (e.g.
         // `recipe_images/<id>.webp`). The slug matches what we persist on
