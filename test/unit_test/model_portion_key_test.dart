@@ -3,8 +3,8 @@ import 'package:opennutritracker/features/add_meal/domain/meal_items_api.dart';
 import 'package:opennutritracker/features/add_meal/util/meal_text_parser.dart';
 
 Map<String, dynamic> get _itemProps =>
-    ((mealItemsToolSchema['properties'] as Map)['items']
-            as Map)['items'] as Map<String, dynamic>;
+    ((mealItemsToolSchema['properties'] as Map)['items'] as Map)['items']
+        as Map<String, dynamic>;
 
 void main() {
   group('the model may name a portion, never measure one (#864)', () {
@@ -12,8 +12,9 @@ void main() {
       // The guarantee the whole feature rests on. `portion` is a lookup key;
       // if this list ever grows a weight or an energy value, the model has
       // started measuring.
-      final properties =
-          (_itemProps['properties'] as Map).keys.cast<String>().toSet();
+      final properties = (_itemProps['properties'] as Map).keys
+          .cast<String>()
+          .toSet();
       expect(properties, {'query', 'quantity', 'unit', 'portion'});
       expect(_itemProps['additionalProperties'], isFalse);
     });

@@ -95,7 +95,8 @@ void main() {
       expect(
         input.map((m) => (m as Map)['role']),
         everyElement(isNot('system')),
-        reason: 'Responses has no system role; one sent here reads as user '
+        reason:
+            'Responses has no system role; one sent here reads as user '
             'text and the rules stop being rules',
       );
     });
@@ -338,28 +339,25 @@ void main() {
 
   group('classifying failures', () {
     test('401 is an auth failure', () async {
-      expect(
-        (await _failureFrom(401)).failure,
-        MealInterpreterFailure.auth,
-      );
+      expect((await _failureFrom(401)).failure, MealInterpreterFailure.auth);
     });
 
     test('403 is an auth failure', () async {
-      expect(
-        (await _failureFrom(403)).failure,
-        MealInterpreterFailure.auth,
-      );
+      expect((await _failureFrom(403)).failure, MealInterpreterFailure.auth);
     });
 
-    test('a withdrawn model is unsupported, though it arrives as 400', () async {
-      // The finding this client exists to handle. Both other providers answer
-      // 404 for this; OpenAI answers 400 and reuses 400 for a rejected image,
-      // so only the code separates them.
-      final e = await _failureFrom(400, code: 'model_not_found');
+    test(
+      'a withdrawn model is unsupported, though it arrives as 400',
+      () async {
+        // The finding this client exists to handle. Both other providers answer
+        // 404 for this; OpenAI answers 400 and reuses 400 for a rejected image,
+        // so only the code separates them.
+        final e = await _failureFrom(400, code: 'model_not_found');
 
-      expect(e.failure, MealInterpreterFailure.unsupported);
-      expect(e.statusCode, 400);
-    });
+        expect(e.failure, MealInterpreterFailure.unsupported);
+        expect(e.statusCode, 400);
+      },
+    );
 
     test('any other 400 is a rejected request', () async {
       expect(
@@ -377,10 +375,7 @@ void main() {
     });
 
     test('402 is billing', () async {
-      expect(
-        (await _failureFrom(402)).failure,
-        MealInterpreterFailure.billing,
-      );
+      expect((await _failureFrom(402)).failure, MealInterpreterFailure.billing);
     });
 
     test('404 is still unsupported', () async {

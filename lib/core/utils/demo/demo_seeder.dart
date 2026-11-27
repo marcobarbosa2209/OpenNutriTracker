@@ -161,13 +161,11 @@ Future<void> seedDemoData(DemoSeedOptions options) async {
 
     // Activity on roughly half of all days, always including today so the
     // Home screen has something to show immediately after seeding.
-    var activityBurnedKcal = 0.0;
     if (daysAgo == 0 || demoRng.nextDouble() < 0.5) {
       final activity =
           demoActivityPool[demoRng.nextInt(demoActivityPool.length)];
       final duration = 25.0 + demoRng.nextInt(40); // 25-64 min
       final burnedKcal = METCalc.getTotalBurnedKcal(user, activity, duration);
-      activityBurnedKcal = burnedKcal;
       activityDBOs.add(
         UserActivityDBO.fromUserActivityEntity(
           UserActivityEntity(
@@ -181,15 +179,11 @@ Future<void> seedDemoData(DemoSeedOptions options) async {
       );
     }
 
-    // Mirrors ActivityDetailBloc._updateTrackedDay: burned activity kcal
-    // raises the day's calorie (and proportional macro) headroom.
-    final dayKcalGoal = baseKcalGoal + activityBurnedKcal;
-    final dayCarbsGoal =
-        baseCarbsGoal + MacroCalc.getTotalCarbsGoal(activityBurnedKcal);
-    final dayFatGoal =
-        baseFatGoal + MacroCalc.getTotalFatsGoal(activityBurnedKcal);
-    final dayProteinGoal =
-        baseProteinGoal + MacroCalc.getTotalProteinsGoal(activityBurnedKcal);
+    // Activities never change the day's goals.
+    final dayKcalGoal = baseKcalGoal;
+    final dayCarbsGoal = baseCarbsGoal;
+    final dayFatGoal = baseFatGoal;
+    final dayProteinGoal = baseProteinGoal;
 
     // The most recent [guaranteedStreakDays] are always on-track,
     // guaranteeing a current streak of that length (Trends' "current"

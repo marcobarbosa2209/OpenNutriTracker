@@ -13,15 +13,15 @@ import 'package:opennutritracker/features/scanner/data/product_not_found_excepti
 import 'package:package_info_plus/package_info_plus.dart';
 
 Map<String, dynamic> _goodProduct(String code) => {
-      'code': code,
-      'product_name': 'Product $code',
-      'nutriments': {'energy-kcal_100g': 100},
-    };
+  'code': code,
+  'product_name': 'Product $code',
+  'nutriments': {'energy-kcal_100g': 100},
+};
 
 OFFDataSource _barcodeDataSource(Map<String, dynamic> body) => OFFDataSource(
-      clientFactory: () =>
-          MockClient((_) async => http.Response(jsonEncode(body), 200)),
-    );
+  clientFactory: () =>
+      MockClient((_) async => http.Response(jsonEncode(body), 200)),
+);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -37,19 +37,21 @@ void main() {
   });
 
   group('OFFDataSource.fetchBarcodeResults without a product', () {
-    test('status 0 and no product key throws ProductNotFoundException',
-        () async {
-      final dataSource = _barcodeDataSource({
-        'code': '0000000000000',
-        'status': 0,
-        'status_verbose': 'product not found',
-      });
+    test(
+      'status 0 and no product key throws ProductNotFoundException',
+      () async {
+        final dataSource = _barcodeDataSource({
+          'code': '0000000000000',
+          'status': 0,
+          'status_verbose': 'product not found',
+        });
 
-      await expectLater(
-        dataSource.fetchBarcodeResults('0000000000000'),
-        throwsA(isA<ProductNotFoundException>()),
-      );
-    });
+        await expectLater(
+          dataSource.fetchBarcodeResults('0000000000000'),
+          throwsA(isA<ProductNotFoundException>()),
+        );
+      },
+    );
 
     test('an explicit null product throws ProductNotFoundException', () async {
       final dataSource = _barcodeDataSource({

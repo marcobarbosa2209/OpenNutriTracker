@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:opennutritracker/core/design/kilo_theme.dart';
 import 'package:opennutritracker/core/design/widgets/k_button.dart';
+import 'package:opennutritracker/core/design/widgets/k_motion.dart';
 import 'package:opennutritracker/core/design/k_icons.dart';
 
 /// The basic line of every list: optional lead tile, title, second line,
@@ -85,12 +86,7 @@ class KRow extends StatelessWidget {
       button: true,
       identifier: semanticsId,
       label: semanticsLabel,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        onLongPress: onLongPress,
-        child: row,
-      ),
+      child: KPressable(onTap: onTap, onLongPress: onLongPress, child: row),
     );
   }
 }

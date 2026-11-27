@@ -1,3 +1,4 @@
+import 'package:opennutritracker/core/domain/entity/meal_slot_entity.dart';
 import 'package:equatable/equatable.dart';
 import 'package:opennutritracker/core/data/dbo/config_dbo.dart';
 import 'package:opennutritracker/core/domain/entity/app_theme_entity.dart';
@@ -222,11 +223,46 @@ class ConfigEntity extends Equatable {
   static const int waterGoalMaleMl = 1900;
   static const int waterGoalAveragedMl = 1700;
 
+  /// Kilo: the sections of Today, in their default order.
+  static const todaySectionIds = <String>[
+    'calories',
+    'training',
+    'meals',
+    'water',
+    'nutrients',
+    'weight',
+    'note',
+    'photos',
+  ];
+
+  /// Progress photos are off on Today by default, as in the design.
+  static const todaySectionsHiddenByDefault = <String>{'photos'};
+
+  /// Kilo: the meals of the day, in order.
+  final List<MealSlotEntity> mealSlots;
+
+  /// Kilo: Today's sections in display order, and which are shown.
+  final List<String> todaySectionOrder;
+  final Map<String, bool> todaySectionVisibility;
+
+  /// Kilo: food photos on Today.
+  final bool showFoodPhotos;
+
+  bool isTodaySectionVisible(String id) =>
+      todaySectionVisibility[id] ?? !todaySectionsHiddenByDefault.contains(id);
+
+  MealSlotEntity slotById(String id) =>
+      mealSlots.firstWhere((s) => s.id == id, orElse: () => mealSlots.first);
+
   const ConfigEntity(
     this.hasAcceptedDisclaimer,
     this.hasAcceptedPolicy,
     this.hasAcceptedSendAnonymousData,
     this.appTheme, {
+    this.mealSlots = MealSlotEntity.defaults,
+    this.todaySectionOrder = todaySectionIds,
+    this.todaySectionVisibility = const <String, bool>{},
+    this.showFoodPhotos = true,
     this.usesImperialUnits = false,
     this.usesImperialFoodUnits = false,
     this.usesImperialHeightUnits = false,
@@ -331,6 +367,15 @@ class ConfigEntity extends Equatable {
     dbo.hasAcceptedPolicy,
     dbo.hasAcceptedSendAnonymousData,
     AppThemeEntity.fromAppThemeDBO(dbo.selectedAppTheme),
+    mealSlots: dbo.mealSlots == null || dbo.mealSlots!.isEmpty
+        ? MealSlotEntity.defaults
+        : (dbo.mealSlots!.map(MealSlotEntity.fromDBO).toList()
+            ..sort((a, b) => a.order.compareTo(b.order))),
+    todaySectionOrder: _normaliseTodayOrder(dbo.todaySectionOrder),
+    todaySectionVisibility: dbo.todaySectionVisibility != null
+        ? Map<String, bool>.from(dbo.todaySectionVisibility!)
+        : const <String, bool>{},
+    showFoodPhotos: dbo.showFoodPhotos ?? true,
     usesImperialUnits: dbo.usesImperialUnits ?? false,
     usesImperialFoodUnits:
         dbo.usesImperialFoodUnits ?? (dbo.usesImperialUnits ?? false),
@@ -441,8 +486,23 @@ class ConfigEntity extends Equatable {
   // colour stored" — the platform default kicks in. Anything else is
   // accepted as a 32-bit ARGB int (negative values come from packing the
   // top byte's alpha=0xFF, so don't try to reject them on range).
+  /// Keeps a stored order but adds sections it does not know yet (at
+  /// the end) and drops ids that no longer exist.
+  static List<String> _normaliseTodayOrder(List<String>? stored) {
+    if (stored == null || stored.isEmpty) return todaySectionIds;
+    final known = stored.where(todaySectionIds.contains).toList();
+    for (final id in todaySectionIds) {
+      if (!known.contains(id)) known.add(id);
+    }
+    return known;
+  }
+
   @override
   List<Object?> get props => [
+    mealSlots,
+    todaySectionOrder,
+    todaySectionVisibility,
+    showFoodPhotos,
     hasAcceptedDisclaimer,
     hasAcceptedPolicy,
     hasAcceptedSendAnonymousData,

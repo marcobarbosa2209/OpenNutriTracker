@@ -35,35 +35,46 @@ import 'package:opennutritracker/features/add_meal/domain/meal_items_api.dart';
 void main() {
   for (final contract in _contracts) {
     group(contract.name, () {
-      test('a failing send puts the payload in neither the error nor the log', () async {
-        // The transport throws something that carries the submitted text, the
-        // way a real socket error carries the request it failed on.
-        final client = _FakeClient(
-          throwOnSend: _LeakyException('connection reset while sending $_secret'),
-        );
-
-        final logged = await _logsDuring(() async {
-          await expectLater(
-            contract.build(client).requestItems(
-              content: const MealTextContent(_secret),
-              system: 'system',
+      test(
+        'a failing send puts the payload in neither the error nor the log',
+        () async {
+          // The transport throws something that carries the submitted text, the
+          // way a real socket error carries the request it failed on.
+          final client = _FakeClient(
+            throwOnSend: _LeakyException(
+              'connection reset while sending $_secret',
             ),
-            throwsA(isA<MealInterpreterException>()),
           );
-        });
 
-        final raised = await _raisedBy(contract, client, const MealTextContent(_secret));
-        expect(
-          raised.toString(),
-          isNot(contains(_secret)),
-          reason: 'the exception must not carry what the user typed',
-        );
-        expect(
-          logged.join('\n'),
-          isNot(contains(_secret)),
-          reason: 'a socket error must never be logged with its payload',
-        );
-      });
+          final logged = await _logsDuring(() async {
+            await expectLater(
+              contract
+                  .build(client)
+                  .requestItems(
+                    content: const MealTextContent(_secret),
+                    system: 'system',
+                  ),
+              throwsA(isA<MealInterpreterException>()),
+            );
+          });
+
+          final raised = await _raisedBy(
+            contract,
+            client,
+            const MealTextContent(_secret),
+          );
+          expect(
+            raised.toString(),
+            isNot(contains(_secret)),
+            reason: 'the exception must not carry what the user typed',
+          );
+          expect(
+            logged.join('\n'),
+            isNot(contains(_secret)),
+            reason: 'a socket error must never be logged with its payload',
+          );
+        },
+      );
 
       test('a photo never reaches the error or the log either', () async {
         final client = _FakeClient(
@@ -76,7 +87,9 @@ void main() {
 
         final logged = await _logsDuring(() async {
           await expectLater(
-            contract.build(client).requestItems(content: photo, system: 'system'),
+            contract
+                .build(client)
+                .requestItems(content: photo, system: 'system'),
             throwsA(isA<MealInterpreterException>()),
           );
         });
@@ -103,10 +116,12 @@ void main() {
 
         final logged = await _logsDuring(() async {
           await expectLater(
-            contract.build(client).requestItems(
-              content: const MealTextContent(_secret),
-              system: 'system',
-            ),
+            contract
+                .build(client)
+                .requestItems(
+                  content: const MealTextContent(_secret),
+                  system: 'system',
+                ),
             throwsA(
               isA<MealInterpreterException>().having(
                 (e) => e.toString(),
@@ -154,28 +169,35 @@ void main() {
           ]),
         );
 
-        final result = await contract.build(client).requestItems(
-          content: const MealTextContent('toast'),
-          system: 'system',
-        );
+        final result = await contract
+            .build(client)
+            .requestItems(
+              content: const MealTextContent('toast'),
+              system: 'system',
+            );
 
         expect(result.items, isEmpty);
         expect(result.errors, isNotEmpty);
       });
 
-      test('a reply with no tool call raises rather than reading as empty', () async {
-        // "No food in this photo" is only trustworthy if a model that ignored
-        // the tool call cannot be mistaken for one that answered nothing.
-        final client = _FakeClient(body: contract.noToolCall);
+      test(
+        'a reply with no tool call raises rather than reading as empty',
+        () async {
+          // "No food in this photo" is only trustworthy if a model that ignored
+          // the tool call cannot be mistaken for one that answered nothing.
+          final client = _FakeClient(body: contract.noToolCall);
 
-        await expectLater(
-          contract.build(client).requestItems(
-            content: const MealTextContent('toast'),
-            system: 'system',
-          ),
-          throwsA(isA<MealInterpreterException>()),
-        );
-      });
+          await expectLater(
+            contract
+                .build(client)
+                .requestItems(
+                  content: const MealTextContent('toast'),
+                  system: 'system',
+                ),
+            throwsA(isA<MealInterpreterException>()),
+          );
+        },
+      );
     });
   }
 }
@@ -241,12 +263,13 @@ final _contracts = <_ClientContract>[
   ),
   _ClientContract(
     name: 'OpenAiCompatibleMealItemsApi (OpenRouter)',
-    build: (client, {required timeout}) => OpenAiCompatibleMealItemsApi.openRouter(
-      client,
-      () => 'test-key',
-      model: 'anthropic/claude-haiku-4.5',
-      timeout: timeout,
-    ),
+    build: (client, {required timeout}) =>
+        OpenAiCompatibleMealItemsApi.openRouter(
+          client,
+          () => 'test-key',
+          model: 'anthropic/claude-haiku-4.5',
+          timeout: timeout,
+        ),
     toolReply: (items) => jsonEncode({
       'id': 'gen_1',
       'choices': [
@@ -392,7 +415,9 @@ Future<Object> _raisedBy(
   MealContent content,
 ) async {
   try {
-    await contract.build(client).requestItems(content: content, system: 'system');
+    await contract
+        .build(client)
+        .requestItems(content: content, system: 'system');
   } catch (e) {
     return e;
   }

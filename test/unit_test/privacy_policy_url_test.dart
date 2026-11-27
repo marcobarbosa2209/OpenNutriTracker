@@ -51,16 +51,14 @@ void main() {
       final routedToGerman = S.supportedLocales
           .map((locale) => locale.languageCode)
           .where(
-            (code) => URLConst.privacyPolicyFor(code) ==
-                URLConst.privacyPolicyURLDe,
+            (code) =>
+                URLConst.privacyPolicyFor(code) == URLConst.privacyPolicyURLDe,
           )
           .toList();
 
-      expect(
-        routedToGerman,
-        ['de'],
-        reason: 'only German has a document of its own today',
-      );
+      expect(routedToGerman, [
+        'de',
+      ], reason: 'only German has a document of its own today');
     });
 
     test('an unknown language code does not throw', () {
@@ -98,7 +96,8 @@ void main() {
     expect(
       offenders,
       isEmpty,
-      reason: 'these should call URLConst.privacyPolicyFor(languageCode) '
+      reason:
+          'these should call URLConst.privacyPolicyFor(languageCode) '
           'instead of naming a policy document directly',
     );
   });

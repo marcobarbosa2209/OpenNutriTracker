@@ -123,8 +123,9 @@ void main() {
     });
 
     test('preserves macro nutrients on aggregated and per-ingredient', () {
-      final encoded =
-          SharedRecipePayload.fromRecipe(_testRecipe()).toJsonString();
+      final encoded = SharedRecipePayload.fromRecipe(
+        _testRecipe(),
+      ).toJsonString();
       final decoded = SharedRecipePayload.fromJsonString(encoded);
 
       // 1dp tolerance because we round during compaction.
@@ -144,8 +145,9 @@ void main() {
     });
 
     test('toRecipeEntity rebuilds a valid RecipeEntity', () {
-      final encoded =
-          SharedRecipePayload.fromRecipe(_testRecipe()).toJsonString();
+      final encoded = SharedRecipePayload.fromRecipe(
+        _testRecipe(),
+      ).toJsonString();
       final decoded = SharedRecipePayload.fromJsonString(encoded);
       final reconstructed = decoded.toRecipeEntity();
 
@@ -153,8 +155,10 @@ void main() {
       expect(reconstructed.ingredients, hasLength(2));
       // Ingredient meals get fresh UUID codes since they're snapshots.
       expect(reconstructed.ingredients.first.snapshotMeal.code, isNotNull);
-      expect(reconstructed.ingredients.first.snapshotMeal.source,
-          MealSourceEntity.custom);
+      expect(
+        reconstructed.ingredients.first.snapshotMeal.source,
+        MealSourceEntity.custom,
+      );
     });
 
     // #1194: the wire format had no override flag, so a shared recipe with a
@@ -162,8 +166,7 @@ void main() {
     group('a total weight entered by hand', () {
       test('is recognised after the round trip', () {
         // 300 g of ingredients, cooked down to 240 g.
-        final decoded =
-            _roundTrip(_testRecipe().copyWith(totalWeightG: 240));
+        final decoded = _roundTrip(_testRecipe().copyWith(totalWeightG: 240));
 
         expect(decoded.totalWeightOverridden, isTrue);
       });
@@ -171,8 +174,7 @@ void main() {
       test('survives the save, and nutrition is spread over it', () async {
         final repo = _FakeRecipeRepository();
         final save = SaveRecipeUseCase(repo, ComputeRecipeNutritionUseCase());
-        final decoded =
-            _roundTrip(_testRecipe().copyWith(totalWeightG: 240));
+        final decoded = _roundTrip(_testRecipe().copyWith(totalWeightG: 240));
 
         await save.save(
           decoded.toRecipeEntity(),
@@ -182,8 +184,10 @@ void main() {
         final saved = repo.saved.single;
         expect(saved.totalWeightG, 240);
         // 200 g flour at 340 + 100 g sugar at 390 = 1070 kcal over 240 g.
-        expect(saved.aggregatedNutrimentsPer100.energyKcal100,
-            closeTo(445.8, 0.1));
+        expect(
+          saved.aggregatedNutrimentsPer100.energyKcal100,
+          closeTo(445.8, 0.1),
+        );
       });
 
       test('an untouched total is not mistaken for one', () {
@@ -195,21 +199,29 @@ void main() {
         // as 100 — 0.1 g apart without anybody having typed anything.
         final base = _testRecipe();
         final third = base.ingredients.first.copyWith(convertedAmountG: 33.333);
-        final decoded = _roundTrip(base.copyWith(
-          ingredients: [third, third, third],
-          totalWeightG: 99.999,
-        ));
+        final decoded = _roundTrip(
+          base.copyWith(
+            ingredients: [third, third, third],
+            totalWeightG: 99.999,
+          ),
+        );
 
-        expect(decoded.totalWeightG - decoded.ingredients
-            .fold<double>(0, (sum, i) => sum + i.convertedAmountG), isNonZero);
+        expect(
+          decoded.totalWeightG -
+              decoded.ingredients.fold<double>(
+                0,
+                (sum, i) => sum + i.convertedAmountG,
+              ),
+          isNonZero,
+        );
         expect(decoded.totalWeightOverridden, isFalse);
       });
 
       test('travels as a trailing flag the older layout lacks', () {
         final base = _testRecipe();
-        final typed =
-            SharedRecipePayload.fromRecipe(base.copyWith(totalWeightG: 240))
-                .toJsonArray();
+        final typed = SharedRecipePayload.fromRecipe(
+          base.copyWith(totalWeightG: 240),
+        ).toJsonArray();
         final untouched = SharedRecipePayload.fromRecipe(base).toJsonArray();
 
         // Elements 0-6 keep their places, so older readers, which take
@@ -225,8 +237,7 @@ void main() {
         // would put down to rounding; the flag says it was typed.
         final repo = _FakeRecipeRepository();
         final save = SaveRecipeUseCase(repo, ComputeRecipeNutritionUseCase());
-        final decoded =
-            _roundTrip(_testRecipe().copyWith(totalWeightG: 299.9));
+        final decoded = _roundTrip(_testRecipe().copyWith(totalWeightG: 299.9));
 
         expect(decoded.totalWeightOverridden, isTrue);
         await save.save(
@@ -239,7 +250,8 @@ void main() {
       test('keeps its flag inside a shared meal', () {
         final item = SharedMealRecipeItem(
           recipe: SharedRecipePayload.fromRecipe(
-              _testRecipe().copyWith(totalWeightG: 299.9)),
+            _testRecipe().copyWith(totalWeightG: 299.9),
+          ),
           amount: 150,
           unit: 'g',
         );
@@ -254,8 +266,9 @@ void main() {
         // What an older app version sends: the same array, ending at the
         // ingredients.
         SharedRecipePayload legacy(double totalWeightG) {
-          final array =
-              SharedRecipePayload.fromRecipe(_testRecipe()).toJsonArray();
+          final array = SharedRecipePayload.fromRecipe(
+            _testRecipe(),
+          ).toJsonArray();
           array[4] = totalWeightG;
           final json = jsonEncode(array.sublist(0, 7));
           return SharedRecipePayload.fromJsonString(
@@ -265,8 +278,7 @@ void main() {
 
         test('still imports, read off the numbers', () async {
           final repo = _FakeRecipeRepository();
-          final save =
-              SaveRecipeUseCase(repo, ComputeRecipeNutritionUseCase());
+          final save = SaveRecipeUseCase(repo, ComputeRecipeNutritionUseCase());
           final decoded = legacy(240);
 
           expect(decoded.totalWeightOverrideFlag, isNull);
@@ -294,31 +306,34 @@ void main() {
 
     test('throws on unsupported version', () {
       // Manually craft a payload with version 99
-      final fakeJson = '[99,"name",null,null,100,[null,null,null,null,null,null,null],[]]';
+      final fakeJson =
+          '[99,"name",null,null,100,[null,null,null,null,null,null,null],[]]';
       expect(
         () => SharedRecipePayload.fromJsonString(fakeJson),
         throwsA(isA<SharedRecipeParseException>()),
       );
     });
 
-    test('oversized decompressed payload throws SharedRecipeParseException',
-        () {
-      // 1 MiB of repeated bytes compresses to ~1 KiB but expands well
-      // past the 64 KiB cap. A malicious QR could in principle ship
-      // something like this; the cap keeps the parse predictable.
-      final blob = List<int>.filled(1024 * 1024, 0x42);
-      final compressed = gzip.encode(blob);
-      final raw = base64Url.encode(compressed);
-      expect(
-        () => SharedRecipePayload.fromJsonString(raw),
-        throwsA(
-          isA<SharedRecipeParseException>().having(
-            (e) => e.message,
-            'message',
-            contains('too large'),
+    test(
+      'oversized decompressed payload throws SharedRecipeParseException',
+      () {
+        // 1 MiB of repeated bytes compresses to ~1 KiB but expands well
+        // past the 64 KiB cap. A malicious QR could in principle ship
+        // something like this; the cap keeps the parse predictable.
+        final blob = List<int>.filled(1024 * 1024, 0x42);
+        final compressed = gzip.encode(blob);
+        final raw = base64Url.encode(compressed);
+        expect(
+          () => SharedRecipePayload.fromJsonString(raw),
+          throwsA(
+            isA<SharedRecipeParseException>().having(
+              (e) => e.message,
+              'message',
+              contains('too large'),
+            ),
           ),
-        ),
-      );
-    });
+        );
+      },
+    );
   });
 }

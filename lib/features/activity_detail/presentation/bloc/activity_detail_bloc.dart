@@ -11,7 +11,6 @@ import 'package:opennutritracker/core/domain/usecase/get_custom_activity_templat
 import 'package:opennutritracker/core/domain/usecase/get_kcal_goal_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_macro_goal_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_user_usecase.dart';
-import 'package:opennutritracker/core/utils/calc/macro_calc.dart';
 import 'package:opennutritracker/core/utils/calc/met_calc.dart';
 import 'package:opennutritracker/core/utils/id_generator.dart';
 import 'package:opennutritracker/core/utils/tracked_day_lock.dart';
@@ -50,11 +49,7 @@ class ActivityDetailBloc
       final user = await _getUserUsecase.getUserData();
       final totalBurnedKcal = isCustom
           ? 0.0
-          : getTotalKcalBurned(
-              user,
-              event.physicalActivity,
-              quantityDefault,
-            );
+          : getTotalKcalBurned(user, event.physicalActivity, quantityDefault);
 
       emit(
         ActivityDetailLoadedState(
@@ -103,7 +98,7 @@ class ActivityDetailBloc
     );
   }
 
-  /// Completes once the activity and its goal credit are stored, so a
+  /// Completes once the activity is stored, so a
   /// caller refreshes after it: the write can wait for the tracked-day
   /// lock behind a reconciliation, a profile switch or an import (#1317).
   Future<void> persistActivity(
@@ -129,21 +124,19 @@ class ActivityDetailBloc
       userKcal: isCustom ? parsedQuantity : null,
     );
 
-    // The entry and its goal credit together, so no reconciliation or
-    // boundary move lands between them (#1317).
+    // Activities never change the day's goals; the day row is only
+    // created if absent so the diary has a column for it.
     await withTrackedDayLockOnProfile(() async {
       await _addUserActivityUsecase.addUserActivity(userActivityEntity);
-      await _updateTrackedDay(day, burnedKcal);
+      await _ensureTrackedDay(day);
     });
   }
 
-  Future<void> _updateTrackedDay(DateTime day, double caloriesBurned) async {
+  Future<void> _ensureTrackedDay(DateTime day) async {
     final hasTrackedDay = await _addTrackedDayUsecase.hasTrackedDay(day);
     if (!hasTrackedDay) {
       // If the tracked day does not exist, create a new one
-      final totalKcalGoal = await _getKcalGoalUsecase.getKcalGoal(
-        totalKcalActivitiesParam: 0,
-      ); // Exclude persisted activities
+      final totalKcalGoal = await _getKcalGoalUsecase.getKcalGoal();
       final totalCarbsGoal = await _getMacroGoalUsecase.getCarbsGoal(
         totalKcalGoal,
       );
@@ -162,17 +155,5 @@ class ActivityDetailBloc
         totalProteinGoal,
       );
     }
-
-    final carbsIncrease = MacroCalc.getTotalCarbsGoal(caloriesBurned);
-    final fatIncrease = MacroCalc.getTotalFatsGoal(caloriesBurned);
-    final proteinIncrease = MacroCalc.getTotalProteinsGoal(caloriesBurned);
-
-    await _addTrackedDayUsecase.increaseDayCalorieGoal(day, caloriesBurned);
-    await _addTrackedDayUsecase.increaseDayMacroGoals(
-      day,
-      carbsAmount: carbsIncrease,
-      fatAmount: fatIncrease,
-      proteinAmount: proteinIncrease,
-    );
   }
 }

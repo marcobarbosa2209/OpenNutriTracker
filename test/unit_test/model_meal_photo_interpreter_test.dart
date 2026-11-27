@@ -442,7 +442,11 @@ void main() {
           throwsA(
             isA<MealInterpreterException>()
                 .having((e) => e.statusCode, 'statusCode', 401)
-                .having((e) => e.failure, 'failure', MealInterpreterFailure.auth),
+                .having(
+                  (e) => e.failure,
+                  'failure',
+                  MealInterpreterFailure.auth,
+                ),
           ),
         );
       },
@@ -505,12 +509,11 @@ void main() {
       await expectLater(
         interpreterWith(client).interpret(_photo),
         throwsA(
-          isA<MealInterpreterException>()
-              .having(
-                (e) => e.failure,
-                'failure',
-                MealInterpreterFailure.transient,
-              ),
+          isA<MealInterpreterException>().having(
+            (e) => e.failure,
+            'failure',
+            MealInterpreterFailure.transient,
+          ),
         ),
       );
     });

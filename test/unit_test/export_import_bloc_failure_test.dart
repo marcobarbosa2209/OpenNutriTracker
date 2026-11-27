@@ -185,7 +185,6 @@ ExportImportBloc _bloc({
       GetKcalGoalUsecase(
         UserRepository(UserDataSource(_provider)),
         configRepository,
-        userActivityRepository,
       ),
       GetMacroGoalUsecase(configRepository),
       customMealDataSource,

@@ -31,7 +31,6 @@ import 'package:opennutritracker/core/domain/usecase/get_tracked_day_usecase.dar
 import 'package:opennutritracker/core/domain/usecase/get_user_activity_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/log_user_activity_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/set_day_boundary_usecase.dart';
-import 'package:opennutritracker/core/utils/calc/macro_calc.dart';
 import 'package:opennutritracker/core/utils/tracked_day_reconciler.dart';
 import 'package:opennutritracker/features/add_meal/data/repository/products_repository.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
@@ -55,7 +54,6 @@ class _FakeKcalGoal extends Fake implements GetKcalGoalUsecase {
   @override
   Future<double> getKcalGoal({
     dynamic userEntity,
-    double? totalKcalActivitiesParam,
     double? kcalUserAdjustment,
   }) async => 2000;
 }
@@ -70,7 +68,6 @@ class _GatedKcalGoal extends _FakeKcalGoal {
   @override
   Future<double> getKcalGoal({
     dynamic userEntity,
-    double? totalKcalActivitiesParam,
     double? kcalUserAdjustment,
   }) async {
     if (!reached.isCompleted) reached.complete();
@@ -232,17 +229,6 @@ void main() {
     PhysicalActivityFixtures.moderateBicycling,
   );
 
-  /// A walk the health import filed, which it marks with the platform's
-  /// record id.
-  UserActivityEntity importedActivityAt(DateTime at) => UserActivityEntity(
-    'import-${at.microsecondsSinceEpoch}',
-    30,
-    150,
-    at,
-    PhysicalActivityFixtures.moderateBicycling,
-    externalId: 'hc-${at.microsecondsSinceEpoch}',
-  );
-
   /// The boundary, in minutes, the profile's rows are on record as keyed by.
   int? recordedOffset() =>
       ConfigDataSource(db).getConfigNow().trackedDaysOffsetMinutes;
@@ -268,7 +254,7 @@ void main() {
       expect(day.intakes, 1);
       expect(day.activities, 1);
       expect(day.row!.caloriesTracked, 200);
-      expect(day.row!.calorieGoal, 2150);
+      expect(day.row!.calorieGoal, 2000, reason: 'activities add no goal');
     });
   });
 
@@ -295,15 +281,15 @@ void main() {
       expect(nextDay.row, isNull, reason: 'nothing is listed on the 5th');
     });
 
-    test('an activity logged from Home at 02:00 raises the goal of the day '
-        'the Diary lists it under', () async {
+    test('an activity logged from Home at 02:00 gets the row of the day '
+        'the Diary lists it under, goal unchanged', () async {
       final at = DateTime(2026, 10, 5, 2);
       await logActivity.logActivity(activityAt(at), day: at);
 
       final day = await diaryDay(DateTime.utc(2026, 10, 4), boundaryHours: 4);
       expect(day.activities, 1);
       expect(day.row, isNotNull);
-      expect(day.row!.calorieGoal, 2150);
+      expect(day.row!.calorieGoal, 2000);
       expect(
         (await diaryDay(DateTime.utc(2026, 10, 5), boundaryHours: 4)).row,
         isNull,
@@ -469,52 +455,6 @@ void main() {
       expect(day.row!.caloriesTracked, 200);
       expect(totalTracked(), 200);
     });
-
-    test('a row holding only an activity\'s goal credit moves with the '
-        'activity, which is credited once', () async {
-      // Logged from the activity screen at 02:00: listed on the 4th, but
-      // the old keying raised the goal of a row for the 5th, which counts
-      // no calories.
-      final at = DateTime(2026, 10, 5, 2);
-      await activityRepository.addUserActivity(activityAt(at));
-      await trackedDayBox.put(
-        '2026-10-05',
-        legacyRow(at, kcal: 0)
-          ..calorieGoal += 150
-          ..carbsGoal = 225 + MacroCalc.getTotalCarbsGoal(150),
-      );
-
-      expect(await reconcile(), 2);
-
-      // Nothing is listed on the 5th: its row keeps its base goal, the
-      // walk's credit gone with the walk.
-      expectKeptEmpty('2026-10-05', calorieGoal: 1800);
-      expect(trackedDayBox.get('2026-10-05')!.carbsGoal, closeTo(225, 1e-9));
-      final day = await diaryDay(DateTime.utc(2026, 10, 4), boundaryHours: 4);
-      expect(day.activities, 1);
-      expect(day.row!.calorieGoal, 1950, reason: '1800 plus the walk, once');
-      expect(day.row!.carbsGoal, 225 + MacroCalc.getTotalCarbsGoal(150));
-      expect(totalTracked(), 0);
-      expect(recordedOffset(), 240);
-    });
-
-    test('an imported workout\'s credit stays where the import put it, on '
-        'the day it is listed under', () async {
-      // Unlike the other writers, the import credited a workout's logical
-      // day on older builds too.
-      final at = DateTime(2026, 10, 5, 2);
-      await activityRepository.addUserActivity(importedActivityAt(at));
-      await addLoggedIntake('toast', DateTime(2026, 10, 4, 12));
-      await trackedDayBox.put(
-        '2026-10-04',
-        legacyRow(DateTime(2026, 10, 4))..calorieGoal += 150,
-      );
-
-      expect(await reconcile(), 0);
-
-      expect(trackedDayBox.get('2026-10-04')!.calorieGoal, 1950);
-      expect(trackedDayBox.length, 1);
-    });
   });
 
   group('a profile an older build left without any row', () {
@@ -523,8 +463,8 @@ void main() {
     Future<TrackedDayGoals> currentGoals() async =>
         (kcal: 2000.0, carbs: 250.0, fat: 70.0, protein: 100.0);
 
-    test('gets the row of a day with entries, from the current goal raised '
-        'by its activity, totals summed from its entries', () async {
+    test('gets the row of a day with entries, from the current goal, '
+        'totals summed from its entries', () async {
       await addLoggedIntake('legacy-toast', label);
       await activityRepository.addUserActivity(activityAt(label));
       expect(await getTrackedDay.getTrackedDay(label), isNull);
@@ -534,8 +474,8 @@ void main() {
       final row = (await diaryDay(label)).row!;
       expect(row.caloriesTracked, 200);
       expect(row.carbsTracked, 40);
-      expect(row.calorieGoal, 2150);
-      expect(row.carbsGoal, 250 + MacroCalc.getTotalCarbsGoal(150));
+      expect(row.calorieGoal, 2000);
+      expect(row.carbsGoal, 250);
     });
 
     test('a day with nothing logged stays without a row', () async {
@@ -545,8 +485,7 @@ void main() {
   });
 
   group('a profile that was not active when the boundary moved', () {
-    test('has its activity energy moved on activation, not credited '
-        'twice', () async {
+    test('keeps its goals on activation: activities never move them', () async {
       // Activated under the 00:00 boundary, which goes on record.
       await reconcile();
       expect(recordedOffset(), 0);
@@ -556,14 +495,14 @@ void main() {
       // Another profile moves the app-wide boundary; these rows stay put.
       await setBoundary(4);
 
-      expect(await reconcile(), 2);
+      expect(await reconcile(), 0);
 
       final day = await diaryDay(DateTime.utc(2026, 10, 4), boundaryHours: 4);
       expect(day.activities, 1);
-      expect(day.row!.calorieGoal, 2150, reason: '2000 plus the walk, once');
+      expect(day.row!.calorieGoal, 2000, reason: 'the walk adds no goal');
       expect(day.row!.caloriesTracked, 200);
-      // The 5th has nothing listed: its row is back at the base goal and
-      // draws no marker.
+      // The 5th has nothing listed: its row keeps its goal and draws no
+      // marker.
       expectKeptEmpty('2026-10-05', calorieGoal: 2000);
       expect(recordedOffset(), 240);
       expect(await reconcile(), 0);
@@ -621,29 +560,32 @@ void main() {
       expect(await reconcile(), 0, reason: 'activation finds nothing to do');
     });
 
-    test('moves the energy an activity burned with it, and back', () async {
-      final at = DateTime(2026, 10, 5, 2);
-      await addFood(DateTime(2026, 10, 4, 12));
-      await logActivity.logActivity(activityAt(at), day: at);
+    test(
+      'leaves the goals alone when an activity moves with it, and back',
+      () async {
+        final at = DateTime(2026, 10, 5, 2);
+        await addFood(DateTime(2026, 10, 4, 12));
+        await logActivity.logActivity(activityAt(at), day: at);
 
-      await setDayBoundary.setDayBoundary(4, 0);
+        await setDayBoundary.setDayBoundary(4, 0);
 
-      final day = await diaryDay(DateTime.utc(2026, 10, 4), boundaryHours: 4);
-      expect(day.activities, 1);
-      expect(day.row!.calorieGoal, 2150);
-      // The walk's credit moved off the 5th, whose row keeps its base goal.
-      expectKeptEmpty('2026-10-05', calorieGoal: 2000);
+        final day = await diaryDay(DateTime.utc(2026, 10, 4), boundaryHours: 4);
+        expect(day.activities, 1);
+        expect(day.row!.calorieGoal, 2000);
+        // The 5th's row keeps its goal.
+        expectKeptEmpty('2026-10-05', calorieGoal: 2000);
 
-      await setDayBoundary.setDayBoundary(0, 0);
+        await setDayBoundary.setDayBoundary(0, 0);
 
-      final back = await diaryDay(DateTime.utc(2026, 10, 4));
-      expect(back.row!.calorieGoal, 2000);
-      expect(back.row!.caloriesTracked, 200);
-      final nextDay = await diaryDay(DateTime.utc(2026, 10, 5));
-      expect(nextDay.activities, 1);
-      expect(nextDay.row!.calorieGoal, 2150);
-      expect(nextDay.row!.caloriesTracked, 0);
-    });
+        final back = await diaryDay(DateTime.utc(2026, 10, 4));
+        expect(back.row!.calorieGoal, 2000);
+        expect(back.row!.caloriesTracked, 200);
+        final nextDay = await diaryDay(DateTime.utc(2026, 10, 5));
+        expect(nextDay.activities, 1);
+        expect(nextDay.row!.calorieGoal, 2000);
+        expect(nextDay.row!.caloriesTracked, 0);
+      },
+    );
 
     test('a day that keeps entries of its own keeps its row', () async {
       await addFood(DateTime(2026, 10, 5, 2));
@@ -760,8 +702,8 @@ void main() {
       expect(totalTracked(), 400);
     });
 
-    test('an activity logged across a boundary move raises one goal, '
-        'once', () async {
+    test('an activity logged across a boundary move leaves the goal '
+        'unchanged', () async {
       await addFood(DateTime(2026, 10, 4, 12));
       final gate = _GatedKcalGoal();
       final logHeld = LogUserActivityUsecase(
@@ -774,15 +716,14 @@ void main() {
       final at = DateTime(2026, 10, 5, 2);
       final logging = logHeld.logActivity(activityAt(at), day: at);
       await gate.reached.future;
-      expect(activityBox.length, 1, reason: 'stored, its goal not raised');
+      expect(activityBox.length, 1, reason: 'stored, its day not yet created');
       final moving = setDayBoundary.setDayBoundary(4, 0);
       gate.release.complete();
       await Future.wait([logging, moving]);
 
       final day = await diaryDay(DateTime.utc(2026, 10, 4), boundaryHours: 4);
       expect(day.activities, 1);
-      expect(day.row!.calorieGoal, 2150, reason: 'not 2300');
-      // The walk's credit left the 5th with the walk.
+      expect(day.row!.calorieGoal, 2000, reason: 'activities add no goal');
       expectKeptEmpty('2026-10-05', calorieGoal: 2000);
     });
 

@@ -14,6 +14,7 @@ import 'package:opennutritracker/core/data/dbo/intake_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/intake_type_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/meal_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/meal_nutriments_dbo.dart';
+import 'package:opennutritracker/core/data/dbo/meal_slot_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/physical_activity_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/profile_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/recipe_dbo.dart';
@@ -38,6 +39,7 @@ extension HiveRegistrar on HiveInterface {
     registerAdapter(IntakeTypeDBOAdapter());
     registerAdapter(MealDBOAdapter());
     registerAdapter(MealNutrimentsDBOAdapter());
+    registerAdapter(MealSlotDBOAdapter());
     registerAdapter(MealSourceDBOAdapter());
     registerAdapter(PhysicalActivityDBOAdapter());
     registerAdapter(PhysicalActivityTypeDBOAdapter());
@@ -67,6 +69,7 @@ extension IsolatedHiveRegistrar on IsolatedHiveInterface {
     registerAdapter(IntakeTypeDBOAdapter());
     registerAdapter(MealDBOAdapter());
     registerAdapter(MealNutrimentsDBOAdapter());
+    registerAdapter(MealSlotDBOAdapter());
     registerAdapter(MealSourceDBOAdapter());
     registerAdapter(PhysicalActivityDBOAdapter());
     registerAdapter(PhysicalActivityTypeDBOAdapter());

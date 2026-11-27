@@ -357,10 +357,7 @@ void main() {
       final openai =
           mealItemsApiFor(
                 CapturingClient(),
-                const AiSelection(
-                  provider: AiProvider.openai,
-                  apiKey: 'sk-oa',
-                ),
+                const AiSelection(provider: AiProvider.openai, apiKey: 'sk-oa'),
               )
               as OpenAiMealItemsApi;
 

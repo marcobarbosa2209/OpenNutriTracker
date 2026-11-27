@@ -9,14 +9,6 @@ class AddTrackedDayUsecase {
     await _trackedDayRepository.updateDayCalorieGoal(day, calorieGoal);
   }
 
-  Future<void> increaseDayCalorieGoal(DateTime day, double amount) async {
-    await _trackedDayRepository.increaseDayCalorieGoal(day, amount);
-  }
-
-  Future<void> reduceDayCalorieGoal(DateTime day, double amount) async {
-    await _trackedDayRepository.reduceDayCalorieGoal(day, amount);
-  }
-
   Future<bool> hasTrackedDay(DateTime day) async {
     return await _trackedDayRepository.hasTrackedDay(day);
   }
@@ -85,34 +77,6 @@ class AddTrackedDayUsecase {
     );
   }
 
-  Future<void> increaseDayMacroGoals(
-    DateTime day, {
-    double? carbsAmount,
-    double? fatAmount,
-    double? proteinAmount,
-  }) async {
-    await _trackedDayRepository.increaseDayMacroGoal(
-      day,
-      carbGoal: carbsAmount,
-      fatGoal: fatAmount,
-      proteinGoal: proteinAmount,
-    );
-  }
-
-  Future<void> reduceDayMacroGoals(
-    DateTime day, {
-    double? carbsAmount,
-    double? fatAmount,
-    double? proteinAmount,
-  }) async {
-    await _trackedDayRepository.reduceDayMacroGoal(
-      day,
-      carbGoal: carbsAmount,
-      fatGoal: fatAmount,
-      proteinGoal: proteinAmount,
-    );
-  }
-
   Future<void> addDayMacrosTracked(
     DateTime day, {
     double? carbsTracked,
@@ -147,6 +111,26 @@ class AddTrackedDayUsecase {
   /// reference". Covers the original three (fibre / sat fat / sugars)
   /// plus the seven follow-up nutrients (sodium, calcium, iron,
   /// potassium, vitamin D, vitamin B12, magnesium).
+  /// Kilo: the day's note. Creates the day row first if needed, with the
+  /// goals given (the same ones Today shows).
+  Future<void> setDayNote(
+    DateTime day,
+    String? note, {
+    required double kcalGoal,
+    required double carbsGoal,
+    required double fatGoal,
+    required double proteinGoal,
+  }) async {
+    await _trackedDayRepository.addNewTrackedDayIfAbsent(
+      day,
+      kcalGoal,
+      carbsGoal,
+      fatGoal,
+      proteinGoal,
+    );
+    await _trackedDayRepository.setDayNote(day, note);
+  }
+
   Future<void> updateDayNutrientGoals(
     DateTime day, {
     double? fibreGoal,

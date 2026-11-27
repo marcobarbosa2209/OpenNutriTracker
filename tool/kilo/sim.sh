@@ -6,7 +6,7 @@
 #   tool/kilo/sim.sh dark|light       switch the simulator appearance
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-UDID="${KILO_SIM:-$(xcrun simctl list devices | grep 'Kilo - iPhone 16e' | grep -oE '[0-9A-F-]{36}' | head -1)}"
+UDID="${KILO_SIM:-$(xcrun simctl list devices | grep 'Kilo - iPhone 18 Pro' | grep -oE '[0-9A-F-]{36}' | head -1)}"
 SHOTS="${KILO_SHOTS:-/tmp/kilo-shots}"
 BID=com.opennutritracker.ont.opennutritracker.develop
 mkdir -p "$SHOTS"

@@ -1108,18 +1108,19 @@ void main() {
       final selection = await storage.readSelection();
 
       final client = _UrlCapturingClient();
-      await mealItemsApiFor(client, selection!).requestItems(
-        content: const MealTextContent('toast'),
-        system: 'system',
-      );
+      await mealItemsApiFor(
+        client,
+        selection!,
+      ).requestItems(content: const MealTextContent('toast'), system: 'system');
 
       expect(
         client.url.toString(),
         'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
       );
       expect(
-        AiCredentialStorage.resolveModelsEndpoint(selection.endpoint!)
-            .toString(),
+        AiCredentialStorage.resolveModelsEndpoint(
+          selection.endpoint!,
+        ).toString(),
         'https://generativelanguage.googleapis.com/v1beta/openai/models',
       );
     });
@@ -1147,23 +1148,25 @@ void main() {
 
       final selection = await storage.readSelection();
       final client = _UrlCapturingClient();
-      await mealItemsApiFor(client, selection!).requestItems(
-        content: const MealTextContent('toast'),
-        system: 'system',
-      );
+      await mealItemsApiFor(
+        client,
+        selection!,
+      ).requestItems(content: const MealTextContent('toast'), system: 'system');
 
       expect(
         client.url.toString(),
         'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
       );
       expect(
-        AiCredentialStorage.resolveModelsEndpoint(selection.endpoint!)
-            .toString(),
+        AiCredentialStorage.resolveModelsEndpoint(
+          selection.endpoint!,
+        ).toString(),
         'https://generativelanguage.googleapis.com/v1beta/openai/models',
       );
       expect(
-        AiCredentialStorage.resolveModelsEndpoint(backing.store[slot]!)
-            .toString(),
+        AiCredentialStorage.resolveModelsEndpoint(
+          backing.store[slot]!,
+        ).toString(),
         'https://generativelanguage.googleapis.com/v1beta/openai/models',
         reason: 'the old stored form derives the same model-list route',
       );

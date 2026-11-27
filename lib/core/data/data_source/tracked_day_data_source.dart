@@ -105,26 +105,6 @@ class TrackedDayDataSource {
     }
   }
 
-  Future<void> increaseDayCalorieGoal(DateTime day, double amount) async {
-    log.fine('Increasing tracked day total calories');
-    final updateDay = await getTrackedDay(day);
-
-    if (updateDay != null) {
-      updateDay.calorieGoal += amount;
-      await updateDay.save();
-    }
-  }
-
-  Future<void> reduceDayCalorieGoal(DateTime day, double amount) async {
-    log.fine('Reducing tracked day total calories');
-    final updateDay = await getTrackedDay(day);
-
-    if (updateDay != null) {
-      updateDay.calorieGoal -= amount;
-      await updateDay.save();
-    }
-  }
-
   Future<void> addDayCaloriesTracked(DateTime day, double addCalories) async {
     log.fine('Adding new tracked day calories');
     final updateDay = await getTrackedDay(day);
@@ -167,52 +147,6 @@ class TrackedDayDataSource {
       }
       if (proteinGoal != null) {
         updateDay.proteinGoal = proteinGoal;
-      }
-      await updateDay.save();
-    }
-  }
-
-  Future<void> increaseDayMacroGoal(
-    DateTime day, {
-    double? carbsAmount,
-    double? fatAmount,
-    double? proteinAmount,
-  }) async {
-    log.fine('Increasing tracked day macro goals');
-    final updateDay = await getTrackedDay(day);
-
-    if (updateDay != null) {
-      if (carbsAmount != null) {
-        updateDay.carbsGoal = (updateDay.carbsGoal ?? 0) + carbsAmount;
-      }
-      if (fatAmount != null) {
-        updateDay.fatGoal = (updateDay.fatGoal ?? 0) + fatAmount;
-      }
-      if (proteinAmount != null) {
-        updateDay.proteinGoal = (updateDay.proteinGoal ?? 0) + proteinAmount;
-      }
-      await updateDay.save();
-    }
-  }
-
-  Future<void> reduceDayMacroGoal(
-    DateTime day, {
-    double? carbsAmount,
-    double? fatAmount,
-    double? proteinAmount,
-  }) async {
-    log.fine('Reducing tracked day macro goals');
-    final updateDay = await getTrackedDay(day);
-
-    if (updateDay != null) {
-      if (carbsAmount != null) {
-        updateDay.carbsGoal = (updateDay.carbsGoal ?? 0) - carbsAmount;
-      }
-      if (fatAmount != null) {
-        updateDay.fatGoal = (updateDay.fatGoal ?? 0) - fatAmount;
-      }
-      if (proteinAmount != null) {
-        updateDay.proteinGoal = (updateDay.proteinGoal ?? 0) - proteinAmount;
       }
       await updateDay.save();
     }
@@ -282,6 +216,15 @@ class TrackedDayDataSource {
   // Save could never actually clear a custom goal back to the
   // default. When true, every argument is written verbatim, nulls
   // included, bypassing the per-field null-skip below.
+  /// Kilo: sets (or clears, with null or blank) the day's note. The day
+  /// row must exist.
+  Future<void> setDayNote(DateTime day, String? note) async {
+    final updateDay = await getTrackedDay(day);
+    if (updateDay == null) return;
+    updateDay.note = (note == null || note.trim().isEmpty) ? null : note.trim();
+    await updateDay.save();
+  }
+
   Future<void> updateDayNutrientGoals(
     DateTime day, {
     double? fibreGoal,

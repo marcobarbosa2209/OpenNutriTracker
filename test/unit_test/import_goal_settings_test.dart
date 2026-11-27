@@ -260,7 +260,6 @@ void main() {
     kcalGoal = GetKcalGoalUsecase(
       UserRepository(UserDataSource(provider)),
       configRepository,
-      activities,
     );
     macroGoal = GetMacroGoalUsecase(configRepository);
     settingsBloc = SettingsBloc(

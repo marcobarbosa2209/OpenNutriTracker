@@ -18,9 +18,14 @@ void main() {
     test('a gap breaks the run; longest is the best span', () {
       // on track 1-3, off 4, on 5-9, off 10 (today off)
       final onTrack = {
-        _d(2026, 5, 1), _d(2026, 5, 2), _d(2026, 5, 3),
-        _d(2026, 5, 5), _d(2026, 5, 6), _d(2026, 5, 7),
-        _d(2026, 5, 8), _d(2026, 5, 9),
+        _d(2026, 5, 1),
+        _d(2026, 5, 2),
+        _d(2026, 5, 3),
+        _d(2026, 5, 5),
+        _d(2026, 5, 6),
+        _d(2026, 5, 7),
+        _d(2026, 5, 8),
+        _d(2026, 5, 9),
       };
       final s = streakStats(onTrack, start, today);
       expect(s.longest, 5); // 5..9

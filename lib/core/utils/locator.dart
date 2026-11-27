@@ -121,6 +121,7 @@ import 'package:opennutritracker/features/fasting/domain/usecase/complete_fastin
 import 'package:opennutritracker/features/fasting/domain/usecase/get_active_fasting_session_usecase.dart';
 import 'package:opennutritracker/features/fasting/domain/usecase/start_fasting_usecase.dart';
 import 'package:opennutritracker/features/fasting/presentation/bloc/fasting_bloc.dart';
+import 'package:opennutritracker/features/today/presentation/bloc/today_cubit.dart';
 import 'package:opennutritracker/features/home/presentation/bloc/home_bloc.dart';
 import 'package:opennutritracker/features/meal_detail/presentation/bloc/meal_detail_bloc.dart';
 import 'package:opennutritracker/features/onboarding/presentation/bloc/onboarding_bloc.dart';
@@ -273,6 +274,31 @@ Future<void> initLocator() async {
       calorieWidgetStore: locator<CalorieWidgetStore>(),
     ),
   );
+  // Kilo: Today. Reloads whenever ONT's HomeBloc reloads, so every screen
+  // that already refreshes home after a write refreshes Today too.
+  locator.registerLazySingleton<TodayCubit>(() {
+    final cubit = TodayCubit(
+      locator(),
+      locator(),
+      locator(),
+      locator(),
+      locator(),
+      locator(),
+      locator(),
+      locator(),
+      locator(),
+      locator(),
+      locator(),
+      locator(),
+      locator(),
+    );
+    final home = locator<HomeBloc>();
+    final sub = home.stream.listen((_) {
+      if (cubit.state.data != null) cubit.load();
+    });
+    cubit.stream.drain<void>().whenComplete(sub.cancel);
+    return cubit;
+  });
   locator.registerLazySingleton(
     () => DiaryBloc(locator(), locator(), locator()),
   );
@@ -555,11 +581,9 @@ Future<void> initLocator() async {
   locator.registerLazySingleton<DeleteWaterIntakeUsecase>(
     () => DeleteWaterIntakeUsecase(locator()),
   );
+  locator.registerLazySingleton(() => GetKcalGoalUsecase(locator(), locator()));
   locator.registerLazySingleton(
-    () => GetKcalGoalUsecase(locator(), locator(), locator()),
-  );
-  locator.registerLazySingleton(
-    () => GetKcalGoalBreakdownUsecase(locator(), locator(), locator()),
+    () => GetKcalGoalBreakdownUsecase(locator(), locator()),
   );
   locator.registerLazySingleton(() => GetMacroGoalUsecase(locator()));
   locator.registerLazySingleton(
@@ -750,9 +774,7 @@ Future<void> initLocator() async {
 /// `LogUserActivityUsecase` creates a row with. Only asked for when a
 /// profile lists entries without a single row (#1317).
 Future<TrackedDayGoals> _currentTrackedDayGoals() async {
-  final kcal = await locator<GetKcalGoalUsecase>().getKcalGoal(
-    totalKcalActivitiesParam: 0,
-  );
+  final kcal = await locator<GetKcalGoalUsecase>().getKcalGoal();
   final macroGoals = locator<GetMacroGoalUsecase>();
   return (
     kcal: kcal,

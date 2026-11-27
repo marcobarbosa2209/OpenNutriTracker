@@ -47,14 +47,6 @@ class TrackedDayRepository {
     await _trackedDayDataSource.updateDayCalorieGoal(day, calorieGoal);
   }
 
-  Future<void> increaseDayCalorieGoal(DateTime day, double amount) async {
-    await _trackedDayDataSource.increaseDayCalorieGoal(day, amount);
-  }
-
-  Future<void> reduceDayCalorieGoal(DateTime day, double amount) async {
-    await _trackedDayDataSource.reduceDayCalorieGoal(day, amount);
-  }
-
   /// Writes a fresh row for [day] with every tracked total at zero,
   /// replacing any row already there. To create a day only when it is
   /// missing, use [addNewTrackedDayIfAbsent].
@@ -148,34 +140,6 @@ class TrackedDayRepository {
     );
   }
 
-  Future<void> increaseDayMacroGoal(
-    DateTime day, {
-    double? carbGoal,
-    double? fatGoal,
-    double? proteinGoal,
-  }) async {
-    await _trackedDayDataSource.increaseDayMacroGoal(
-      day,
-      carbsAmount: carbGoal,
-      fatAmount: fatGoal,
-      proteinAmount: proteinGoal,
-    );
-  }
-
-  Future<void> reduceDayMacroGoal(
-    DateTime day, {
-    double? carbGoal,
-    double? fatGoal,
-    double? proteinGoal,
-  }) async {
-    await _trackedDayDataSource.reduceDayMacroGoal(
-      day,
-      carbsAmount: carbGoal,
-      fatAmount: fatGoal,
-      proteinAmount: proteinGoal,
-    );
-  }
-
   Future<void> addDayMacrosTracked(
     DateTime day, {
     double? carbsTracked,
@@ -208,6 +172,9 @@ class TrackedDayRepository {
   // given day. Mirrors the macro-goal write path. Pass null for any
   // nutrient you don't want to touch; the on-disk column keeps its
   // current value in that case.
+  Future<void> setDayNote(DateTime day, String? note) =>
+      _trackedDayDataSource.setDayNote(day, note);
+
   Future<void> updateDayNutrientGoals(
     DateTime day, {
     double? fibreGoal,

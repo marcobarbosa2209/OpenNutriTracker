@@ -93,13 +93,15 @@ void main() {
       expect(
         activity,
         contains(_rationaleAction),
-        reason: 'manifest advertises the rationale action; MainActivity must '
+        reason:
+            'manifest advertises the rationale action; MainActivity must '
             'recognise it or the user lands on the diary',
       );
       expect(
         activity,
         contains(_permissionUsageAction),
-        reason: 'manifest advertises the permission-usage action; '
+        reason:
+            'manifest advertises the permission-usage action; '
             'MainActivity must recognise it',
       );
     });
@@ -112,7 +114,8 @@ void main() {
       expect(
         manifest,
         contains('android:launchMode="singleTop"'),
-        reason: 'the onNewIntent override below is only needed while this '
+        reason:
+            'the onNewIntent override below is only needed while this '
             'holds — if the launch mode changed, re-check the activity',
       );
       expect(activity, contains('onNewIntent'));

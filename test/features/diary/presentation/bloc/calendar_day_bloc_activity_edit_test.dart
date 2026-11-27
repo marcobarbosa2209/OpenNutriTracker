@@ -29,7 +29,6 @@ import 'package:opennutritracker/core/domain/usecase/get_user_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/update_intake_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/update_user_activity_usecase.dart';
 import 'package:opennutritracker/core/utils/calc/day_boundary_calc.dart';
-import 'package:opennutritracker/core/utils/calc/macro_calc.dart';
 import 'package:opennutritracker/features/diary/presentation/bloc/calendar_day_bloc.dart';
 
 import '../../../../fixture/physical_activity_entity_fixtures.dart';
@@ -136,21 +135,12 @@ void main() {
     await bloc.close();
   });
 
-  void expectOnlyYesterdaysGoalsMoved(double kcalMoved) {
+  void expectNoGoalMoved() {
     final yesterday = trackedDayBox.get('2026-10-04')!;
-    expect(yesterday.calorieGoal, 2150 + kcalMoved);
-    expect(
-      yesterday.carbsGoal,
-      closeTo(250 + MacroCalc.getTotalCarbsGoal(kcalMoved), 1e-9),
-    );
-    expect(
-      yesterday.fatGoal,
-      closeTo(70 + MacroCalc.getTotalFatsGoal(kcalMoved), 1e-9),
-    );
-    expect(
-      yesterday.proteinGoal,
-      closeTo(100 + MacroCalc.getTotalProteinsGoal(kcalMoved), 1e-9),
-    );
+    expect(yesterday.calorieGoal, 2150);
+    expect(yesterday.carbsGoal, 250);
+    expect(yesterday.fatGoal, 70);
+    expect(yesterday.proteinGoal, 100);
     expect(yesterday.caloriesTracked, 200);
     expect(yesterday.carbsTracked, 40);
     expect(yesterday.fatTracked, 2);
@@ -164,17 +154,17 @@ void main() {
     expect(today.caloriesTracked, 300);
   }
 
-  test('a longer ride raises only yesterday\'s goals', () async {
-    // 60 minutes credits 300 kcal: 150 more.
+  test('a longer ride leaves every goal unchanged', () async {
+    // 60 minutes burns 150 kcal more, but goals never follow activities.
     await bloc.updateUserActivityItem(_ride, 60, _yesterday);
 
-    expectOnlyYesterdaysGoalsMoved(150);
+    expectNoGoalMoved();
   });
 
-  test('a shorter ride lowers only yesterday\'s goals', () async {
-    // 15 minutes credits 75 kcal: 75 less.
+  test('a shorter ride leaves every goal unchanged', () async {
+    // 15 minutes burns 75 kcal less, but goals never follow activities.
     await bloc.updateUserActivityItem(_ride, 15, _yesterday);
 
-    expectOnlyYesterdaysGoalsMoved(-75);
+    expectNoGoalMoved();
   });
 }

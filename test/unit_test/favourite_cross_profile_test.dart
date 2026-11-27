@@ -173,12 +173,7 @@ void main() {
     for (final id in ['a', 'b', 'c']) {
       await profileBox.put(
         id,
-        ProfileDBO(
-          id: id,
-          name: id,
-          createdAt: DateTime(2026),
-          boxSuffix: id,
-        ),
+        ProfileDBO(id: id, name: id, createdAt: DateTime(2026), boxSuffix: id),
       );
     }
     provider = _ProfilesProvider(
@@ -203,39 +198,36 @@ void main() {
     await profileBox.deleteFromDisk();
   });
 
-  test(
-    'a custom meal deleted in one profile keeps its latest version in every '
-    'profile that stars it',
-    () async {
-      // Profile A stars the meal at 150 kcal; profile B, active now, edits
-      // the shared meal to 180 kcal and deletes it.
-      await favourites['a']!.put('custom:c1', _favourite(_meal('c1'), starredAt));
-      final library = CustomMealDataSource(provider);
-      await library.saveCustomMeal(MealDBO.fromMealEntity(_meal('c1')));
-      await library.saveCustomMeal(
-        MealDBO.fromMealEntity(_meal('c1', kcal: 180, name: 'Better oats')),
-      );
-      provider.activate('b');
+  test('a custom meal deleted in one profile keeps its latest version in every '
+      'profile that stars it', () async {
+    // Profile A stars the meal at 150 kcal; profile B, active now, edits
+    // the shared meal to 180 kcal and deletes it.
+    await favourites['a']!.put('custom:c1', _favourite(_meal('c1'), starredAt));
+    final library = CustomMealDataSource(provider);
+    await library.saveCustomMeal(MealDBO.fromMealEntity(_meal('c1')));
+    await library.saveCustomMeal(
+      MealDBO.fromMealEntity(_meal('c1', kcal: 180, name: 'Better oats')),
+    );
+    provider.activate('b');
 
-      await withTrackedDayLock(() async {
-        await repository.keepLatestCustomMealSnapshot('c1');
-        await library.deleteCustomMeal('c1');
-      });
+    await withTrackedDayLock(() async {
+      await repository.keepLatestCustomMealSnapshot('c1');
+      await library.deleteCustomMeal('c1');
+    });
 
-      final kept = favourites['a']!.get('custom:c1')!;
-      expect(kept.meal.name, 'Better oats');
-      expect(kept.meal.nutriments.energyKcal100, 180);
-      expect(kept.addedAt, starredAt);
-      // Nothing is starred where it was not.
-      expect(favourites['b']!.isEmpty, isTrue);
-      expect(favourites['c']!.isEmpty, isTrue);
-      expect(provider.closed, unorderedEquals(['a', 'c']));
+    final kept = favourites['a']!.get('custom:c1')!;
+    expect(kept.meal.name, 'Better oats');
+    expect(kept.meal.nutriments.energyKcal100, 180);
+    expect(kept.addedAt, starredAt);
+    // Nothing is starred where it was not.
+    expect(favourites['b']!.isEmpty, isTrue);
+    expect(favourites['c']!.isEmpty, isTrue);
+    expect(provider.closed, unorderedEquals(['a', 'c']));
 
-      provider.activate('a');
-      final shown = await repository.getAllFavourites();
-      expect(shown.single.nutriments.energyKcal100, 180);
-    },
-  );
+    provider.activate('a');
+    final shown = await repository.getAllFavourites();
+    expect(shown.single.nutriments.energyKcal100, 180);
+  });
 
   test(
     'a recipe deleted after an edit keeps the edited version on Favourites',
@@ -264,57 +256,54 @@ void main() {
     },
   );
 
-  test(
-    'merging a starred meal moves its favourite in every profile',
-    () async {
-      final tag = DateTime.now().microsecondsSinceEpoch;
-      final intakeBox = await Hive.openBox<IntakeDBO>('xprofile_intake_$tag');
-      final trackedBox = await Hive.openBox<TrackedDayDBO>(
-        'xprofile_tracked_$tag',
+  test('merging a starred meal moves its favourite in every profile', () async {
+    final tag = DateTime.now().microsecondsSinceEpoch;
+    final intakeBox = await Hive.openBox<IntakeDBO>('xprofile_intake_$tag');
+    final trackedBox = await Hive.openBox<TrackedDayDBO>(
+      'xprofile_tracked_$tag',
+    );
+    addTearDown(() async {
+      await intakeBox.deleteFromDisk();
+      await trackedBox.deleteFromDisk();
+    });
+    final library = CustomMealDataSource(provider);
+    final loser = _meal('L', name: 'Oats (dup)');
+    final winner = _meal('W', kcal: 160);
+    await library.saveCustomMeal(MealDBO.fromMealEntity(loser));
+    await library.saveCustomMeal(MealDBO.fromMealEntity(winner));
+    final earlier = DateTime(2026, 9, 1);
+    // A and B star the duplicate; B also stars the winner, later; C
+    // stars only the winner.
+    await favourites['a']!.put('custom:L', _favourite(loser, starredAt));
+    await favourites['b']!.put('custom:L', _favourite(loser, earlier));
+    await favourites['b']!.put('custom:W', _favourite(winner, starredAt));
+    await favourites['c']!.put('custom:W', _favourite(winner, starredAt));
+
+    await MergeCustomMealsUseCase(
+      library,
+      IntakeRepository(
+        IntakeDataSource(FakeHiveDBProvider(intakeBox: intakeBox)),
+      ),
+      AddTrackedDayUsecase(
+        TrackedDayRepository(
+          TrackedDayDataSource(FakeHiveDBProvider(trackedDayBox: trackedBox)),
+        ),
+      ),
+      repository,
+    ).merge(loserKey: 'L', winnerKey: 'W');
+
+    for (final id in ['a', 'b', 'c']) {
+      expect(favourites[id]!.keys, ['custom:W'], reason: id);
+      expect(
+        favourites[id]!.get('custom:W')!.meal.nutriments.energyKcal100,
+        160,
+        reason: id,
       );
-      addTearDown(() async {
-        await intakeBox.deleteFromDisk();
-        await trackedBox.deleteFromDisk();
-      });
-      final library = CustomMealDataSource(provider);
-      final loser = _meal('L', name: 'Oats (dup)');
-      final winner = _meal('W', kcal: 160);
-      await library.saveCustomMeal(MealDBO.fromMealEntity(loser));
-      await library.saveCustomMeal(MealDBO.fromMealEntity(winner));
-      final earlier = DateTime(2026, 9, 1);
-      // A and B star the duplicate; B also stars the winner, later; C
-      // stars only the winner.
-      await favourites['a']!.put('custom:L', _favourite(loser, starredAt));
-      await favourites['b']!.put('custom:L', _favourite(loser, earlier));
-      await favourites['b']!.put('custom:W', _favourite(winner, starredAt));
-      await favourites['c']!.put('custom:W', _favourite(winner, starredAt));
-
-      await MergeCustomMealsUseCase(
-        library,
-        IntakeRepository(
-          IntakeDataSource(FakeHiveDBProvider(intakeBox: intakeBox)),
-        ),
-        AddTrackedDayUsecase(
-          TrackedDayRepository(
-            TrackedDayDataSource(FakeHiveDBProvider(trackedDayBox: trackedBox)),
-          ),
-        ),
-        repository,
-      ).merge(loserKey: 'L', winnerKey: 'W');
-
-      for (final id in ['a', 'b', 'c']) {
-        expect(favourites[id]!.keys, ['custom:W'], reason: id);
-        expect(
-          favourites[id]!.get('custom:W')!.meal.nutriments.energyKcal100,
-          160,
-          reason: id,
-        );
-      }
-      expect(favourites['a']!.get('custom:W')!.addedAt, starredAt);
-      expect(favourites['b']!.get('custom:W')!.addedAt, earlier);
-      expect(customMealBox.values.map((m) => m.code), ['W']);
-    },
-  );
+    }
+    expect(favourites['a']!.get('custom:W')!.addedAt, starredAt);
+    expect(favourites['b']!.get('custom:W')!.addedAt, earlier);
+    expect(customMealBox.values.map((m) => m.code), ['W']);
+  });
 
   test(
     'a hydrated search result replaces the thin snapshot in every profile',
@@ -333,8 +322,14 @@ void main() {
         detailed: detailed,
       );
       final thin = off(detailed: false);
-      await favourites['a']!.put('off:0080457761112', _favourite(thin, starredAt));
-      await favourites['b']!.put('off:0080457761112', _favourite(thin, starredAt));
+      await favourites['a']!.put(
+        'off:0080457761112',
+        _favourite(thin, starredAt),
+      );
+      await favourites['b']!.put(
+        'off:0080457761112',
+        _favourite(thin, starredAt),
+      );
 
       // A thin record never overwrites anything.
       await withTrackedDayLock(() => repository.refreshDetailedSnapshot(thin));
@@ -352,57 +347,52 @@ void main() {
     },
   );
 
-  test(
-    'a profile switch during a pending edit waits, and every profile keeps '
-    'its favourite',
-    () async {
-      final original = _meal('c1');
-      await CustomMealDataSource(
-        provider,
-      ).saveCustomMeal(MealDBO.fromMealEntity(original));
-      await favourites['a']!.put('custom:c1', _favourite(original, starredAt));
-      await favourites['b']!.put('custom:c1', _favourite(original, starredAt));
-      final gated = _GatedCustomMealDataSource(provider);
-      final bloc = EditMealBloc(
-        _FakeGetConfigUsecase(),
-        gated,
-        _FakeConfigRepository(),
-        repository,
-        _NoIntakesRepository(),
+  test('a profile switch during a pending edit waits, and every profile keeps '
+      'its favourite', () async {
+    final original = _meal('c1');
+    await CustomMealDataSource(
+      provider,
+    ).saveCustomMeal(MealDBO.fromMealEntity(original));
+    await favourites['a']!.put('custom:c1', _favourite(original, starredAt));
+    await favourites['b']!.put('custom:c1', _favourite(original, starredAt));
+    final gated = _GatedCustomMealDataSource(provider);
+    final bloc = EditMealBloc(
+      _FakeGetConfigUsecase(),
+      gated,
+      _FakeConfigRepository(),
+      repository,
+      _NoIntakesRepository(),
+    );
+
+    // The edit gives the meal a barcode, then the user switches to B
+    // while the save is still pending.
+    final edited = _meal('4006381333931', kcal: 180);
+    final save = bloc.saveCustomMeal(edited, previous: original);
+    var movedBeforeSwitch = false;
+    final switched = withProfileSwitchLock(() async {
+      movedBeforeSwitch = favourites['a']!.containsKey('custom:4006381333931');
+      provider.activate('b');
+    });
+    await Future<void>.delayed(Duration.zero);
+    expect(provider.activeProfileId, 'a');
+    gated.gate.complete();
+    await save;
+    await switched;
+    await bloc.close();
+
+    expect(movedBeforeSwitch, isTrue);
+    expect(provider.activeProfileId, 'b');
+    for (final id in ['a', 'b']) {
+      final box = favourites[id]!;
+      expect(box.keys, ['custom:4006381333931'], reason: id);
+      expect(box.get('custom:4006381333931')!.addedAt, starredAt);
+      expect(
+        box.get('custom:4006381333931')!.meal.nutriments.energyKcal100,
+        180,
       );
-
-      // The edit gives the meal a barcode, then the user switches to B
-      // while the save is still pending.
-      final edited = _meal('4006381333931', kcal: 180);
-      final save = bloc.saveCustomMeal(edited, previous: original);
-      var movedBeforeSwitch = false;
-      final switched = withProfileSwitchLock(() async {
-        movedBeforeSwitch = favourites['a']!.containsKey(
-          'custom:4006381333931',
-        );
-        provider.activate('b');
-      });
-      await Future<void>.delayed(Duration.zero);
-      expect(provider.activeProfileId, 'a');
-      gated.gate.complete();
-      await save;
-      await switched;
-      await bloc.close();
-
-      expect(movedBeforeSwitch, isTrue);
-      expect(provider.activeProfileId, 'b');
-      for (final id in ['a', 'b']) {
-        final box = favourites[id]!;
-        expect(box.keys, ['custom:4006381333931'], reason: id);
-        expect(box.get('custom:4006381333931')!.addedAt, starredAt);
-        expect(
-          box.get('custom:4006381333931')!.meal.nutriments.energyKcal100,
-          180,
-        );
-      }
-      expect(favourites['c']!.isEmpty, isTrue);
-    },
-  );
+    }
+    expect(favourites['c']!.isEmpty, isTrue);
+  });
 
   group('an edit that takes over another meal\'s barcode (#1403)', () {
     test('the edited meal replaces its entry and its favourite follows; the '

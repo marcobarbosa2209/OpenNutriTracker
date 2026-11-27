@@ -34,9 +34,7 @@ import 'package:opennutritracker/core/data/repository/user_activity_repository.d
 import 'package:opennutritracker/core/data/repository/weight_log_repository.dart';
 import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
 import 'package:opennutritracker/core/domain/entity/intake_type_entity.dart';
-import 'package:opennutritracker/core/domain/entity/tracked_day_entity.dart';
 import 'package:opennutritracker/core/domain/entity/user_activity_entity.dart';
-import 'package:opennutritracker/core/utils/calc/macro_calc.dart';
 import 'package:opennutritracker/core/utils/tracked_day_reconciler.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_nutriments_entity.dart';
@@ -235,7 +233,8 @@ void main() {
     PhysicalActivityFixtures.moderateBicycling,
   );
 
-  /// A row holding only a 150 kcal ride's credit on a 2000 kcal goal.
+  /// A row stored with a 2150 kcal goal (an older build credited a 150 kcal
+  /// ride on a 2000 kcal one); restoring it must not change that goal.
   TrackedDayDBO rideRow(DateTime day) => TrackedDayDBO(
     day: day,
     calorieGoal: 2150,
@@ -247,27 +246,6 @@ void main() {
     proteinGoal: 100,
     proteinTracked: 0,
   );
-
-  /// [rideRow]'s day once the ride moved off it: the row stays for its
-  /// goal (#1440), counts nothing, and has handed the ride's 150 kcal
-  /// credit, and the macro goals that follow it, to the ride's new day.
-  void expectRideMovedOff(String key) {
-    final row = trackedDayBox.get(key);
-    expect(row, isNotNull, reason: 'the row of $key keeps its goals');
-    expect(row!.calorieGoal, 2000, reason: 'the ride is credited once');
-    expect(row.carbsGoal, 250 - MacroCalc.getTotalCarbsGoal(150));
-    expect(row.fatGoal, 70 - MacroCalc.getTotalFatsGoal(150));
-    expect(row.proteinGoal, 100 - MacroCalc.getTotalProteinsGoal(150));
-    expect(row.caloriesTracked, 0);
-    expect(row.carbsTracked, 0);
-    expect(row.fatTracked, 0);
-    expect(row.proteinTracked, 0);
-    expect(
-      TrackedDayEntity.fromTrackedDayDBO(row).hasConsumed,
-      isFalse,
-      reason: 'no calendar marker on a day with nothing eaten',
-    );
-  }
 
   /// 100 g of a 200 kcal-per-100 g toast.
   IntakeEntity toastAt(DateTime at) => IntakeEntity(
@@ -337,42 +315,11 @@ void main() {
         )
       : importer.importDataCsv();
 
+  // Logged activities never change goals, so a restore moves no activity
+  // credit between rows: stored goals come back exactly as they were.
   for (final format in ExportFormat.values) {
     test('a ${format.name} backup made under 04:00 restored under 00:00 '
-        'moves the ride\'s credit to the day it is listed on', () async {
-      // At 04:00 the 02:00 ride on the 5th is listed, and credited, on
-      // the 4th.
-      await boundary(4);
-      await activities.addUserActivity(rideAt(DateTime(2026, 10, 5, 2)));
-      await trackedDayBox.put('2026-10-04', rideRow(DateTime(2026, 10, 4)));
-      final archive = await export(format);
-      expect(
-        archive.findFile(
-          format == ExportFormat.json
-              ? TrackedDayBoundaryRecord.jsonFileName
-              : TrackedDayBoundaryRecord.csvFileName,
-        ),
-        isNotNull,
-      );
-      writeArchive(archive);
-
-      // A fresh install on midnight days.
-      await trackedDayBox.clear();
-      await activityBox.clear();
-      await boundary(0);
-
-      expect(await import(format), isTrue);
-
-      expectRideMovedOff('2026-10-04');
-      expect(trackedDayBox.get('2026-10-05')?.calorieGoal, 2150);
-    });
-  }
-
-  // #1317 review: a row the archive does not replace never credited the
-  // archive's activities, even when they are listed on its day now.
-  for (final format in ExportFormat.values) {
-    test('a ${format.name} backup made under 04:00 restored under 00:00 '
-        'credits the ride on the device\'s own row for its day', () async {
+        'leaves every stored goal as it was', () async {
       await boundary(4);
       await activities.addUserActivity(rideAt(DateTime(2026, 10, 5, 2)));
       await trackedDayBox.put('2026-10-04', rideRow(DateTime(2026, 10, 4)));
@@ -387,21 +334,21 @@ void main() {
 
       expect(await import(format), isTrue);
 
-      expectRideMovedOff('2026-10-04');
+      expect(trackedDayBox.get('2026-10-04')?.calorieGoal, 2150);
       final row = trackedDayBox.get('2026-10-05');
-      expect(row?.calorieGoal, 2150);
+      expect(row?.calorieGoal, 2000, reason: 'the ride adds no goal');
       expect(row?.caloriesTracked, 200);
+      expect(activityBox.length, 1);
     });
   }
 
-  test('a backup made under 00:00 restored under 04:00 credits the ride on '
-      'the device\'s own row for its day', () async {
+  test('a backup made under 00:00 restored under 04:00 leaves the device\'s '
+      'goals alone', () async {
     await boundary(0);
     await activities.addUserActivity(rideAt(DateTime(2026, 10, 5, 2)));
     await trackedDayBox.put('2026-10-05', rideRow(DateTime(2026, 10, 5)));
     writeArchive(await export(ExportFormat.json));
 
-    // At 04:00 the ride is listed on the 4th, where the device has a row.
     await trackedDayBox.clear();
     await activityBox.clear();
     await boundary(4);
@@ -410,28 +357,8 @@ void main() {
 
     expect(await import(ExportFormat.json), isTrue);
 
-    expectRideMovedOff('2026-10-05');
-    expect(trackedDayBox.get('2026-10-04')?.calorieGoal, 2150);
-  });
-
-  test('a device ride whose row the archive replaces keeps its credit, '
-      'on the same boundary too', () async {
-    // The backup holds the 6th with only the toast on it.
-    await boundary(0);
-    await intakes.addIntake(toastAt(DateTime(2026, 10, 6, 8)));
-    await trackedDayBox.put('2026-10-06', toastRow(DateTime(2026, 10, 6)));
-    writeArchive(await export(ExportFormat.json));
-
-    // The device logged a ride on the 6th after the backup was made.
-    await activities.addUserActivity(rideAt(DateTime(2026, 10, 6, 18)));
-    await trackedDayBox.put(
-      '2026-10-06',
-      toastRow(DateTime(2026, 10, 6))..calorieGoal = 2150,
-    );
-
-    expect(await import(ExportFormat.json), isTrue);
-
-    expect(trackedDayBox.get('2026-10-06')?.calorieGoal, 2150);
+    expect(trackedDayBox.get('2026-10-05')?.calorieGoal, 2150);
+    expect(trackedDayBox.get('2026-10-04')?.calorieGoal, 2000);
   });
 
   /// A bundle from before the boundary record, holding [rides] and [rows].
@@ -460,9 +387,8 @@ void main() {
     writeArchive(archive);
   }
 
-  // #1317 review: the import stores one activity per id, so the archive's
-  // credit has to count one too.
-  test('a ride repeated under one id in a backup is credited once', () async {
+  // The import stores one activity per id; goals are restored as stored.
+  test('a ride repeated under one id in a backup is stored once', () async {
     await boundary(0);
     final ride = rideAt(DateTime(2026, 10, 5, 12));
     writeLegacyArchive([ride, ride], [rideRow(DateTime(2026, 10, 5))]);
@@ -473,7 +399,7 @@ void main() {
     expect(trackedDayBox.get('2026-10-05')?.calorieGoal, 2150);
   });
 
-  test('rides with a blank id in a backup are each credited', () async {
+  test('rides with a blank id in a backup are each stored', () async {
     await boundary(0);
     UserActivityEntity blankRide() => UserActivityEntity(
       '',
@@ -524,12 +450,11 @@ void main() {
 
     expect(await import(ExportFormat.json), isTrue);
 
-    expectRideMovedOff('2026-10-05');
-    expect(trackedDayBox.get('2026-10-04')?.calorieGoal, 2150);
+    expect(trackedDayBox.get('2026-10-05')?.calorieGoal, 2150);
     expect(
       trackedDayBox.get('2026-10-06')?.calorieGoal,
       2150,
-      reason: 'the device\'s row was keyed by 04:00 already',
+      reason: 'the device\'s row is left alone',
     );
     expect((await config.getConfig()).trackedDaysOffsetMinutes, 240);
   });

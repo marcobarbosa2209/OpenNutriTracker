@@ -52,53 +52,56 @@ class _FakeSecureStorage extends Fake implements SecureAppStorageProvider {
 void main() {
   setUpAll(registerHiveAdaptersOnce);
 
-  test('the box swap waits for a writer holding the tracked-day lock', () async {
-    Future<Box<T>> open<T>(String name) =>
-        Hive.openBox<T>('switch_lock_$name', bytes: Uint8List(0));
-    final log = <String>[];
-    final db = _RecordingDBProvider(
-      log,
-      configBox: await open<ConfigDBO>('config'),
-      intakeBox: await open<IntakeDBO>('intake'),
-      userActivityBox: await open<UserActivityDBO>('activity'),
-      trackedDayBox: await open<TrackedDayDBO>('day'),
-      customMealBox: await open<MealDBO>('custom'),
-      cachedOffMealBox: await open<MealDBO>('cached'),
-      recipeBox: await open<RecipeDBO>('recipe'),
-    );
-    final configDataSource = ConfigDataSource(db);
-    await configDataSource.initializeConfig();
-    final usecase = SwitchProfileUsecase(
-      db,
-      _FakeSecureStorage(),
-      configDataSource,
-    );
+  test(
+    'the box swap waits for a writer holding the tracked-day lock',
+    () async {
+      Future<Box<T>> open<T>(String name) =>
+          Hive.openBox<T>('switch_lock_$name', bytes: Uint8List(0));
+      final log = <String>[];
+      final db = _RecordingDBProvider(
+        log,
+        configBox: await open<ConfigDBO>('config'),
+        intakeBox: await open<IntakeDBO>('intake'),
+        userActivityBox: await open<UserActivityDBO>('activity'),
+        trackedDayBox: await open<TrackedDayDBO>('day'),
+        customMealBox: await open<MealDBO>('custom'),
+        cachedOffMealBox: await open<MealDBO>('cached'),
+        recipeBox: await open<RecipeDBO>('recipe'),
+      );
+      final configDataSource = ConfigDataSource(db);
+      await configDataSource.initializeConfig();
+      final usecase = SwitchProfileUsecase(
+        db,
+        _FakeSecureStorage(),
+        configDataSource,
+      );
 
-    // A writer has stored its entry and is about to add it to the row.
-    final resume = Completer<void>();
-    final writer = withTrackedDayLock(() async {
-      log.add('entry stored');
-      await resume.future;
-      log.add('row updated');
-    });
-    await pumpEventQueue();
+      // A writer has stored its entry and is about to add it to the row.
+      final resume = Completer<void>();
+      final writer = withTrackedDayLock(() async {
+        log.add('entry stored');
+        await resume.future;
+        log.add('row updated');
+      });
+      await pumpEventQueue();
 
-    final switched = usecase.switchProfile(
-      ProfileEntity(
-        id: 'other',
-        name: 'Other',
-        createdAt: DateTime(2026, 1, 1),
-        boxSuffix: '_other',
-      ),
-    );
-    await pumpEventQueue();
-    expect(log, ['entry stored'], reason: 'the swap must not land mid-write');
+      final switched = usecase.switchProfile(
+        ProfileEntity(
+          id: 'other',
+          name: 'Other',
+          createdAt: DateTime(2026, 1, 1),
+          boxSuffix: '_other',
+        ),
+      );
+      await pumpEventQueue();
+      expect(log, ['entry stored'], reason: 'the swap must not land mid-write');
 
-    resume.complete();
-    await writer;
-    await switched;
-    expect(log, ['entry stored', 'row updated', 'box swap']);
-  });
+      resume.complete();
+      await writer;
+      await switched;
+      expect(log, ['entry stored', 'row updated', 'box swap']);
+    },
+  );
 
   test('a UI write queued behind a profile switch is abandoned', () async {
     final startedOn = ProfileStamp.now();

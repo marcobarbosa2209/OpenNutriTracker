@@ -64,6 +64,10 @@ class TrackedDayDBO extends HiveObject {
   @HiveField(18)
   double? magnesiumGoal;
 
+  /// Kilo: the day's note (Today > Note).
+  @HiveField(19)
+  String? note;
+
   TrackedDayDBO({
     required this.day,
     required this.calorieGoal,
@@ -84,6 +88,7 @@ class TrackedDayDBO extends HiveObject {
     this.vitaminDGoal,
     this.vitaminB12Goal,
     this.magnesiumGoal,
+    this.note,
   });
 
   factory TrackedDayDBO.fromTrackedDayEntity(TrackedDayEntity entity) {
@@ -107,6 +112,7 @@ class TrackedDayDBO extends HiveObject {
       vitaminDGoal: entity.vitaminDGoal,
       vitaminB12Goal: entity.vitaminB12Goal,
       magnesiumGoal: entity.magnesiumGoal,
+      note: entity.note,
     );
   }
 

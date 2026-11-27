@@ -157,14 +157,16 @@ void main() {
       expect(
         outward.length,
         greaterThan(40),
-        reason: 'the outward-link scan lost links, so the checks below are '
+        reason:
+            'the outward-link scan lost links, so the checks below are '
             'running over a short list — or an empty one — and passing '
             'vacuously; fix the scan, not the page',
       );
       expect(
         internal.length,
         greaterThan(6),
-        reason: 'the anchor scan lost links: the table of contents alone is '
+        reason:
+            'the anchor scan lost links: the table of contents alone is '
             'nine entries',
       );
     });
@@ -184,13 +186,15 @@ void main() {
       expect(
         escaping,
         isEmpty,
-        reason: 'the page cites a path that leaves the repository. Whatever '
+        reason:
+            'the page cites a path that leaves the repository. Whatever '
             'it finds on the machine running this, a reader gets a 404.',
       );
       expect(
         missing,
         isEmpty,
-        reason: 'the page cites files that are no longer there. Either the '
+        reason:
+            'the page cites files that are no longer there. Either the '
             'code moved and the page needs updating, or the file was '
             'deleted and the section describing it is now fiction.',
       );
@@ -205,7 +209,8 @@ void main() {
       expect(
         broken,
         isEmpty,
-        reason: 'a heading was reworded without its table-of-contents entry '
+        reason:
+            'a heading was reworded without its table-of-contents entry '
             'following it',
       );
     });
@@ -222,7 +227,8 @@ void main() {
       expect(
         targetsIn(readme).map((target) => parts(target).path),
         contains('docs/ai-architecture.md'),
-        reason: 'the README no longer links to the architecture page, so the '
+        reason:
+            'the README no longer links to the architecture page, so the '
             'only route a reader has to it is gone',
       );
     });
@@ -237,7 +243,8 @@ void main() {
       expect(
         targetsIn(releasing).map((target) => parts(target).path),
         contains('ai-architecture.md'),
-        reason: 'docs/RELEASING.md no longer links to the architecture page, '
+        reason:
+            'docs/RELEASING.md no longer links to the architecture page, '
             'so the release step that publishes it has lost its target',
       );
     });
@@ -260,7 +267,8 @@ void main() {
       expect(
         broken,
         isEmpty,
-        reason: 'the page defers its privacy claims to a section of another '
+        reason:
+            'the page defers its privacy claims to a section of another '
             'document, and that section has been renamed — so the deferral '
             'now goes nowhere',
       );

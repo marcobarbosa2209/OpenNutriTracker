@@ -34,35 +34,30 @@ void main() {
     );
 
     test('drops points backed by fewer than minSamples entries', () {
-      final entries = [
-        _entry(DateTime(2026, 1, 1), 70),
-      ];
+      final entries = [_entry(DateTime(2026, 1, 1), 70)];
 
       // The default minSamples of 2 means a single reading in the window is
       // never a "smoothed" point — the line only starts once smoothing kicks in.
       expect(const WeightMovingAverage().compute(entries), isEmpty);
     });
 
-    test(
-      'entries outside the trailing window are excluded, and the sample '
-      'count only counts what falls inside',
-      () {
-        final entries = [
-          _entry(DateTime(2026, 1, 1), 100), // 9 days before the anchor
-          _entry(DateTime(2026, 1, 4), 90), // 6 days before
-          _entry(DateTime(2026, 1, 10), 80), // anchor
-        ];
+    test('entries outside the trailing window are excluded, and the sample '
+        'count only counts what falls inside', () {
+      final entries = [
+        _entry(DateTime(2026, 1, 1), 100), // 9 days before the anchor
+        _entry(DateTime(2026, 1, 4), 90), // 6 days before
+        _entry(DateTime(2026, 1, 10), 80), // anchor
+      ];
 
-        // Window on the anchor: [2026-01-04 .. 2026-01-10], which excludes
-        // Jan 1 and includes Jan 4. Mean over the two entries in-window:
-        // (90 + 80) / 2 = 85.
-        final points = const WeightMovingAverage().compute(entries);
-        expect(points, hasLength(2));
-        expect(points.last.date, DateTime(2026, 1, 10));
-        expect(points.last.weightKg, 85);
-        expect(points.last.sampleCount, 2);
-      },
-    );
+      // Window on the anchor: [2026-01-04 .. 2026-01-10], which excludes
+      // Jan 1 and includes Jan 4. Mean over the two entries in-window:
+      // (90 + 80) / 2 = 85.
+      final points = const WeightMovingAverage().compute(entries);
+      expect(points, hasLength(2));
+      expect(points.last.date, DateTime(2026, 1, 10));
+      expect(points.last.weightKg, 85);
+      expect(points.last.sampleCount, 2);
+    });
 
     test('two entries on the same day both count toward every window '
         'that day is in', () {
@@ -103,25 +98,22 @@ void main() {
       expect(const WeightMovingAverage().compute(const []), isEmpty);
     });
 
-    test(
-      'boundary: entry exactly windowDays-1 before the anchor is included, '
-      'one earlier is excluded',
-      () {
-        // 7-day window on a Jan 10 anchor spans Jan 4..Jan 10 inclusive.
-        // Jan 4 (six days before) is inside; Jan 3 (seven days) is outside.
-        final entries = [
-          _entry(DateTime(2026, 1, 3), 100), // out
-          _entry(DateTime(2026, 1, 4), 90), // in — window edge
-          _entry(DateTime(2026, 1, 10), 80), // anchor
-        ];
+    test('boundary: entry exactly windowDays-1 before the anchor is included, '
+        'one earlier is excluded', () {
+      // 7-day window on a Jan 10 anchor spans Jan 4..Jan 10 inclusive.
+      // Jan 4 (six days before) is inside; Jan 3 (seven days) is outside.
+      final entries = [
+        _entry(DateTime(2026, 1, 3), 100), // out
+        _entry(DateTime(2026, 1, 4), 90), // in — window edge
+        _entry(DateTime(2026, 1, 10), 80), // anchor
+      ];
 
-        final points = const WeightMovingAverage().compute(entries);
+      final points = const WeightMovingAverage().compute(entries);
 
-        expect(points.last.date, DateTime(2026, 1, 10));
-        expect(points.last.sampleCount, 2);
-        expect(points.last.weightKg, 85);
-      },
-    );
+      expect(points.last.date, DateTime(2026, 1, 10));
+      expect(points.last.sampleCount, 2);
+      expect(points.last.weightKg, 85);
+    });
 
     test('windowDays honoured — a 3-day window ignores older readings', () {
       final entries = [

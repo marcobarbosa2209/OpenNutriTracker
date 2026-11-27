@@ -74,7 +74,6 @@ class _FakeGetKcalGoalUsecase extends Fake implements GetKcalGoalUsecase {
   @override
   Future<double> getKcalGoal({
     Object? userEntity,
-    double? totalKcalActivitiesParam,
     double? kcalUserAdjustment,
   }) async => 1800;
 }
@@ -297,9 +296,9 @@ void main() {
 
       final row = await dataSource.getTrackedDay(_day);
       expect(row!.caloriesTracked, 500);
-      // The other writer's 2000 kcal goal raised by the 300 burned, not the
-      // 1800 a fresh row would have started from.
-      expect(row.calorieGoal, 2300);
+      // The other writer's 2000 kcal goal, untouched by the 300 burned, not
+      // the 1800 a fresh row would have started from.
+      expect(row.calorieGoal, 2000);
     });
 
     test('ActivityDetailBloc, logging an activity', () async {
@@ -323,7 +322,49 @@ void main() {
 
       final row = await dataSource.getTrackedDay(_day);
       expect(row!.caloriesTracked, 500);
-      expect(row.calorieGoal, 2300);
+      expect(row.calorieGoal, 2000);
+    });
+  });
+
+  // Product rule: logged activities never change a day's calorie or macro
+  // goals.
+  group('logging an activity leaves the day\'s goals unchanged', () {
+    LogUserActivityUsecase buildUsecase() => LogUserActivityUsecase(
+      _NoopAddUserActivityUsecase(),
+      AddTrackedDayUsecase(repository),
+      _FakeGetKcalGoalUsecase(),
+      _FakeGetMacroGoalUsecase(),
+    );
+
+    UserActivityEntity bigRide() => UserActivityEntity(
+      'ride',
+      60,
+      900,
+      _day,
+      PhysicalActivityFixtures.moderateBicycling,
+    );
+
+    test('an existing day keeps its calorie and macro goals', () async {
+      await dataSource.saveTrackedDay(_rowWithTotals());
+
+      await buildUsecase().logActivity(bigRide(), day: _day);
+
+      final row = await dataSource.getTrackedDay(_day);
+      expect(row!.calorieGoal, 2000);
+      expect(row.carbsGoal, 250);
+      expect(row.fatGoal, 70);
+      expect(row.proteinGoal, 100);
+      expect(row.caloriesTracked, 500);
+    });
+
+    test('a new day is created with the base goals only', () async {
+      await buildUsecase().logActivity(bigRide(), day: _day);
+
+      final row = await dataSource.getTrackedDay(_day);
+      expect(row!.calorieGoal, 1800);
+      expect(row.carbsGoal, 200);
+      expect(row.fatGoal, 60);
+      expect(row.proteinGoal, 90);
     });
   });
 
@@ -407,8 +448,8 @@ void main() {
 
       release.complete();
       await imported;
-      // A new day's 1800 kcal goal, raised by both activities.
-      expect((await dataSource.getTrackedDay(_day))!.calorieGoal, 2300);
+      // A new day's 1800 kcal goal, unchanged by both activities.
+      expect((await dataSource.getTrackedDay(_day))!.calorieGoal, 1800);
     });
   });
 }

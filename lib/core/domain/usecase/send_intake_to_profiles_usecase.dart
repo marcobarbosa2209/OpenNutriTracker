@@ -1,7 +1,6 @@
 import 'package:opennutritracker/core/data/data_source/config_data_source.dart';
 import 'package:opennutritracker/core/data/data_source/intake_data_source.dart';
 import 'package:opennutritracker/core/data/data_source/tracked_day_data_source.dart';
-import 'package:opennutritracker/core/data/data_source/user_activity_data_source.dart';
 import 'package:opennutritracker/core/data/data_source/user_data_source.dart';
 import 'package:opennutritracker/core/data/dbo/config_dbo.dart';
 import 'package:opennutritracker/core/data/data_source/user_activity_dbo.dart';
@@ -11,7 +10,6 @@ import 'package:opennutritracker/core/data/dbo/user_dbo.dart';
 import 'package:opennutritracker/core/data/repository/config_repository.dart';
 import 'package:opennutritracker/core/data/repository/intake_repository.dart';
 import 'package:opennutritracker/core/data/repository/tracked_day_repository.dart';
-import 'package:opennutritracker/core/data/repository/user_activity_repository.dart';
 import 'package:opennutritracker/core/data/repository/user_repository.dart';
 import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
 import 'package:opennutritracker/core/domain/entity/profile_entity.dart';
@@ -96,11 +94,7 @@ class SendIntakeToProfilesUsecase {
         TrackedDayRepository(TrackedDayDataSource(scoped)),
       );
       final configRepository = ConfigRepository(ConfigDataSource(scoped));
-      final getKcalGoal = GetKcalGoalUsecase(
-        userRepository,
-        configRepository,
-        UserActivityRepository(UserActivityDataSource(scoped)),
-      );
+      final getKcalGoal = GetKcalGoalUsecase(userRepository, configRepository);
       final getMacroGoal = GetMacroGoalUsecase(configRepository);
 
       // The target's rows may still be keyed by the boundary of its last

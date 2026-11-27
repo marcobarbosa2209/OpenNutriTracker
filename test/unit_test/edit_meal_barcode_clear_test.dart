@@ -23,22 +23,32 @@ MealEntity _meal({required String? code, required MealSourceEntity source}) =>
 
 void main() {
   group('codeAfterEdit', () {
-    final barcoded =
-        _meal(code: '4006381333931', source: MealSourceEntity.custom);
+    final barcoded = _meal(
+      code: '4006381333931',
+      source: MealSourceEntity.custom,
+    );
 
     test('a blanked field clears a custom meal\'s barcode', () {
       final code = codeAfterEdit(barcoded, '');
 
-      expect(code, isNotNull,
-          reason: 'the meal keeps a code, so it is not keyed by its name');
+      expect(
+        code,
+        isNotNull,
+        reason: 'the meal keeps a code, so it is not keyed by its name',
+      );
       expect(code, isNot('4006381333931'));
-      expect(isBarcodeFormatValid(code!), isFalse,
-          reason: 'the field shows nothing for an internal id');
+      expect(
+        isBarcodeFormatValid(code!),
+        isFalse,
+        reason: 'the field shows nothing for an internal id',
+      );
     });
 
-    test('a blanked field keeps the internal id of a meal with no barcode',
-        () {
-      final meal = _meal(code: 'b9f7c1e2-uuid', source: MealSourceEntity.custom);
+    test('a blanked field keeps the internal id of a meal with no barcode', () {
+      final meal = _meal(
+        code: 'b9f7c1e2-uuid',
+        source: MealSourceEntity.custom,
+      );
 
       expect(codeAfterEdit(meal, ''), equals('b9f7c1e2-uuid'));
     });

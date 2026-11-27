@@ -264,7 +264,10 @@ void main() {
 
     expect(prober.calls, 0);
     expect(result.text, AiCapability.unknown);
-    expect(backing.store.keys.where((k) => k.startsWith('AiProbeTag')), isEmpty);
+    expect(
+      backing.store.keys.where((k) => k.startsWith('AiProbeTag')),
+      isEmpty,
+    );
   });
 
   test('a probe that throws does not escape, and does not jam', () async {

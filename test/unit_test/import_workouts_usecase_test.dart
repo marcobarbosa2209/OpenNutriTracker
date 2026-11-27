@@ -33,7 +33,6 @@ import 'package:opennutritracker/core/domain/usecase/get_physical_activity_useca
 import 'package:opennutritracker/core/domain/usecase/import_workouts_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/log_user_activity_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/set_day_boundary_usecase.dart';
-import 'package:opennutritracker/core/utils/calc/macro_calc.dart';
 import 'package:opennutritracker/core/utils/tracked_day_lock.dart';
 import 'package:opennutritracker/core/utils/tracked_day_reconciler.dart';
 
@@ -172,11 +171,7 @@ void main() {
       UserEntityFixtures.youngSedentaryMaleWantingToMaintainWeight,
     );
 
-    getKcalGoalUsecase = GetKcalGoalUsecase(
-      userRepository,
-      configRepository,
-      userActivityRepository,
-    );
+    getKcalGoalUsecase = GetKcalGoalUsecase(userRepository, configRepository);
     getMacroGoalUsecase = GetMacroGoalUsecase(configRepository);
 
     healthService = _FakeHealthService();
@@ -212,47 +207,40 @@ void main() {
   });
 
   group('ImportWorkoutsUsecase budget invariant', () {
+    test('an exact-midnight workout is listed on its logical day', () async {
+      await configDataSource.setConfigDayStartOffsetHours(4);
+      healthService.workouts = [_workout(start: DateTime(2026, 5, 23))];
+      final base = await getKcalGoalUsecase.getKcalGoal();
+
+      expect(await usecase.importNow(), 1);
+      expect(
+        await userActivityRepository.getAllUserActivityByDate(
+          DateTime(2026, 5, 22),
+          dayStartOffsetHours: 4,
+        ),
+        hasLength(1),
+      );
+      expect(
+        await userActivityRepository.getAllUserActivityByDate(
+          DateTime(2026, 5, 23),
+          dayStartOffsetHours: 4,
+        ),
+        isEmpty,
+      );
+      expect(
+        (await trackedDayRepository.getTrackedDay(
+          DateTime(2026, 5, 22),
+        ))!.calorieGoal,
+        closeTo(base, 0.001),
+      );
+    });
+
     test(
-      'an exact-midnight workout is listed on its credited logical day',
+      'reconciliation never moves a goal for an exact-midnight workout',
       () async {
         await configDataSource.setConfigDayStartOffsetHours(4);
         healthService.workouts = [_workout(start: DateTime(2026, 5, 23))];
-        final base = await getKcalGoalUsecase.getKcalGoal(
-          totalKcalActivitiesParam: 0,
-        );
-
-        expect(await usecase.importNow(), 1);
-        expect(
-          await userActivityRepository.getAllUserActivityByDate(
-            DateTime(2026, 5, 22),
-            dayStartOffsetHours: 4,
-          ),
-          hasLength(1),
-        );
-        expect(
-          await userActivityRepository.getAllUserActivityByDate(
-            DateTime(2026, 5, 23),
-            dayStartOffsetHours: 4,
-          ),
-          isEmpty,
-        );
-        expect(
-          (await trackedDayRepository.getTrackedDay(
-            DateTime(2026, 5, 22),
-          ))!.calorieGoal,
-          closeTo(base + 500, 0.001),
-        );
-      },
-    );
-
-    test(
-      'reconciliation never credits an exact-midnight workout twice',
-      () async {
-        await configDataSource.setConfigDayStartOffsetHours(4);
-        healthService.workouts = [_workout(start: DateTime(2026, 5, 23))];
-        final base = await getKcalGoalUsecase.getKcalGoal(
-          totalKcalActivitiesParam: 0,
-        );
+        final base = await getKcalGoalUsecase.getKcalGoal();
         await usecase.importNow();
 
         for (var pass = 0; pass < 2; pass++) {
@@ -260,7 +248,7 @@ void main() {
           expect(trackedDayBox.keys, ['2026-05-22']);
           expect(
             trackedDayBox.get('2026-05-22')!.calorieGoal,
-            closeTo(base + 500, 0.001),
+            closeTo(base, 0.001),
           );
         }
         await SetDayBoundaryUsecase(
@@ -270,10 +258,9 @@ void main() {
         expect(trackedDayBox.keys, ['2026-05-22', '2026-05-23']);
         expect(
           trackedDayBox.get('2026-05-23')!.calorieGoal,
-          closeTo(base + 500, 0.001),
+          closeTo(base, 0.001),
         );
-        // The 22nd keeps its row for its goals (#1440), but counts nothing
-        // and no longer carries the workout's credit.
+        // The 22nd keeps its row for its goals (#1440) and counts nothing.
         final left = trackedDayBox.get('2026-05-22')!;
         expect(left.calorieGoal, closeTo(base, 0.001));
         expect(left.caloriesTracked, 0);
@@ -282,14 +269,12 @@ void main() {
     );
 
     test(
-      'an imported workout becomes an activity and raises the day goal',
+      'an imported workout becomes an activity and leaves the day goals alone',
       () async {
         healthService.workouts = [_workout(start: DateTime(2026, 5, 23, 7, 0))];
         // Read before importing: the goal excluding activities is the base the
         // tracked day is created from, and it must not move afterwards.
-        final baseKcalGoal = await getKcalGoalUsecase.getKcalGoal(
-          totalKcalActivitiesParam: 0,
-        );
+        final baseKcalGoal = await getKcalGoalUsecase.getKcalGoal();
         final baseCarbsGoal = await getMacroGoalUsecase.getCarbsGoal(
           baseKcalGoal,
         );
@@ -308,24 +293,16 @@ void main() {
           DateTime(2026, 5, 23),
         );
         expect(trackedDay, isNotNull);
-        expect(trackedDay!.calorieGoal, closeTo(baseKcalGoal + 500, 0.001));
-        expect(
-          trackedDay.carbsGoal,
-          closeTo(baseCarbsGoal + MacroCalc.getTotalCarbsGoal(500), 0.001),
-        );
+        expect(trackedDay!.calorieGoal, closeTo(baseKcalGoal, 0.001));
+        expect(trackedDay.carbsGoal, closeTo(baseCarbsGoal, 0.001));
         expect(
           trackedDay.fatGoal,
-          closeTo(
-            await getMacroGoalUsecase.getFatsGoal(baseKcalGoal) +
-                MacroCalc.getTotalFatsGoal(500),
-            0.001,
-          ),
+          closeTo(await getMacroGoalUsecase.getFatsGoal(baseKcalGoal), 0.001),
         );
         expect(
           trackedDay.proteinGoal,
           closeTo(
-            await getMacroGoalUsecase.getProteinsGoal(baseKcalGoal) +
-                MacroCalc.getTotalProteinsGoal(500),
+            await getMacroGoalUsecase.getProteinsGoal(baseKcalGoal),
             0.001,
           ),
         );
@@ -336,7 +313,7 @@ void main() {
       'a workout before the day boundary is filed on the previous day',
       () async {
         // 00:30 with a 03:00 boundary belongs to the 22nd's diary column, so
-        // that is the day whose goal has to rise (#139).
+        // that is the day whose row has to exist (#139).
         await configDataSource.setConfigDayStartOffsetHours(3);
         healthService.workouts = [
           _workout(start: DateTime(2026, 5, 23, 0, 30)),
@@ -355,28 +332,29 @@ void main() {
       },
     );
 
-    test('the multiplier scales the credit, not the record', () async {
-      await configDataSource.setConfigHealthWorkoutKcalMultiplier(0.7);
-      healthService.workouts = [_workout(start: DateTime(2026, 5, 23, 7, 0))];
-      final baseKcalGoal = await getKcalGoalUsecase.getKcalGoal(
-        totalKcalActivitiesParam: 0,
-      );
+    test(
+      'the multiplier scales the burned kcal, not the record, and no goal',
+      () async {
+        await configDataSource.setConfigHealthWorkoutKcalMultiplier(0.7);
+        healthService.workouts = [_workout(start: DateTime(2026, 5, 23, 7, 0))];
+        final baseKcalGoal = await getKcalGoalUsecase.getKcalGoal();
 
-      await usecase.importNow();
+        await usecase.importNow();
 
-      // 500 kcal reported, 70% credited: 350 toward the goal, 500 kept as
-      // what the device actually said.
-      final activity =
-          (await userActivityRepository.getAllUserActivityDBO()).single;
-      expect(activity.burnedKcal, closeTo(350, 0.001));
-      expect(activity.userKcal, closeTo(350, 0.001));
-      expect(activity.sourceReportedKcal, closeTo(500, 0.001));
+        // 500 kcal reported, 70% logged: 350 burned, 500 kept as what the
+        // device actually said. The goal does not move either way.
+        final activity =
+            (await userActivityRepository.getAllUserActivityDBO()).single;
+        expect(activity.burnedKcal, closeTo(350, 0.001));
+        expect(activity.userKcal, closeTo(350, 0.001));
+        expect(activity.sourceReportedKcal, closeTo(500, 0.001));
 
-      final trackedDay = await trackedDayRepository.getTrackedDay(
-        DateTime(2026, 5, 23),
-      );
-      expect(trackedDay!.calorieGoal, closeTo(baseKcalGoal + 350, 0.001));
-    });
+        final trackedDay = await trackedDayRepository.getTrackedDay(
+          DateTime(2026, 5, 23),
+        );
+        expect(trackedDay!.calorieGoal, closeTo(baseKcalGoal, 0.001));
+      },
+    );
   });
 
   group('ImportWorkoutsUsecase filtering', () {

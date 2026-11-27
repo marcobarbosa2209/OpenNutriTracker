@@ -266,22 +266,24 @@ void main() {
       expect(provider.containsKey('allow_fallbacks'), isFalse);
     });
 
-    test('says nothing when the pinned provider is the one that served',
-        () async {
-      // Display form against slug. The metadata says "Anthropic" where the
-      // pin says "anthropic", and treating that as a mismatch would make the
-      // warning fire on every successful request — which is the fastest way
-      // to make a warning worthless.
-      final client = FakeClient(
-        body: toolReply(const [], servedBy: 'Anthropic'),
-      );
+    test(
+      'says nothing when the pinned provider is the one that served',
+      () async {
+        // Display form against slug. The metadata says "Anthropic" where the
+        // pin says "anthropic", and treating that as a mismatch would make the
+        // warning fire on every successful request — which is the fastest way
+        // to make a warning worthless.
+        final client = FakeClient(
+          body: toolReply(const [], servedBy: 'Anthropic'),
+        );
 
-      final logged = await logsDuring(
-        () => request(apiWith(client, providers: const ['anthropic'])),
-      );
+        final logged = await logsDuring(
+          () => request(apiWith(client, providers: const ['anthropic'])),
+        );
 
-      expect(logged, isEmpty);
-    });
+        expect(logged, isEmpty);
+      },
+    );
 
     test('warns when a different provider served the request', () async {
       // The settings screen names the vendor as a guarantee. This is the
@@ -303,12 +305,9 @@ void main() {
       // asked, and losing their meal entry to a routing discrepancy is a
       // worse outcome than the discrepancy.
       final client = FakeClient(
-        body: toolReply(
-          const [
-            {'query': 'toast'},
-          ],
-          servedBy: 'Amazon Bedrock',
-        ),
+        body: toolReply(const [
+          {'query': 'toast'},
+        ], servedBy: 'Amazon Bedrock'),
       );
 
       final result = await request(
@@ -403,20 +402,23 @@ void main() {
       expect(itemProps['additionalProperties'], isFalse);
     });
 
-    test('does not ask for strict mode, which the schema cannot satisfy', () async {
-      // OpenAI's strict mode requires every property to appear in
-      // `required`, and rejects the whole request otherwise — measured, a
-      // 400 on every openai/* call including text-only ones. `quantity` and
-      // `unit` are optional on purpose, because a required amount is an
-      // invented amount, so the schema cannot bend and this flag must not
-      // be sent. The guarantee lives in the absent macro fields and in
-      // validateParsedMealItems, never here.
-      final client = FakeClient(body: toolReply(const []));
-      await request(apiWith(client));
+    test(
+      'does not ask for strict mode, which the schema cannot satisfy',
+      () async {
+        // OpenAI's strict mode requires every property to appear in
+        // `required`, and rejects the whole request otherwise — measured, a
+        // 400 on every openai/* call including text-only ones. `quantity` and
+        // `unit` are optional on purpose, because a required amount is an
+        // invented amount, so the schema cannot bend and this flag must not
+        // be sent. The guarantee lives in the absent macro fields and in
+        // validateParsedMealItems, never here.
+        final client = FakeClient(body: toolReply(const []));
+        await request(apiWith(client));
 
-      final tool = (client.sentBody!['tools'] as List).single as Map;
-      expect((tool['function'] as Map).containsKey('strict'), isFalse);
-    });
+        final tool = (client.sentBody!['tools'] as List).single as Map;
+        expect((tool['function'] as Map).containsKey('strict'), isFalse);
+      },
+    );
 
     test('sends the shared schema, not a copy of it', () async {
       final client = FakeClient(body: toolReply(const []));
@@ -640,8 +642,11 @@ void main() {
       await expectLater(
         request(apiWith(client)),
         throwsA(
-          isA<MealInterpreterException>()
-              .having((e) => e.failure, 'failure', MealInterpreterFailure.auth),
+          isA<MealInterpreterException>().having(
+            (e) => e.failure,
+            'failure',
+            MealInterpreterFailure.auth,
+          ),
         ),
       );
     });
@@ -658,12 +663,11 @@ void main() {
       await expectLater(
         request(apiWith(client)),
         throwsA(
-          isA<MealInterpreterException>()
-              .having(
-                (e) => e.failure,
-                'failure',
-                MealInterpreterFailure.unsupported,
-              ),
+          isA<MealInterpreterException>().having(
+            (e) => e.failure,
+            'failure',
+            MealInterpreterFailure.unsupported,
+          ),
         ),
       );
     });
@@ -689,12 +693,11 @@ void main() {
       await expectLater(
         request(apiWith(client)),
         throwsA(
-          isA<MealInterpreterException>()
-              .having(
-                (e) => e.failure,
-                'failure',
-                MealInterpreterFailure.rejected,
-              ),
+          isA<MealInterpreterException>().having(
+            (e) => e.failure,
+            'failure',
+            MealInterpreterFailure.rejected,
+          ),
         ),
       );
     });

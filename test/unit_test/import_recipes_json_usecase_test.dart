@@ -30,7 +30,7 @@ class _FakeRecipeRepository implements RecipeRepository {
 
 base class _StubPlatformFile extends PlatformFile {
   _StubPlatformFile({required this.name, required String path})
-      : uri = Uri.file(path);
+    : uri = Uri.file(path);
 
   @override
   final String name;
@@ -60,10 +60,8 @@ base class _StubPlatformFile extends PlatformFile {
 }
 
 Future<PlatformFile?> Function() _pickerReturning(File file) {
-  return () async => _StubPlatformFile(
-        name: file.uri.pathSegments.last,
-        path: file.path,
-      );
+  return () async =>
+      _StubPlatformFile(name: file.uri.pathSegments.last, path: file.path);
 }
 
 ImportRecipesJsonUsecase _buildUsecase(
@@ -112,7 +110,10 @@ void main() {
         expect(repo.saved, hasLength(1));
         final saved = repo.saved.single;
         expect(saved.totalWeightG, 300);
-        expect(saved.aggregatedNutrimentsPer100.energyKcal100, closeTo(132, 1e-9));
+        expect(
+          saved.aggregatedNutrimentsPer100.energyKcal100,
+          closeTo(132, 1e-9),
+        );
       },
     );
 
@@ -167,8 +168,10 @@ void main() {
 
       expect(result!.imported, 0);
       expect(result.skippedRecipes, 1);
-      expect(result.errorMessages.single,
-          contains('"totalWeight" must be a positive finite number'));
+      expect(
+        result.errorMessages.single,
+        contains('"totalWeight" must be a positive finite number'),
+      );
       expect(repo.saved, isEmpty);
     });
   });

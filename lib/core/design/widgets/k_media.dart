@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/design/k_format.dart';
 import 'package:opennutritracker/core/design/kilo_theme.dart';
 import 'package:opennutritracker/core/design/widgets/k_button.dart';
 import 'package:opennutritracker/core/design/widgets/k_display.dart';
@@ -296,8 +297,8 @@ class KMealHeader extends StatelessWidget {
           ),
           const SizedBox(width: KSpace.s3),
           KOver(
-            value: kcal.round().toString(),
-            of: goalKcal.round().toString(),
+            value: KFormat.integer(kcal),
+            of: KFormat.integer(goalKcal),
             over: over,
             muted: empty,
           ),

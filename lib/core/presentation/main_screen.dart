@@ -7,7 +7,7 @@ import 'package:opennutritracker/core/utils/health_rationale_service.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/core/utils/meal_type_suggester.dart';
 import 'package:opennutritracker/core/utils/navigation_options.dart';
-import 'package:opennutritracker/features/home/home_page.dart';
+import 'package:opennutritracker/features/today/presentation/today_page.dart';
 import 'package:opennutritracker/features/profile/profile_page.dart';
 import 'package:opennutritracker/features/trends/presentation/trends_page.dart';
 
@@ -130,11 +130,11 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
           Expanded(
             child: IndexedStack(
               index: _selectedPageIndex,
-              children: const [
-                HomePage(),
-                TrainPlaceholderPage(),
-                TrendsPage(),
-                ProfilePage(),
+              children: [
+                TodayPage(onOpenProgress: _openProgress),
+                const TrainPlaceholderPage(),
+                const TrendsPage(),
+                const ProfilePage(),
               ],
             ),
           ),
@@ -148,6 +148,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       ),
     );
   }
+
+  void _openProgress() => _setPage(2);
 
   void _setPage(int selectedIndex) {
     setState(() {

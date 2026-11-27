@@ -26,6 +26,8 @@ When a document and a capture disagree, the capture decides how it looks and the
 - Warm-up sets are never counted and never plotted.
 - A nutrient or muscle line is shown only when the data has a value.
 - Label scan always crops and compresses the photo before sending.
+- **Loading, error and motion (Marco, 27 Nov 2026; overrides design-system.md "nothing moves on its own"):** every screen that loads data has a skeleton (`KSkeleton`, a gentle pulse only while loading) and an error state (`KErrorState`: what went wrong, what to do, a retry). Content reveals with a short cascade (`KCascade`, staggered fade and rise, once per load). Micro-animations on every action (press scale, check fills, numbers count, rows slide in and out). Optimistic updates: change the screen first, write in the background, roll back with a toast on failure. Reduce Motion turns all of it off.
+- Sub-agents: Sonnet is fine for self-contained pieces; review their work against the captures.
 - **English only.** Strings go in `lib/l10n/intl_en.arb`; other ARBs are not maintained. Sentence case, verb-first buttons, no emoji, no praise, no streaks.
 
 ## Upstream conventions that still apply
@@ -36,7 +38,7 @@ When a document and a capture disagree, the capture decides how it looks and the
 
 - Flutter is pinned by `.fvmrc` (3.44.6): always `fvm flutter ...` / `fvm dart ...`.
 - `fvm flutter analyze` and `fvm flutter test` must be clean at the end of every phase.
-- `tool/kilo/sim.sh run` builds the develop flavour and launches it on the "Kilo - iPhone 16e" simulator (390 pt); `tool/kilo/sim.sh shot <name>`; `tool/kilo/sim.sh dark|light`.
+- `tool/kilo/sim.sh run` builds the develop flavour and launches it on the "Kilo - iPhone 18 Pro" simulator; `tool/kilo/sim.sh shot <name>`; `tool/kilo/sim.sh dark|light`.
 - `.env` holds placeholders until the Supabase phase. Never commit it.
 - Xcode 27 rejects deployment targets under 15.0: the Podfile forces 15.5 on every pod.
 

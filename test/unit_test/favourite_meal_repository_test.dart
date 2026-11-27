@@ -214,42 +214,58 @@ void main() {
         ('ASCII', longAscii),
         ('multibyte', longMultibyte),
       ]) {
-        test('stars a $label name, and it survives reopening the box', () async {
-          final meal = _meal(
-            code: null,
-            name: name,
-            source: MealSourceEntity.custom,
-          );
-          expect(utf8.encode('custom:$name').length, greaterThan(255));
+        test(
+          'stars a $label name, and it survives reopening the box',
+          () async {
+            final meal = _meal(
+              code: null,
+              name: name,
+              source: MealSourceEntity.custom,
+            );
+            expect(utf8.encode('custom:$name').length, greaterThan(255));
 
-          expect(await toggleFavourite.toggle(meal), isTrue);
-          expect(await repository.isFavourite(meal), isTrue);
-          final key = favouriteBox.keys.single as String;
-          expect(key, startsWith('custom#'));
-          expect(utf8.encode(key).length, lessThanOrEqualTo(255));
-          expect(key, FavouriteMealRepository.keyOf(meal));
+            expect(await toggleFavourite.toggle(meal), isTrue);
+            expect(await repository.isFavourite(meal), isTrue);
+            final key = favouriteBox.keys.single as String;
+            expect(key, startsWith('custom#'));
+            expect(utf8.encode(key).length, lessThanOrEqualTo(255));
+            expect(key, FavouriteMealRepository.keyOf(meal));
 
-          // Read back from disk: a key Hive wrote wrong corrupts the frame.
-          final name0 = favouriteBox.name;
-          await favouriteBox.close();
-          favouriteBox = await Hive.openBox<FavouriteMealDBO>(name0);
-          expect(favouriteBox.keys, [key]);
-          expect(favouriteBox.get(key)!.meal.name, name);
-        });
+            // Read back from disk: a key Hive wrote wrong corrupts the frame.
+            final name0 = favouriteBox.name;
+            await favouriteBox.close();
+            favouriteBox = await Hive.openBox<FavouriteMealDBO>(name0);
+            expect(favouriteBox.keys, [key]);
+            expect(favouriteBox.get(key)!.meal.name, name);
+          },
+        );
       }
 
-      test('two names that differ only at the end are two favourites', () async {
-        await repository.addFavourite(
-          _meal(code: null, name: '${longAscii}x', source: MealSourceEntity.custom),
-        );
-        await repository.addFavourite(
-          _meal(code: null, name: '${longAscii}y', source: MealSourceEntity.custom),
-        );
+      test(
+        'two names that differ only at the end are two favourites',
+        () async {
+          await repository.addFavourite(
+            _meal(
+              code: null,
+              name: '${longAscii}x',
+              source: MealSourceEntity.custom,
+            ),
+          );
+          await repository.addFavourite(
+            _meal(
+              code: null,
+              name: '${longAscii}y',
+              source: MealSourceEntity.custom,
+            ),
+          );
 
-        expect(favouriteBox.length, 2);
-        final names = (await repository.getAllFavourites()).map((m) => m.name);
-        expect(names, unorderedEquals(['${longAscii}x', '${longAscii}y']));
-      });
+          expect(favouriteBox.length, 2);
+          final names = (await repository.getAllFavourites()).map(
+            (m) => m.name,
+          );
+          expect(names, unorderedEquals(['${longAscii}x', '${longAscii}y']));
+        },
+      );
 
       test('an import or an edit of one keeps a single entry', () async {
         final meal = _meal(

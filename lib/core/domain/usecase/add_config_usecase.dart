@@ -1,3 +1,4 @@
+import 'package:opennutritracker/core/domain/entity/meal_slot_entity.dart';
 import 'package:opennutritracker/core/data/repository/config_repository.dart';
 import 'package:opennutritracker/core/domain/entity/app_theme_entity.dart';
 import 'package:opennutritracker/core/domain/entity/body_weight_unit_entity.dart';
@@ -108,6 +109,21 @@ class AddConfigUsecase {
 
   Future<void> setConfigDailyWaterGoalMl(int goalMl) async {
     await _configRepository.setConfigDailyWaterGoalMl(goalMl);
+  }
+
+  Future<void> setMealSlots(List<MealSlotEntity> slots) async {
+    await _configRepository.setMealSlots(slots);
+  }
+
+  Future<void> setTodaySections(
+    List<String> order,
+    Map<String, bool> visibility,
+  ) async {
+    await _configRepository.setTodaySections(order, visibility);
+  }
+
+  Future<void> setShowFoodPhotos(bool value) async {
+    await _configRepository.setShowFoodPhotos(value);
   }
 
   Future<void> setConfigFoodSourceToggles(Map<String, bool> toggles) async {

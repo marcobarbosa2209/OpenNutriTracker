@@ -1,4 +1,5 @@
 import 'package:hive_ce_flutter/hive_flutter.dart';
+import 'package:opennutritracker/core/data/dbo/meal_slot_dbo.dart';
 import 'package:logging/logging.dart';
 import 'package:opennutritracker/core/data/dbo/app_theme_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/config_dbo.dart';
@@ -392,6 +393,24 @@ class ConfigDataSource {
 
   Future<void> setFastingWarningAcknowledged(bool acknowledged) async {
     await _update((c) => c.fastingWarningAcknowledged = acknowledged);
+  }
+
+  Future<void> setMealSlots(List<MealSlotDBO> slots) async {
+    await _update((c) => c.mealSlots = slots);
+  }
+
+  Future<void> setTodaySections(
+    List<String> order,
+    Map<String, bool> visibility,
+  ) async {
+    await _update((c) {
+      c.todaySectionOrder = order;
+      c.todaySectionVisibility = visibility;
+    });
+  }
+
+  Future<void> setShowFoodPhotos(bool value) async {
+    await _update((c) => c.showFoodPhotos = value);
   }
 
   Future<void> setIsDemoData(bool isDemoData) async {

@@ -18,7 +18,6 @@ import 'package:opennutritracker/core/domain/entity/profile_entity.dart';
 import 'package:opennutritracker/core/domain/entity/tracked_day_entity.dart';
 import 'package:opennutritracker/core/domain/usecase/send_intake_to_profiles_usecase.dart';
 import 'package:opennutritracker/core/utils/calc/day_boundary_calc.dart';
-import 'package:opennutritracker/core/utils/calc/macro_calc.dart';
 import 'package:opennutritracker/core/utils/hive_db_provider.dart';
 import 'package:opennutritracker/core/utils/tracked_day_reconciler.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
@@ -77,10 +76,10 @@ void main() {
   tearDown(() => DayBoundaryCalc.clock = DateTime.now);
 
   // #1317 review: profile B was last active under a 00:00 boundary, which
-  // is now 04:00. Its 02:00 ride on the 5th is credited on the 5th's row,
-  // but is listed on the 4th now. Profile A copies a 02:30 snack to it.
-  test('a copy into a profile keyed by an old boundary credits its '
-      'activity once', () async {
+  // is now 04:00. Its 02:00 ride on the 5th is listed on the 4th now.
+  // Profile A copies a 02:30 snack to it; no goal follows the ride.
+  test('a copy into a profile keyed by an old boundary leaves goals '
+      'alone', () async {
     DayBoundaryCalc.clock = () => DateTime(2026, 10, 5, 3);
     Future<Box<T>> open<T>(String name) =>
         Hive.openBox<T>('send_boundary_$name', bytes: Uint8List(0));
@@ -176,15 +175,19 @@ void main() {
     final row = rowsB.get('2026-10-04');
     expect(row, isNotNull);
     expect(row!.caloriesTracked, 200);
-    expect(row.calorieGoal, 2150, reason: 'the ride is credited once');
-    // The 5th, which lists nothing now, keeps its row for its goal
-    // (#1440), counts nothing and has handed the ride's credit on.
+    expect(
+      row.calorieGoal,
+      2150,
+      reason: 'the nearest row\'s goal as stored; the ride adds nothing',
+    );
+    // The 5th, which lists nothing now, keeps its row and its stored goals
+    // (#1440), counts nothing: activities never move goals.
     final left = rowsB.get('2026-10-05');
     expect(left, isNotNull);
-    expect(left!.calorieGoal, 2000, reason: 'the ride is credited once');
-    expect(left.carbsGoal, 250 - MacroCalc.getTotalCarbsGoal(150));
-    expect(left.fatGoal, 70 - MacroCalc.getTotalFatsGoal(150));
-    expect(left.proteinGoal, 100 - MacroCalc.getTotalProteinsGoal(150));
+    expect(left!.calorieGoal, 2150);
+    expect(left.carbsGoal, 250);
+    expect(left.fatGoal, 70);
+    expect(left.proteinGoal, 100);
     expect(left.caloriesTracked, 0);
     expect(left.carbsTracked, 0);
     expect(left.fatTracked, 0);

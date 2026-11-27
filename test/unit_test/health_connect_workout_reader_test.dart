@@ -29,7 +29,8 @@ void main() {
   }) => {
     'uuid': uuid,
     'activityTypeName': activityTypeName,
-    'startMillis': startMillis ?? DateTime(2026, 8, 13, 18).millisecondsSinceEpoch,
+    'startMillis':
+        startMillis ?? DateTime(2026, 8, 13, 18).millisecondsSinceEpoch,
     'endMillis': endMillis ?? DateTime(2026, 8, 13, 19).millisecondsSinceEpoch,
     'sourceName': sourceName,
   };
@@ -125,24 +126,26 @@ void main() {
       expect(await reader.hasWorkoutReadPermissions(), isFalse);
     });
 
-    test('a refusal arrives as a PlatformException the caller can catch',
-        () async {
-      response = PlatformException(
-        code: HealthConnectWorkoutReader.rateLimitedCode,
-        message: 'Rate limited request quota has been exceeded.',
-      );
+    test(
+      'a refusal arrives as a PlatformException the caller can catch',
+      () async {
+        response = PlatformException(
+          code: HealthConnectWorkoutReader.rateLimitedCode,
+          message: 'Rate limited request quota has been exceeded.',
+        );
 
-      await expectLater(
-        reader.hasWorkoutReadPermissions(),
-        throwsA(
-          isA<PlatformException>().having(
-            (e) => HealthConnectWorkoutReader.isRateLimited(e),
-            'isRateLimited',
-            isTrue,
+        await expectLater(
+          reader.hasWorkoutReadPermissions(),
+          throwsA(
+            isA<PlatformException>().having(
+              (e) => HealthConnectWorkoutReader.isRateLimited(e),
+              'isRateLimited',
+              isTrue,
+            ),
           ),
-        ),
-      );
-    });
+        );
+      },
+    );
   });
 
   group('isRateLimited', () {

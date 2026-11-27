@@ -1,12 +1,10 @@
 import 'package:logging/logging.dart';
-import 'package:opennutritracker/core/data/data_source/box_upsert.dart';
 import 'package:opennutritracker/core/data/data_source/config_data_source.dart';
 import 'package:opennutritracker/core/data/data_source/user_activity_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/tracked_day_dbo.dart';
 import 'package:opennutritracker/core/domain/entity/config_entity.dart';
 import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
 import 'package:opennutritracker/core/utils/calc/day_boundary_calc.dart';
-import 'package:opennutritracker/core/utils/calc/macro_calc.dart';
 import 'package:opennutritracker/core/utils/hive_db_provider.dart';
 import 'package:opennutritracker/core/utils/tracked_day_lock.dart';
 import 'package:opennutritracker/core/utils/tracked_day_total_repair.dart';
@@ -25,45 +23,21 @@ typedef TrackedDayGoals = ({
 /// order must not rewrite a row on every launch.
 const _epsilon = 1e-6;
 
-/// What the Diary lists under one day: the totals of its intakes and the
-/// energy its activities burned.
+/// What the Diary lists under one day: the totals of its intakes.
 class _ListedDay {
   var kcal = 0.0;
   var carbs = 0.0;
   var fat = 0.0;
   var protein = 0.0;
-  var burned = 0.0;
 }
 
 double _finiteOrZero(double value) => value.isFinite ? value : 0;
 
-/// The key of the row for the day the Diary lists [activity] under at
-/// [offsetMinutes], or at [importOffsetMinutes] for an imported workout
-/// when that is given; see [reconcileTrackedDays].
-String _activityKey(
-  UserActivityDBO activity,
-  int offsetMinutes,
-  int? importOffsetMinutes,
-) => DayBoundaryCalc.dayKeyOf(
-  activity.date,
-  importOffsetMinutes != null && activity.externalId != null
-      ? importOffsetMinutes
-      : offsetMinutes,
-  clockReading: activity.externalId != null,
-);
-
-/// Groups every intake and activity under the key of the row for the day
-/// the Diary lists it under at [offsetMinutes] — the
-/// [DayBoundaryCalc.dayLabelOf] rule the listing and
-/// `TrackedDayDataSource` use, so the two cannot disagree.
-///
-/// Imported workouts go by [importOffsetMinutes] instead when it is
-/// given; see [reconcileTrackedDays].
-Map<String, _ListedDay> _listedDays(
-  HiveDBProvider db,
-  int offsetMinutes, {
-  int? importOffsetMinutes,
-}) {
+/// Groups every intake and activity under the key of the row for the day the Diary
+/// lists it under at [offsetMinutes] — the [DayBoundaryCalc.dayLabelOf]
+/// rule the listing and `TrackedDayDataSource` use, so the two cannot
+/// disagree.
+Map<String, _ListedDay> _listedDays(HiveDBProvider db, int offsetMinutes) {
   String keyOf(DateTime moment) =>
       DayBoundaryCalc.dayKeyOf(moment, offsetMinutes);
 
@@ -76,28 +50,17 @@ Map<String, _ListedDay> _listedDays(
       ..fat += _finiteOrZero(intake.totalFatsGram)
       ..protein += _finiteOrZero(intake.totalProteinsGram);
   }
+  // A day that lists only activities still gets a row, so the Diary has a
+  // day to show them under. Activities add nothing to its goals.
   for (final activity in db.userActivityBox.values) {
-    final key = _activityKey(activity, offsetMinutes, importOffsetMinutes);
-    days.putIfAbsent(key, _ListedDay.new).burned += _finiteOrZero(
-      activity.burnedKcal,
+    final key = DayBoundaryCalc.dayKeyOf(
+      activity.date,
+      offsetMinutes,
+      clockReading: activity.externalId != null,
     );
+    days.putIfAbsent(key, _ListedDay.new);
   }
   return days;
-}
-
-/// The energy [activities] burned, by the key of the row for the day each
-/// is listed under, by the [_activityKey] rule.
-Map<String, double> _burnedByDay(
-  Iterable<UserActivityDBO> activities,
-  int offsetMinutes, {
-  int? importOffsetMinutes,
-}) {
-  final burned = <String, double>{};
-  for (final activity in activities) {
-    final key = _activityKey(activity, offsetMinutes, importOffsetMinutes);
-    burned[key] = (burned[key] ?? 0) + _finiteOrZero(activity.burnedKcal);
-  }
-  return burned;
 }
 
 /// True unless [stored] is [value] within [_epsilon]; NaN never is.
@@ -128,30 +91,12 @@ bool _differs(double? stored, double value) =>
 ///    calendar marks no day with nothing logged, so a kept row leaves no
 ///    marker behind.
 ///
-/// Goals stay as they are, except for what activities add to them. A
-/// row's goal is its base goal plus the energy burned by the activities
-/// logged on it, and nothing stores the two apart, so only a known move
-/// can be applied: when [previousOffsetMinutes] is given, each row's goal
-/// changes by the burned energy listed on it now minus what was listed on
-/// it then, with the macro goals following as `LogUserActivityUsecase`
-/// raises them. [previousImportOffsetMinutes], when given, is where
-/// imported workouts were credited instead: builds before #1317 keyed a
-/// row by the wall-clock date of whatever logged it, except the workout
-/// import, which credited the workout's logical day. [previousKeys], when
-/// given, limits both to those rows: every other row is keyed by
-/// [offsetMinutes] already, as after a restore wrote only the rows of its
-/// archive.
-///
-/// [creditedBurned], when given, is the burned energy each row's goal
-/// includes, for when the entries on file cannot tell: after a restore an
-/// archive's activities are listed on the device's rows too, which never
-/// credited them. Each row's goal then changes by the burned energy
-/// listed on it minus its entry there (none: nothing), whatever the
-/// boundaries.
+/// Goals stay as they are: logged activities never change a day's calorie
+/// or macro goals, so there is no activity credit to move between rows.
 ///
 /// A new row takes the base goals of the nearest row by date — the goal
 /// of that period, where the current goal reflects today's weight and
-/// settings — plus its own activities, and its per-nutrient goals. Only
+/// settings — and its per-nutrient goals. Only
 /// with no row at all does it fall back to [currentGoals], and without
 /// those it is not created.
 ///
@@ -170,34 +115,10 @@ bool _differs(double? stored, double value) =>
 Future<int> reconcileTrackedDays(
   HiveDBProvider db, {
   required int offsetMinutes,
-  int? previousOffsetMinutes,
-  int? previousImportOffsetMinutes,
-  Set<String>? previousKeys,
-  Map<String, double>? creditedBurned,
   TrackedDayGoals? currentGoals,
 }) {
   final rows = db.trackedDayBox;
   final listed = _listedDays(db, offsetMinutes);
-  final previousImports = previousImportOffsetMinutes ?? previousOffsetMinutes;
-  final listedBefore =
-      previousOffsetMinutes == null ||
-          (previousOffsetMinutes == offsetMinutes &&
-              previousImports == offsetMinutes)
-      ? null
-      : _listedDays(
-          db,
-          previousOffsetMinutes,
-          importOffsetMinutes: previousImports,
-        );
-  // What each row was keyed by: the previous boundary, or for a row
-  // outside [previousKeys] the current one.
-  Map<String, _ListedDay>? before(Object? key) =>
-      previousKeys == null || previousKeys.contains(key) ? listedBefore : null;
-  // The burned energy each row's goal includes as it stands.
-  double burnedOn(String key) => creditedBurned != null
-      ? creditedBurned[key] ?? 0
-      : (before(key) ?? listed)[key]?.burned ?? 0;
-  final movesCredit = listedBefore != null || creditedBurned != null;
 
   final written = <dynamic, TrackedDayDBO>{};
   final existing = rows.toMap();
@@ -205,13 +126,7 @@ Future<int> reconcileTrackedDays(
   // loop below changes in place.
   for (final MapEntry(:key, value: day) in listed.entries) {
     if (existing.containsKey(key)) continue;
-    final row = _newRow(
-      DateTime.parse(key),
-      day,
-      existing,
-      burnedOn,
-      currentGoals,
-    );
+    final row = _newRow(DateTime.parse(key), day, existing, currentGoals);
     if (row == null) {
       _log.warning('No goal to create the tracked day of $key from');
       continue;
@@ -220,8 +135,7 @@ Future<int> reconcileTrackedDays(
   }
 
   for (final MapEntry(:key, value: row) in existing.entries) {
-    // A day that lists nothing counts nothing, and gives back the credit
-    // of activities that moved off it, but keeps its row and goals.
+    // A day that lists nothing counts nothing, but keeps its row and goals.
     final day = listed[key] ?? _ListedDay();
     var changed = false;
     if (_differs(row.caloriesTracked, day.kcal) ||
@@ -235,18 +149,6 @@ Future<int> reconcileTrackedDays(
         ..proteinTracked = day.protein;
       changed = true;
     }
-    final burnedMoved = day.burned - burnedOn(key);
-    if (movesCredit && burnedMoved.abs() > _epsilon) {
-      row
-        ..calorieGoal += burnedMoved
-        ..carbsGoal =
-            (row.carbsGoal ?? 0) + MacroCalc.getTotalCarbsGoal(burnedMoved)
-        ..fatGoal = (row.fatGoal ?? 0) + MacroCalc.getTotalFatsGoal(burnedMoved)
-        ..proteinGoal =
-            (row.proteinGoal ?? 0) +
-            MacroCalc.getTotalProteinsGoal(burnedMoved);
-      changed = true;
-    }
     if (changed) written[key] = row;
   }
 
@@ -255,13 +157,12 @@ Future<int> reconcileTrackedDays(
 }
 
 /// The row of [date], which lists [day] but has none: base goals from the
-/// nearest row (or [currentGoals] when there is none), raised by its own
-/// activities, and totals summed from its intakes.
+/// nearest row (or [currentGoals] when there is none), and totals summed
+/// from its intakes.
 TrackedDayDBO? _newRow(
   DateTime date,
   _ListedDay day,
   Map<dynamic, TrackedDayDBO> rows,
-  double Function(String key) burnedOn,
   TrackedDayGoals? currentGoals,
 ) {
   // Counted in calendar days, not hours: the keys parse to local
@@ -290,32 +191,24 @@ TrackedDayDBO? _newRow(
   final nearest = nearestKey == null ? null : rows[nearestKey];
   TrackedDayGoals? base = currentGoals;
   if (nearest != null) {
-    final burned = burnedOn(nearestKey!);
-    double? less(double? goal, double amount) =>
-        goal == null ? null : goal - amount;
     base = (
-      kcal: nearest.calorieGoal - burned,
-      carbs: less(nearest.carbsGoal, MacroCalc.getTotalCarbsGoal(burned)),
-      fat: less(nearest.fatGoal, MacroCalc.getTotalFatsGoal(burned)),
-      protein: less(
-        nearest.proteinGoal,
-        MacroCalc.getTotalProteinsGoal(burned),
-      ),
+      kcal: nearest.calorieGoal,
+      carbs: nearest.carbsGoal,
+      fat: nearest.fatGoal,
+      protein: nearest.proteinGoal,
     );
   }
   if (base == null) return null;
 
-  double? more(double? goal, double amount) =>
-      goal == null ? null : goal + amount;
   return TrackedDayDBO(
     day: date,
-    calorieGoal: base.kcal + day.burned,
+    calorieGoal: base.kcal,
     caloriesTracked: day.kcal,
-    carbsGoal: more(base.carbs, MacroCalc.getTotalCarbsGoal(day.burned)),
+    carbsGoal: base.carbs,
     carbsTracked: day.carbs,
-    fatGoal: more(base.fat, MacroCalc.getTotalFatsGoal(day.burned)),
+    fatGoal: base.fat,
     fatTracked: day.fat,
-    proteinGoal: more(base.protein, MacroCalc.getTotalProteinsGoal(day.burned)),
+    proteinGoal: base.protein,
     proteinTracked: day.protein,
     fibreGoal: nearest?.fibreGoal,
     satFatGoal: nearest?.satFatGoal,
@@ -350,13 +243,7 @@ int _offsetMinutesNow(ConfigDataSource configDataSource) {
 ///
 /// The boundary the rows are keyed by is the profile's recorded
 /// [ConfigDBO.trackedDaysOffsetMinutes], or 0 for rows no build since
-/// #1317 has touched: those builds keyed each row by the wall-clock date
-/// of whatever logged it — except the workout import, which credited a
-/// workout's logical day, taken here at the current boundary since the
-/// one it ran under is not known. Passing it on lets the move take
-/// activity energy along, so an activity's goal credit leaves the row it
-/// was filed on instead of being credited again where it is listed now.
-/// The boundary is recorded in the same step. Once it matches, this is
+/// #1317 has touched. The boundary is recorded in the same step. Once it matches, this is
 /// one in-memory scan of the entries and no write.
 ///
 /// [currentGoals] is only asked for when the profile lists entries but
@@ -380,12 +267,9 @@ Future<int> ensureTrackedDaysMatchEntries(
   final changed = await withTrackedDayLock(() async {
     final offset = _offsetMinutesNow(configDataSource);
     final recordedBy = configDataSource.getConfigNow().trackedDaysOffsetMinutes;
-    final keyedBy = recordedBy ?? 0;
     final rowsWritten = reconcileTrackedDays(
       db,
       offsetMinutes: offset,
-      previousOffsetMinutes: keyedBy,
-      previousImportOffsetMinutes: recordedBy == null ? offset : null,
       currentGoals: goals,
     );
     final recorded = recordedBy == offset
@@ -438,29 +322,15 @@ Future<void> ensureTrackedDaysRepaired(
   await ensureTrackedDayTotalsFinite(db, configDataSource);
 }
 
-/// Runs a restore's [write] of entries and rows, then brings the rows it
-/// wrote, under [importedDayKeys], onto the configured boundary (#1317).
+/// Runs a restore's [write] of entries and rows, then reconciles the rows'
+/// consumed totals with the entries now on file (#1317).
 ///
-/// An archive's rows are keyed by the boundary of the profile that
-/// exported it, [keyedByOffsetMinutes], which the bundle records. This
-/// profile's own rows are keyed by the configured boundary already, so
-/// only the imported ones move. A bundle that records no boundary
-/// predates the record and with it #1317, so its rows are read the way
-/// activation reads a profile with no record: keyed by the wall-clock
-/// date, imported workouts aside.
-///
-/// Activity credit is tracked per row, not read off the entries: an
-/// imported row credits the archive's [importedActivities] listed on it
-/// at the archive's boundary, and the device's own rows credit the
-/// activities that were on file before [write]. An archive's activity
-/// that lands on a device row's day raises that row's goal, and a device
-/// activity whose row the archive replaced gets its credit back. The
-/// archive's activities count as the import stores them: one per id, the
-/// last, while each with a blank id is its own.
-///
-/// Records the configured boundary as the one this profile's rows are
-/// keyed by now. Runs under [withTrackedDayLock], so no writer changes
-/// the rows between the snapshot, the write and the reconciliation.
+/// Logged activities never change a day's goals, so there is no activity
+/// credit to move: [importedDayKeys], [importedActivities] and
+/// [keyedByOffsetMinutes] describe the archive but no longer affect the
+/// result. Records the configured boundary as the one this profile's rows
+/// are keyed by now. Runs under [withTrackedDayLock], so no writer changes
+/// the rows between the write and the reconciliation.
 Future<int> restoreTrackedDays(
   HiveDBProvider db,
   ConfigDataSource configDataSource, {
@@ -470,33 +340,8 @@ Future<int> restoreTrackedDays(
   required int? keyedByOffsetMinutes,
 }) => withTrackedDayLock(() async {
   final offset = _offsetMinutesNow(configDataSource);
-  final deviceCredit = _burnedByDay(db.userActivityBox.values, offset);
   await write();
-  final keyedBy = keyedByOffsetMinutes ?? 0;
-  final importKeyedBy = keyedByOffsetMinutes == null ? offset : null;
-  // Keyed like the upsert: a repeated id is stored once, as its last
-  // occurrence, and a blank id gets its own id from the import.
-  final stored = <Object, UserActivityDBO>{
-    for (final (index, activity) in importedActivities.indexed)
-      isBlankId(activity.id) ? index : activity.id: activity,
-  };
-  final archiveCredit = _burnedByDay(
-    stored.values,
-    keyedBy,
-    importOffsetMinutes: importKeyedBy,
-  );
-  final rowsWritten = reconcileTrackedDays(
-    db,
-    offsetMinutes: offset,
-    previousOffsetMinutes: keyedBy,
-    previousImportOffsetMinutes: importKeyedBy,
-    previousKeys: importedDayKeys,
-    creditedBurned: {
-      for (final MapEntry(:key, :value) in deviceCredit.entries)
-        if (!importedDayKeys.contains(key)) key: value,
-      for (final key in importedDayKeys) key: archiveCredit[key] ?? 0,
-    },
-  );
+  final rowsWritten = reconcileTrackedDays(db, offsetMinutes: offset);
   final recorded = configDataSource.setConfigTrackedDaysOffsetMinutes(offset);
   final changed = await rowsWritten;
   await recorded;
@@ -509,8 +354,7 @@ Future<int> restoreTrackedDays(
 /// The config write and the regrouping happen in one synchronous step, so
 /// no code sees the new boundary with the rows still keyed by the old one,
 /// and inside [withTrackedDayLock], so no writer is between storing an
-/// entry and adding it to its row. Besides the totals, each row's goal
-/// follows the activities that move on or off its day. Other profiles
+/// entry and adding it to its row. Other profiles
 /// keep the boundary their rows are keyed by on record, and
 /// [ensureTrackedDaysMatchEntries] moves them from it when they are next
 /// activated.
@@ -520,17 +364,12 @@ Future<void> moveDayBoundary(
   int hours,
   int minutes,
 ) => withTrackedDayLock(() {
-  final before = _offsetMinutesNow(configDataSource);
   final configWritten = configDataSource.setConfigDayStartOffset(
     hours,
     minutes,
   );
   final after = _offsetMinutesNow(configDataSource);
-  final rowsWritten = reconcileTrackedDays(
-    db,
-    offsetMinutes: after,
-    previousOffsetMinutes: before,
-  );
+  final rowsWritten = reconcileTrackedDays(db, offsetMinutes: after);
   final recorded = configDataSource.setConfigTrackedDaysOffsetMinutes(after);
   return Future.wait([configWritten, rowsWritten, recorded]);
 });

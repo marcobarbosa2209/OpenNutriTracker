@@ -55,12 +55,7 @@ void main() {
         'double-serving',
         '100g',
       ]);
-      expect(options.map((o) => o.label).toList(), [
-        '½×',
-        '1×',
-        '2×',
-        '100 g',
-      ]);
+      expect(options.map((o) => o.label).toList(), ['½×', '1×', '2×', '100 g']);
       expect(options.map((o) => o.unit).toList(), [
         'serving',
         'serving',
@@ -94,16 +89,13 @@ void main() {
       expect(options.single.quantity, 100);
     });
 
-    test(
-      'meal with neither solid nor liquid unit (e.g. gml quick-add) still '
-      'gets the 100 g shortcut, mirroring the unit dropdown',
-      () {
-        final options = quickServingOptionsFor(_meal(mealUnit: null), 'g');
+    test('meal with neither solid nor liquid unit (e.g. gml quick-add) still '
+        'gets the 100 g shortcut, mirroring the unit dropdown', () {
+      final options = quickServingOptionsFor(_meal(mealUnit: null), 'g');
 
-        expect(options, hasLength(1));
-        expect(options.single.id, '100g');
-      },
-    );
+      expect(options, hasLength(1));
+      expect(options.single.id, '100g');
+    });
 
     test('purely liquid food with no serving gets no chip row', () {
       final options = quickServingOptionsFor(_meal(mealUnit: 'ml'), 'g');

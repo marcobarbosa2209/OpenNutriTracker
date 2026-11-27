@@ -6,12 +6,12 @@ import 'package:opennutritracker/features/add_meal/data/dto/sp/sp_food_dto.dart'
 import '../fixture/backend_pool_fixtures.dart';
 
 SpFoodDTO _food(String name, {int foodId = 0, bool? hasPortion}) => SpFoodDTO(
-      foodId: foodId,
-      source: 'off',
-      sourceCode: 'off',
-      name: name,
-      hasPortion: hasPortion,
-    );
+  foodId: foodId,
+  source: 'off',
+  sourceCode: 'off',
+  name: name,
+  hasPortion: hasPortion,
+);
 
 List<String> _names(List<SpFoodDTO> foods) => [for (final f in foods) f.name!];
 
@@ -37,13 +37,24 @@ void main() {
       final loose = _food('Milk Chocolate Hazelnut Spread');
       final unrelated = _food('Chicken Breast');
 
-      final ranked = rankAndTruncateFoodsByName([unrelated, loose, exact], 'milk');
+      final ranked = rankAndTruncateFoodsByName([
+        unrelated,
+        loose,
+        exact,
+      ], 'milk');
 
-      expect(ranked.map((f) => f.name), ['Milk', 'Milk Chocolate Hazelnut Spread', 'Chicken Breast']);
+      expect(ranked.map((f) => f.name), [
+        'Milk',
+        'Milk Chocolate Hazelnut Spread',
+        'Chicken Breast',
+      ]);
     });
 
     test('truncates to SPConst.maxNumberOfItems', () {
-      final foods = List.generate(SPConst.maxNumberOfItems + 30, (i) => _food('Milk item $i'));
+      final foods = List.generate(
+        SPConst.maxNumberOfItems + 30,
+        (i) => _food('Milk item $i'),
+      );
 
       final ranked = rankAndTruncateFoodsByName(foods, 'milk');
 
@@ -55,16 +66,21 @@ void main() {
     // first 20 rows (arbitrary/physical order, since there's no ORDER BY —
     // see SpFoodDataSource._candidatePoolSize). This proves the exact match
     // survives truncation even when it's the very last candidate handed in.
-    test('a genuinely-best match is not lost to truncation even when it arrives last', () {
-      final fillerMatches =
-          List.generate(SPConst.maxNumberOfItems + 10, (i) => _food('Milk filler $i'));
-      final bestMatch = _food('Milk');
-      final candidates = [...fillerMatches, bestMatch];
+    test(
+      'a genuinely-best match is not lost to truncation even when it arrives last',
+      () {
+        final fillerMatches = List.generate(
+          SPConst.maxNumberOfItems + 10,
+          (i) => _food('Milk filler $i'),
+        );
+        final bestMatch = _food('Milk');
+        final candidates = [...fillerMatches, bestMatch];
 
-      final ranked = rankAndTruncateFoodsByName(candidates, 'milk');
+        final ranked = rankAndTruncateFoodsByName(candidates, 'milk');
 
-      expect(ranked.first.name, 'Milk');
-    });
+        expect(ranked.first.name, 'Milk');
+      },
+    );
 
     test('does not mutate the input list', () {
       final unrelated = _food('Chicken Breast');
@@ -80,15 +96,19 @@ void main() {
   group('rankAndTruncateTranslationRows', () {
     test('ranks the most relevant translated description first', () {
       final exact = _translationRow(1, 'Milch');
-      final loose = _translationRow(2, 'Milch-Schokoladen-Aufstrich mit Haselnuss');
+      final loose = _translationRow(
+        2,
+        'Milch-Schokoladen-Aufstrich mit Haselnuss',
+      );
       final unrelated = _translationRow(3, 'Hähnchenbrust');
 
-      final ranked = rankAndTruncateTranslationRows([unrelated, loose, exact], 'Milch');
+      final ranked = rankAndTruncateTranslationRows([
+        unrelated,
+        loose,
+        exact,
+      ], 'Milch');
 
-      expect(
-        ranked.map((r) => r[SPConst.translationFoodId]),
-        [1, 2, 3],
-      );
+      expect(ranked.map((r) => r[SPConst.translationFoodId]), [1, 2, 3]);
     });
 
     test('truncates to SPConst.maxNumberOfItems', () {
@@ -104,18 +124,21 @@ void main() {
 
     // Same regression as rankAndTruncateFoodsByName, but for the raw
     // food_translation rows ranked ahead of the food_summary fetch.
-    test('a genuinely-best match is not lost to truncation even when it arrives last', () {
-      final fillerRows = List.generate(
-        SPConst.maxNumberOfItems + 10,
-        (i) => _translationRow(i, 'Milch Eintrag $i'),
-      );
-      final bestRow = _translationRow(999, 'Milch');
-      final candidates = [...fillerRows, bestRow];
+    test(
+      'a genuinely-best match is not lost to truncation even when it arrives last',
+      () {
+        final fillerRows = List.generate(
+          SPConst.maxNumberOfItems + 10,
+          (i) => _translationRow(i, 'Milch Eintrag $i'),
+        );
+        final bestRow = _translationRow(999, 'Milch');
+        final candidates = [...fillerRows, bestRow];
 
-      final ranked = rankAndTruncateTranslationRows(candidates, 'Milch');
+        final ranked = rankAndTruncateTranslationRows(candidates, 'Milch');
 
-      expect(ranked.first[SPConst.translationFoodId], 999);
-    });
+        expect(ranked.first[SPConst.translationFoodId], 999);
+      },
+    );
 
     test('does not mutate the input list', () {
       final unrelated = _translationRow(1, 'Hähnchenbrust');
@@ -204,44 +227,45 @@ void main() {
       ]);
     });
 
-    test('the backend\'s order survives a pool too large for insertion sort', () {
-      // Two rows cannot tell a stable sort from `List.sort`: Dart
-      // insertion-sorts anything under 32 elements, and that happens to be
-      // stable. Above it the dual-pivot quicksort moves equal elements, so
-      // forty rows that tie on the score and on the length — every one
-      // titled "Milk", every description sixteen characters — are what
-      // actually pins "stable after that": the twenty kept are the first
-      // twenty sent, in the order they were sent. (The forty-record case
-      // in resolver_relevance_test pins the resolver's sort the same way.)
-      final rows = [
-        for (var i = 10; i < 50; i++) _food('Milk, variant $i', foodId: i),
-      ];
-
-      final survivors = rankAndTruncateFoodsByName(rows, 'milk');
-
-      expect(survivors.map((f) => f.foodId), [for (var i = 10; i < 30; i++) i]);
-    });
-
     test(
-      'and through the translation cut, which sorts the same way',
+      'the backend\'s order survives a pool too large for insertion sort',
       () {
-        // Same forty-row tie over `food_translation` rows: every one
-        // titled "Milch", every description seventeen characters, so only
-        // the sort's stability orders them. `_rankAndTruncate` is shared,
-        // but this is the path a German reader's search takes, and a
-        // `List.sort` there would be the same bug for them.
+        // Two rows cannot tell a stable sort from `List.sort`: Dart
+        // insertion-sorts anything under 32 elements, and that happens to be
+        // stable. Above it the dual-pivot quicksort moves equal elements, so
+        // forty rows that tie on the score and on the length — every one
+        // titled "Milk", every description sixteen characters — are what
+        // actually pins "stable after that": the twenty kept are the first
+        // twenty sent, in the order they were sent. (The forty-record case
+        // in resolver_relevance_test pins the resolver's sort the same way.)
         final rows = [
-          for (var i = 10; i < 50; i++)
-            _translationRow(i, 'Milch, Variante $i'),
+          for (var i = 10; i < 50; i++) _food('Milk, variant $i', foodId: i),
         ];
 
-        final survivors = rankAndTruncateTranslationRows(rows, 'Milch');
+        final survivors = rankAndTruncateFoodsByName(rows, 'milk');
 
-        expect(survivors.map((r) => r[SPConst.translationFoodId]), [
+        expect(survivors.map((f) => f.foodId), [
           for (var i = 10; i < 30; i++) i,
         ]);
       },
     );
+
+    test('and through the translation cut, which sorts the same way', () {
+      // Same forty-row tie over `food_translation` rows: every one
+      // titled "Milch", every description seventeen characters, so only
+      // the sort's stability orders them. `_rankAndTruncate` is shared,
+      // but this is the path a German reader's search takes, and a
+      // `List.sort` there would be the same bug for them.
+      final rows = [
+        for (var i = 10; i < 50; i++) _translationRow(i, 'Milch, Variante $i'),
+      ];
+
+      final survivors = rankAndTruncateTranslationRows(rows, 'Milch');
+
+      expect(survivors.map((r) => r[SPConst.translationFoodId]), [
+        for (var i = 10; i < 30; i++) i,
+      ]);
+    });
 
     test('the shorter description wins even with more, shorter words', () {
       // Two real potato rows. Scored on the whole description the
@@ -825,9 +849,10 @@ void main() {
       expect(resolver.map((f) => f.foodId), isNot(contains(appleRawBls)));
       expect(resolver.where((f) => f.source == 'bls'), isEmpty);
       expect(
-        resolver.map((f) => f.foodId).toSet().difference(
-          foodTab.map((f) => f.foodId).toSet(),
-        ),
+        resolver
+            .map((f) => f.foodId)
+            .toSet()
+            .difference(foodTab.map((f) => f.foodId).toSet()),
         hasLength(7),
       );
       expect(resolver.map((f) => f.name), contains('Crisp, apple'));
@@ -984,14 +1009,8 @@ void main() {
         survivors.first[SPConst.translationFoodId],
         BackendPoolFixtures.kartoffelNfs,
       );
-      expect(
-        survivors.first[SPConst.translationDescription],
-        'Kartoffel, NFS',
-      );
-      expect(
-        _descriptions(survivors),
-        everyElement(startsWith('Kartoffel, ')),
-      );
+      expect(survivors.first[SPConst.translationDescription], 'Kartoffel, NFS');
+      expect(_descriptions(survivors), everyElement(startsWith('Kartoffel, ')));
       expect(
         _descriptions(
           rankAndTruncateTranslationRows(

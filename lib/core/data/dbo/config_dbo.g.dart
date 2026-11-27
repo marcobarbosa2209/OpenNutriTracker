@@ -43,6 +43,10 @@ class ConfigDBOAdapter extends TypeAdapter<ConfigDBO> {
         usesImperialFoodUnits: fields[28] as bool?,
         usesImperialHeightUnits: fields[29] as bool?,
         bodyWeightUnitIndex: (fields[30] as num?)?.toInt(),
+        mealSlots: (fields[43] as List?)?.cast<MealSlotDBO>(),
+        todaySectionOrder: (fields[44] as List?)?.cast<String>(),
+        todaySectionVisibility: (fields[45] as Map?)?.cast<String, bool>(),
+        showFoodPhotos: fields[46] as bool?,
         foodSourceToggles: (fields[31] as Map?)?.cast<String, bool>(),
         isDemoData: fields[32] as bool?,
         healthImportEnabled: fields[33] as bool?,
@@ -64,7 +68,7 @@ class ConfigDBOAdapter extends TypeAdapter<ConfigDBO> {
   @override
   void write(BinaryWriter writer, ConfigDBO obj) {
     writer
-      ..writeByte(41)
+      ..writeByte(45)
       ..writeByte(0)
       ..write(obj.hasAcceptedDisclaimer)
       ..writeByte(1)
@@ -146,7 +150,15 @@ class ConfigDBOAdapter extends TypeAdapter<ConfigDBO> {
       ..writeByte(41)
       ..write(obj.localeSyncSeeded)
       ..writeByte(42)
-      ..write(obj.hasLeftTip);
+      ..write(obj.hasLeftTip)
+      ..writeByte(43)
+      ..write(obj.mealSlots)
+      ..writeByte(44)
+      ..write(obj.todaySectionOrder)
+      ..writeByte(45)
+      ..write(obj.todaySectionVisibility)
+      ..writeByte(46)
+      ..write(obj.showFoodPhotos);
   }
 
   @override
@@ -199,6 +211,17 @@ ConfigDBO _$ConfigDBOFromJson(Map<String, dynamic> json) =>
         usesImperialFoodUnits: json['usesImperialFoodUnits'] as bool?,
         usesImperialHeightUnits: json['usesImperialHeightUnits'] as bool?,
         bodyWeightUnitIndex: (json['bodyWeightUnitIndex'] as num?)?.toInt(),
+        mealSlots: (json['mealSlots'] as List<dynamic>?)
+            ?.map((e) => MealSlotDBO.fromJson(e as Map<String, dynamic>))
+            .toList(),
+        todaySectionOrder: (json['todaySectionOrder'] as List<dynamic>?)
+            ?.map((e) => e as String)
+            .toList(),
+        todaySectionVisibility:
+            (json['todaySectionVisibility'] as Map<String, dynamic>?)?.map(
+              (k, e) => MapEntry(k, e as bool),
+            ),
+        showFoodPhotos: json['showFoodPhotos'] as bool?,
         foodSourceToggles: (json['foodSourceToggles'] as Map<String, dynamic>?)
             ?.map((k, e) => MapEntry(k, e as bool)),
         isDemoData: json['isDemoData'] as bool?,
@@ -272,6 +295,10 @@ Map<String, dynamic> _$ConfigDBOToJson(ConfigDBO instance) => <String, dynamic>{
   'trackedDaysOffsetMinutes': instance.trackedDaysOffsetMinutes,
   'localeSyncSeeded': instance.localeSyncSeeded,
   'hasLeftTip': instance.hasLeftTip,
+  'mealSlots': instance.mealSlots,
+  'todaySectionOrder': instance.todaySectionOrder,
+  'todaySectionVisibility': instance.todaySectionVisibility,
+  'showFoodPhotos': instance.showFoodPhotos,
 };
 
 const _$AppThemeDBOEnumMap = {

@@ -1,4 +1,5 @@
 import 'package:hive_ce_flutter/hive_flutter.dart';
+import 'package:opennutritracker/core/data/dbo/meal_slot_dbo.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:opennutritracker/core/data/dbo/app_theme_dbo.dart';
 import 'package:opennutritracker/core/domain/entity/config_entity.dart';
@@ -210,6 +211,19 @@ class ConfigDBO extends HiveObject {
   @HiveField(42)
   bool? hasLeftTip;
 
+  // Kilo: the meals of the day (renamable, up to six, reorderable).
+  @HiveField(43)
+  List<MealSlotDBO>? mealSlots;
+  // Kilo: which sections Today shows, in order ("calories", "training",
+  // "meals", "water", "nutrients", "weight", "note", "photos").
+  @HiveField(44)
+  List<String>? todaySectionOrder;
+  @HiveField(45)
+  Map<String, bool>? todaySectionVisibility;
+  // Kilo: the "Food photos" switch in Customise Today.
+  @HiveField(46)
+  bool? showFoodPhotos;
+
   ConfigDBO(
     this.hasAcceptedDisclaimer,
     this.hasAcceptedPolicy,
@@ -237,6 +251,10 @@ class ConfigDBO extends HiveObject {
     this.usesImperialFoodUnits,
     this.usesImperialHeightUnits,
     this.bodyWeightUnitIndex,
+    this.mealSlots,
+    this.todaySectionOrder,
+    this.todaySectionVisibility,
+    this.showFoodPhotos,
     this.foodSourceToggles,
     this.isDemoData,
     this.healthImportEnabled,

@@ -1,3 +1,5 @@
+import 'package:opennutritracker/core/data/dbo/meal_slot_dbo.dart';
+import 'package:opennutritracker/core/domain/entity/meal_slot_entity.dart';
 import 'package:opennutritracker/core/data/data_source/config_data_source.dart';
 import 'package:opennutritracker/core/data/dbo/app_theme_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/config_dbo.dart';
@@ -192,6 +194,23 @@ class ConfigRepository {
 
   Future<void> setFastingWarningAcknowledged(bool acknowledged) async {
     await _configDataSource.setFastingWarningAcknowledged(acknowledged);
+  }
+
+  Future<void> setMealSlots(List<MealSlotEntity> slots) async {
+    await _configDataSource.setMealSlots(
+      slots.map(MealSlotDBO.fromEntity).toList(),
+    );
+  }
+
+  Future<void> setTodaySections(
+    List<String> order,
+    Map<String, bool> visibility,
+  ) async {
+    await _configDataSource.setTodaySections(order, visibility);
+  }
+
+  Future<void> setShowFoodPhotos(bool value) async {
+    await _configDataSource.setShowFoodPhotos(value);
   }
 
   Future<void> setIsDemoData(bool isDemoData) async {

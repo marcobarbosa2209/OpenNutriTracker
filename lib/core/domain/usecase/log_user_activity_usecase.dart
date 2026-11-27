@@ -3,18 +3,14 @@ import 'package:opennutritracker/core/domain/usecase/add_tracked_day_usecase.dar
 import 'package:opennutritracker/core/domain/usecase/add_user_activity_usercase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_kcal_goal_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_macro_goal_usecase.dart';
-import 'package:opennutritracker/core/utils/calc/macro_calc.dart';
 import 'package:opennutritracker/core/utils/tracked_day_lock.dart';
 
-/// Writes an activity and raises the day's budget by what it burned — the
-/// two halves that always have to happen together.
+/// Writes an activity and makes sure its day has a tracked-day row.
 ///
-/// Logging an activity is never just a box insert: burned calories raise the
-/// day's goal ceiling 1:1 (see `CalorieGoalCalc.getDailyKcalGoal`) and the
-/// macro goals along with it, and a day that has never been tracked has to be
-/// created first or there is nothing to raise. Every caller that writes an
-/// activity outside the activity-detail screen goes through here rather than
-/// re-deriving that sequence.
+/// Logged activities never change the day's calorie or macro goals; the day
+/// row is only created (with the base goals) if absent so the diary has a
+/// column for it. Every caller that writes an activity outside the
+/// activity-detail screen goes through here.
 class LogUserActivityUsecase {
   final AddUserActivityUsecase _addUserActivityUsecase;
   final AddTrackedDayUsecase _addTrackedDayUsecase;
@@ -28,13 +24,11 @@ class LogUserActivityUsecase {
     this._getMacroGoalUsecase,
   );
 
-  /// Persists [activity] and credits its burned energy to [day].
+  /// Persists [activity] and ensures [day] has a tracked-day row.
   ///
   /// [day] is a logical day label, not a moment — an activity's own timestamp
   /// can fall on the other side of a configured day boundary, so the caller
-  /// resolves which diary column it belongs to. The budget is raised by
-  /// [UserActivityEntity.burnedKcal], which is the figure the aggregation
-  /// layer sums; entities that carry a user-entered kcal mirror it there.
+  /// resolves which diary column it belongs to.
   Future<void> logActivity(
     UserActivityEntity activity, {
     required DateTime day,
@@ -42,15 +36,13 @@ class LogUserActivityUsecase {
     // Held across both writes, so no reconciliation or boundary move
     // counts the activity before its day's goal has it (#1317).
     await _addUserActivityUsecase.addUserActivity(activity);
-    await _increaseDayGoals(day, activity.burnedKcal);
+    await _ensureTrackedDay(day);
   });
 
-  Future<void> _increaseDayGoals(DateTime day, double caloriesBurned) async {
+  Future<void> _ensureTrackedDay(DateTime day) async {
     final hasTrackedDay = await _addTrackedDayUsecase.hasTrackedDay(day);
     if (!hasTrackedDay) {
-      final kcalGoal = await _getKcalGoalUsecase.getKcalGoal(
-        totalKcalActivitiesParam: 0,
-      );
+      final kcalGoal = await _getKcalGoalUsecase.getKcalGoal();
       await _addTrackedDayUsecase.addNewTrackedDayIfAbsent(
         day,
         kcalGoal,
@@ -59,12 +51,5 @@ class LogUserActivityUsecase {
         await _getMacroGoalUsecase.getProteinsGoal(kcalGoal),
       );
     }
-    await _addTrackedDayUsecase.increaseDayCalorieGoal(day, caloriesBurned);
-    await _addTrackedDayUsecase.increaseDayMacroGoals(
-      day,
-      carbsAmount: MacroCalc.getTotalCarbsGoal(caloriesBurned),
-      fatAmount: MacroCalc.getTotalFatsGoal(caloriesBurned),
-      proteinAmount: MacroCalc.getTotalProteinsGoal(caloriesBurned),
-    );
   }
 }

@@ -30,16 +30,19 @@ void main() {
       // The backend picks the label and the weight from the same portion
       // row, so swapping one without the other is how "1 slice" ends up
       // beside a weight that belongs to a different portion.
-      final localized =
-          _meal(servingSize: '1 slice (38 g)', servingQuantity: 38)
-              .withServingLabel('1 Scheibe (38 g)');
+      final localized = _meal(
+        servingSize: '1 slice (38 g)',
+        servingQuantity: 38,
+      ).withServingLabel('1 Scheibe (38 g)');
       expect(localized.servingQuantity, 38);
       expect(localized.servingUnit, 'g');
     });
 
     test('carries the rest of the meal across unchanged', () {
-      final localized = _meal(servingSize: '1 slice', servingQuantity: 38)
-          .withServingLabel('1 Scheibe');
+      final localized = _meal(
+        servingSize: '1 slice',
+        servingQuantity: 38,
+      ).withServingLabel('1 Scheibe');
       expect(localized.code, '123');
       expect(localized.name, 'Bread');
       expect(localized.source, MealSourceEntity.fdc);

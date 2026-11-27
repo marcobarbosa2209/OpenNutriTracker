@@ -10,3 +10,4 @@ export 'widgets/k_media.dart';
 export 'widgets/k_overlay.dart';
 export 'widgets/k_structure.dart';
 export 'k_icons.dart';
+export 'widgets/k_motion.dart';

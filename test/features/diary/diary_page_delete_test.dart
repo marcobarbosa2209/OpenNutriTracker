@@ -319,7 +319,7 @@ void main() {
 
     await deleteRide(tester);
     expect(activityBox.isEmpty, isTrue);
-    expect(rowOf(yesterday)!.calorieGoal, 2000);
+    expect(rowOf(yesterday)!.calorieGoal, 2150, reason: 'goals never move');
     expect(rowOf(today)!.calorieGoal, 2000);
     expect(rowOf(today)!.caloriesTracked, 500);
   });
@@ -335,7 +335,7 @@ void main() {
 
     await deleteRide(tester);
     expect(activityBox.isEmpty, isTrue);
-    expect(rowOf(today)!.calorieGoal, 2000, reason: 'was lowered to 1850');
+    expect(rowOf(today)!.calorieGoal, 2000, reason: 'goals never move');
     expect(rowOf(yesterday), isNull);
   });
 
@@ -394,7 +394,7 @@ void main() {
       expect(rowOf(tomorrow), isNull);
     });
 
-    testWidgets('an activity delete lowers the goal of its own day', (
+    testWidgets('an activity delete leaves the goal of its own day alone', (
       tester,
     ) async {
       await openToday(tester);
@@ -407,7 +407,7 @@ void main() {
       await settle(tester);
 
       expect(activityBox.isEmpty, isTrue);
-      expect(rowOf(today)!.calorieGoal, 1850, reason: 'was left at 2000');
+      expect(rowOf(today)!.calorieGoal, 2000, reason: 'goals never move');
       expect(rowOf(tomorrow), isNull);
     });
   });

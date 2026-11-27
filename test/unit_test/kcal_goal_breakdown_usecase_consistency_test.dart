@@ -1,10 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:opennutritracker/core/data/repository/config_repository.dart';
-import 'package:opennutritracker/core/data/repository/user_activity_repository.dart';
 import 'package:opennutritracker/core/data/repository/user_repository.dart';
 import 'package:opennutritracker/core/domain/entity/app_theme_entity.dart';
 import 'package:opennutritracker/core/domain/entity/config_entity.dart';
-import 'package:opennutritracker/core/domain/entity/user_activity_entity.dart';
 import 'package:opennutritracker/core/domain/entity/user_entity.dart';
 import 'package:opennutritracker/core/domain/entity/user_gender_entity.dart';
 import 'package:opennutritracker/core/domain/entity/user_pal_entity.dart';
@@ -12,8 +10,6 @@ import 'package:opennutritracker/core/domain/entity/user_weight_goal_entity.dart
 import 'package:opennutritracker/core/domain/usecase/get_kcal_goal_breakdown_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_kcal_goal_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_macro_goal_usecase.dart';
-
-import '../fixture/physical_activity_entity_fixtures.dart';
 
 /// End-to-end consistency of the transparency screen's data source: feed
 /// the breakdown usecase and the production goal/macro usecases the same
@@ -36,20 +32,6 @@ class _FakeConfigRepository extends Fake implements ConfigRepository {
 
   @override
   Future<ConfigEntity> getConfig() async => config;
-}
-
-class _FakeUserActivityRepository extends Fake
-    implements UserActivityRepository {
-  final List<UserActivityEntity> activities;
-
-  _FakeUserActivityRepository(this.activities);
-
-  @override
-  Future<List<UserActivityEntity>> getAllUserActivityByDate(
-    DateTime dateTime, {
-    int dayStartOffsetHours = 0,
-    int dayStartOffsetMinutes = 0,
-  }) async => activities;
 }
 
 void main() {
@@ -81,23 +63,6 @@ void main() {
     userFatGoalPct: 0.3,
   );
 
-  final activities = [
-    UserActivityEntity(
-      'a1',
-      45,
-      312.5,
-      now,
-      PhysicalActivityFixtures.moderateBicycling,
-    ),
-    UserActivityEntity(
-      'a2',
-      20,
-      87.25,
-      now,
-      PhysicalActivityFixtures.lightDancing,
-    ),
-  ];
-
   late GetKcalGoalBreakdownUsecase breakdownUsecase;
   late GetKcalGoalUsecase kcalGoalUsecase;
   late GetMacroGoalUsecase macroGoalUsecase;
@@ -105,13 +70,8 @@ void main() {
   setUp(() {
     final userRepo = _FakeUserRepository(user);
     final configRepo = _FakeConfigRepository(config);
-    final activityRepo = _FakeUserActivityRepository(activities);
-    breakdownUsecase = GetKcalGoalBreakdownUsecase(
-      userRepo,
-      configRepo,
-      activityRepo,
-    );
-    kcalGoalUsecase = GetKcalGoalUsecase(userRepo, configRepo, activityRepo);
+    breakdownUsecase = GetKcalGoalBreakdownUsecase(userRepo, configRepo);
+    kcalGoalUsecase = GetKcalGoalUsecase(userRepo, configRepo);
     macroGoalUsecase = GetMacroGoalUsecase(configRepo);
   });
 
@@ -125,10 +85,10 @@ void main() {
     },
   );
 
-  test('breakdown activity kcal is the sum of the logged activities', () async {
+  test('breakdown has no activity contribution', () async {
     final breakdown = await breakdownUsecase.getBreakdown();
 
-    expect(breakdown.activityKcal, closeTo(312.5 + 87.25, 0.0001));
+    expect(breakdown.activityKcal, 0);
   });
 
   test('breakdown reads the manual adjustment from config', () async {

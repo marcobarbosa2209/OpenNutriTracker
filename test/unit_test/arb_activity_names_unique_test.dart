@@ -144,9 +144,14 @@ void main() {
       final descriptions = PhysicalActivityEntity.descriptionByCode(context);
       final unnamed = [
         for (final row in rows)
-          if (!names.containsKey(row.code)) '${row.code} ${row.specificActivity}',
+          if (!names.containsKey(row.code))
+            '${row.code} ${row.specificActivity}',
       ];
-      expect(unnamed, isEmpty, reason: 'no getName entry — renders the heading');
+      expect(
+        unnamed,
+        isEmpty,
+        reason: 'no getName entry — renders the heading',
+      );
       final undescribed = [
         for (final row in rows)
           if (!descriptions.containsKey(row.code))

@@ -36,28 +36,23 @@ MealDBO _customMeal({
   required String code,
   required String name,
   double kcal = 100,
-}) =>
-    MealDBO(
-      code: code,
-      name: name,
-      brands: null,
-      thumbnailImageUrl: null,
-      mainImageUrl: null,
-      url: null,
-      mealQuantity: '100',
-      mealUnit: 'g',
-      servingQuantity: null,
-      servingUnit: 'g',
-      servingSize: null,
-      nutriments: _nutriments(kcal: kcal),
-      source: MealSourceDBO.custom,
-    );
+}) => MealDBO(
+  code: code,
+  name: name,
+  brands: null,
+  thumbnailImageUrl: null,
+  mainImageUrl: null,
+  url: null,
+  mealQuantity: '100',
+  mealUnit: 'g',
+  servingQuantity: null,
+  servingUnit: 'g',
+  servingSize: null,
+  nutriments: _nutriments(kcal: kcal),
+  source: MealSourceDBO.custom,
+);
 
-IntakeDBO _intake({
-  required String id,
-  required MealDBO meal,
-  DateTime? at,
-}) =>
+IntakeDBO _intake({required String id, required MealDBO meal, DateTime? at}) =>
     IntakeDBO(
       id: id,
       unit: 'g',
@@ -86,14 +81,19 @@ void main() {
       final stamp = DateTime.now().microsecondsSinceEpoch;
       customBox = await Hive.openBox<MealDBO>('merge_custom_meals_$stamp');
       intakeBox = await Hive.openBox<IntakeDBO>('merge_intake_$stamp');
-      trackedDayBox =
-          await Hive.openBox<TrackedDayDBO>('merge_tracked_$stamp');
-      final customDs = CustomMealDataSource(FakeHiveDBProvider(customMealBox: customBox));
-      final intakeRepo = IntakeRepository(IntakeDataSource(FakeHiveDBProvider(intakeBox: intakeBox)));
-      final trackedRepo =
-          TrackedDayRepository(TrackedDayDataSource(FakeHiveDBProvider(trackedDayBox: trackedDayBox)));
-      favouriteBox =
-          await Hive.openBox<FavouriteMealDBO>('merge_favourites_$stamp');
+      trackedDayBox = await Hive.openBox<TrackedDayDBO>('merge_tracked_$stamp');
+      final customDs = CustomMealDataSource(
+        FakeHiveDBProvider(customMealBox: customBox),
+      );
+      final intakeRepo = IntakeRepository(
+        IntakeDataSource(FakeHiveDBProvider(intakeBox: intakeBox)),
+      );
+      final trackedRepo = TrackedDayRepository(
+        TrackedDayDataSource(FakeHiveDBProvider(trackedDayBox: trackedDayBox)),
+      );
+      favouriteBox = await Hive.openBox<FavouriteMealDBO>(
+        'merge_favourites_$stamp',
+      );
       profileBox = await Hive.openBox<ProfileDBO>('merge_profiles_$stamp');
       final favouriteProvider = FakeHiveDBProvider(
         favouriteMealBox: favouriteBox,
@@ -128,7 +128,10 @@ void main() {
       final starredAt = DateTime(2026, 10, 1, 8);
       await favouriteBox.put(
         'custom:L',
-        FavouriteMealDBO(meal: _customMeal(code: 'L', name: 'Apple (dup)'), addedAt: starredAt),
+        FavouriteMealDBO(
+          meal: _customMeal(code: 'L', name: 'Apple (dup)'),
+          addedAt: starredAt,
+        ),
       );
 
       await usecase.merge(loserKey: 'L', winnerKey: 'W');
@@ -140,28 +143,37 @@ void main() {
       expect(merged.addedAt, starredAt);
     });
 
-    test('keeps one favourite, the earlier star, when both are starred', () async {
-      final loser = _customMeal(code: 'L', name: 'Apple (dup)');
-      final winner = _customMeal(code: 'W', name: 'Apple');
-      await customBox.add(loser);
-      await customBox.add(winner);
-      final earlier = DateTime(2026, 9, 1);
-      final later = DateTime(2026, 10, 1);
-      await favouriteBox.put(
-        'custom:L',
-        FavouriteMealDBO(meal: _customMeal(code: 'L', name: 'Apple (dup)'), addedAt: earlier),
-      );
-      await favouriteBox.put(
-        'custom:W',
-        FavouriteMealDBO(meal: _customMeal(code: 'W', name: 'Apple'), addedAt: later),
-      );
+    test(
+      'keeps one favourite, the earlier star, when both are starred',
+      () async {
+        final loser = _customMeal(code: 'L', name: 'Apple (dup)');
+        final winner = _customMeal(code: 'W', name: 'Apple');
+        await customBox.add(loser);
+        await customBox.add(winner);
+        final earlier = DateTime(2026, 9, 1);
+        final later = DateTime(2026, 10, 1);
+        await favouriteBox.put(
+          'custom:L',
+          FavouriteMealDBO(
+            meal: _customMeal(code: 'L', name: 'Apple (dup)'),
+            addedAt: earlier,
+          ),
+        );
+        await favouriteBox.put(
+          'custom:W',
+          FavouriteMealDBO(
+            meal: _customMeal(code: 'W', name: 'Apple'),
+            addedAt: later,
+          ),
+        );
 
-      await usecase.merge(loserKey: 'L', winnerKey: 'W');
+        await usecase.merge(loserKey: 'L', winnerKey: 'W');
 
-      expect(favouriteBox.keys, ['custom:W']);
-      expect(favouriteBox.get('custom:W')!.addedAt, earlier);
-      expect(favouriteBox.get('custom:W')!.meal.name, 'Apple');
-    });
+        expect(favouriteBox.keys, ['custom:W']);
+        expect(favouriteBox.get('custom:W')!.addedAt, earlier);
+        expect(favouriteBox.get('custom:W')!.meal.name, 'Apple');
+      },
+    );
 
     test('an unstarred loser stars nothing', () async {
       await customBox.add(_customMeal(code: 'L', name: 'Apple (dup)'));
@@ -192,8 +204,7 @@ void main() {
       expect(remainingCustom, equals({'W'}));
 
       // Every intake now snapshots the winner.
-      final rewrittenCodes =
-          intakeBox.values.map((i) => i.meal.code).toList();
+      final rewrittenCodes = intakeBox.values.map((i) => i.meal.code).toList();
       expect(rewrittenCodes, equals(['W', 'W', 'W']));
       // And keeps its original id so existing references stay valid.
       final rewrittenIds = intakeBox.values.map((i) => i.id).toSet();

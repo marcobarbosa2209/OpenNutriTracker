@@ -117,14 +117,19 @@ void main() {
     test('the system override wins and is saved', () async {
       final recorder = _Recorder();
 
-      final result =
-          await _reconcile(recorder, saved: 'de', system: 'pl');
+      final result = await _reconcile(recorder, saved: 'de', system: 'pl');
 
       expect(result, 'pl');
-      expect(recorder.persisted, ['pl'],
-          reason: 'Settings should show what the OS picker holds');
-      expect(recorder.pushed, isEmpty,
-          reason: 'the OS already has this value; writing it back is noise');
+      expect(
+        recorder.persisted,
+        ['pl'],
+        reason: 'Settings should show what the OS picker holds',
+      );
+      expect(
+        recorder.pushed,
+        isEmpty,
+        reason: 'the OS already has this value; writing it back is noise',
+      );
       expect(
         recorder.seededMarks,
         1,
@@ -228,7 +233,8 @@ void main() {
       expect(
         recorder.seededClears,
         1,
-        reason: 'the clear is acted on, so the record of the override it '
+        reason:
+            'the clear is acted on, so the record of the override it '
             'removed is spent',
       );
     });
@@ -237,51 +243,55 @@ void main() {
     // had been seen. After an OS clear, a language picked in the app whose
     // push silently failed then left "saved, no OS tag, seeded" behind,
     // which the next launch read as a second OS clear and deleted.
-    test('after an OS clear, a new in-app choice whose push failed survives',
-        () async {
-      final device = _Device(saved: 'pl', osTag: 'pl', seeded: true);
+    test(
+      'after an OS clear, a new in-app choice whose push failed survives',
+      () async {
+        final device = _Device(saved: 'pl', osTag: 'pl', seeded: true);
 
-      device.osTag = null; // System default in Android's picker
-      expect(await device.launch(), isNull);
-      expect(device.saved, isNull);
+        device.osTag = null; // System default in Android's picker
+        expect(await device.launch(), isNull);
+        expect(device.saved, isNull);
 
-      device.pushTakes = false;
-      await device.pickInApp('de');
+        device.pushTakes = false;
+        await device.pickInApp('de');
 
-      final result = await device.launch();
+        final result = await device.launch();
 
-      expect(
-        result,
-        'de',
-        reason: 'a failed push is not the user clearing their choice',
-      );
-      expect(device.saved, 'de');
-      expect(
-        device.pushed,
-        ['de', 'de'],
-        reason: 'the launch retries the push the picker could not deliver',
-      );
-      expect(device.seeded, isFalse);
-    });
+        expect(
+          result,
+          'de',
+          reason: 'a failed push is not the user clearing their choice',
+        );
+        expect(device.saved, 'de');
+        expect(
+          device.pushed,
+          ['de', 'de'],
+          reason: 'the launch retries the push the picker could not deliver',
+        );
+        expect(device.seeded, isFalse);
+      },
+    );
 
-    test('once the retried push takes, a later OS clear is still honoured',
-        () async {
-      final device = _Device(saved: 'pl', osTag: 'pl', seeded: true);
-      device.osTag = null;
-      await device.launch();
-      device.pushTakes = false;
-      await device.pickInApp('de');
-      await device.launch();
+    test(
+      'once the retried push takes, a later OS clear is still honoured',
+      () async {
+        final device = _Device(saved: 'pl', osTag: 'pl', seeded: true);
+        device.osTag = null;
+        await device.launch();
+        device.pushTakes = false;
+        await device.pickInApp('de');
+        await device.launch();
 
-      device.pushTakes = true;
-      expect(await device.launch(), 'de');
-      expect(device.osTag, 'de');
-      expect(device.seeded, isTrue);
+        device.pushTakes = true;
+        expect(await device.launch(), 'de');
+        expect(device.osTag, 'de');
+        expect(device.seeded, isTrue);
 
-      device.osTag = null;
-      expect(await device.launch(), isNull);
-      expect(device.saved, isNull);
-    });
+        device.osTag = null;
+        expect(await device.launch(), isNull);
+        expect(device.saved, isNull);
+      },
+    );
 
     test('with nothing on either side, nothing happens', () async {
       final recorder = _Recorder();
@@ -306,8 +316,11 @@ void main() {
     test('a script-and-region tag resolves the same way', () async {
       final recorder = _Recorder();
 
-      final result =
-          await _reconcile(recorder, saved: null, system: 'zh-Hans-CN');
+      final result = await _reconcile(
+        recorder,
+        saved: null,
+        system: 'zh-Hans-CN',
+      );
 
       expect(result, 'zh');
       expect(recorder.persisted, ['zh']);
@@ -340,36 +353,48 @@ void main() {
       );
     });
 
-    test('an unshipped language already seeded is not recorded again',
-        () async {
-      final recorder = _Recorder();
+    test(
+      'an unshipped language already seeded is not recorded again',
+      () async {
+        final recorder = _Recorder();
 
-      final result =
-          await _reconcile(recorder, saved: 'de', system: 'ja', seeded: true);
+        final result = await _reconcile(
+          recorder,
+          saved: 'de',
+          system: 'ja',
+          seeded: true,
+        );
 
-      expect(result, 'de');
-      expect(recorder.persisted, isEmpty);
-      expect(recorder.pushed, isEmpty);
-      expect(recorder.seededMarks, 0);
-    });
+        expect(result, 'de');
+        expect(recorder.persisted, isEmpty);
+        expect(recorder.pushed, isEmpty);
+        expect(recorder.seededMarks, 0);
+      },
+    );
 
     // The override went away with nothing saved -- System default chosen in
     // the app, say. The marker still describes an override that is gone, so
     // it is consumed; left set, a later in-app choice whose push failed
     // would be deleted as if the OS had cleared it.
-    test('once seeded, nothing on either side only spends the marker',
-        () async {
-      final recorder = _Recorder();
+    test(
+      'once seeded, nothing on either side only spends the marker',
+      () async {
+        final recorder = _Recorder();
 
-      final result =
-          await _reconcile(recorder, saved: null, system: null, seeded: true);
+        final result = await _reconcile(
+          recorder,
+          saved: null,
+          system: null,
+          seeded: true,
+        );
 
-      expect(result, isNull);
-      expect(recorder.persisted, isEmpty);
-      expect(recorder.pushed, isEmpty);
-      expect(recorder.seededMarks, 0);
-      expect(recorder.seededClears, 1);
-    });
+        expect(result, isNull);
+        expect(recorder.persisted, isEmpty);
+        expect(recorder.pushed, isEmpty);
+        expect(recorder.seededMarks, 0);
+        expect(recorder.seededClears, 1);
+      },
+    );
 
     test('an empty tag is treated as no override', () async {
       final recorder = _Recorder();
@@ -459,37 +484,39 @@ void main() {
     // so a pick that fired no locale-change callback left the marker unset.
     // An OS clear before the next launch then read as never-seeded, and the
     // launch pushed the cleared language back.
-    test('pick, no callback, OS clear, launch: the clear is honoured',
-        () async {
-      final device = _Device();
+    test(
+      'pick, no callback, OS clear, launch: the clear is honoured',
+      () async {
+        final device = _Device();
 
-      await device.pickInApp('de');
-      device.osTag = null; // System default in Android's picker
+        await device.pickInApp('de');
+        device.osTag = null; // System default in Android's picker
 
-      expect(await device.launch(), isNull);
-      expect(device.saved, isNull);
-      expect(
-        device.pushed,
-        ['de'],
-        reason: 'the cleared language must not be pushed back',
-      );
-      expect(device.osTag, isNull);
-    });
+        expect(await device.launch(), isNull);
+        expect(device.saved, isNull);
+        expect(device.pushed, [
+          'de',
+        ], reason: 'the cleared language must not be pushed back');
+        expect(device.osTag, isNull);
+      },
+    );
 
-    test('a failed pick after an unseen OS clear is retried, not deleted',
-        () async {
-      final device = _Device(saved: 'pl', osTag: 'pl', seeded: true);
-      device.osTag = null; // cleared while the app ran, no callback seen
+    test(
+      'a failed pick after an unseen OS clear is retried, not deleted',
+      () async {
+        final device = _Device(saved: 'pl', osTag: 'pl', seeded: true);
+        device.osTag = null; // cleared while the app ran, no callback seen
 
-      device.pushTakes = false;
-      await device.pickInApp('de');
-      device.pushTakes = true;
+        device.pushTakes = false;
+        await device.pickInApp('de');
+        device.pushTakes = true;
 
-      expect(await device.launch(), 'de');
-      expect(device.saved, 'de');
-      expect(device.osTag, 'de');
-      expect(device.seeded, isTrue);
-    });
+        expect(await device.launch(), 'de');
+        expect(device.saved, 'de');
+        expect(device.osTag, 'de');
+        expect(device.seeded, isTrue);
+      },
+    );
   });
 
   group('in-app picker against runtime reconciliation', () {
@@ -551,11 +578,9 @@ void main() {
 
       device.osTag = null; // a later clear in Android's picker
       expect(await device.launch(), isNull);
-      expect(
-        device.pushed,
-        ['de'],
-        reason: 'the cleared language must not be pushed back',
-      );
+      expect(device.pushed, [
+        'de',
+      ], reason: 'the cleared language must not be pushed back');
     });
 
     test('a task that throws does not stall the next one', () async {

@@ -132,8 +132,9 @@ class _KButtonState extends State<KButton> {
               widget.small ? KRadius.sm : KRadius.md,
             ),
           ),
-          alignment: Alignment.center,
-          child: content,
+          // Center with widthFactor 1 keeps a non-block button as wide as
+          // its label (a Container alignment would stretch it).
+          child: Center(widthFactor: widget.block ? null : 1, child: content),
         ),
       ),
     );

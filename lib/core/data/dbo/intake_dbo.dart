@@ -24,6 +24,11 @@ class IntakeDBO extends HiveObject {
   @HiveField(5)
   DateTime dateTime;
 
+  /// Kilo: the meal slot this intake belongs to. Null for intakes logged
+  /// before meal slots existed: they belong to their [type]'s default slot.
+  @HiveField(6)
+  String? mealSlotId;
+
   IntakeDBO({
     required this.id,
     required this.unit,
@@ -31,6 +36,7 @@ class IntakeDBO extends HiveObject {
     required this.type,
     required this.meal,
     required this.dateTime,
+    this.mealSlotId,
   });
 
   factory IntakeDBO.fromIntakeEntity(IntakeEntity entity) {
@@ -41,6 +47,7 @@ class IntakeDBO extends HiveObject {
       type: IntakeTypeDBO.fromIntakeTypeEntity(entity.type),
       meal: MealDBO.fromMealEntity(entity.meal),
       dateTime: entity.dateTime,
+      mealSlotId: entity.mealSlotId,
     );
   }
 
