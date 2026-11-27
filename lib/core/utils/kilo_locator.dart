@@ -1,4 +1,6 @@
 import 'package:get_it/get_it.dart';
+import 'package:opennutritracker/features/train/data/train_repository.dart';
+import 'package:opennutritracker/features/train/presentation/bloc/active_workout_cubit.dart';
 import 'package:opennutritracker/core/data/data_source/saved_meal_data_source.dart';
 import 'package:opennutritracker/core/data/repository/saved_meal_repository.dart';
 import 'package:opennutritracker/core/domain/usecase/saved_meal_usecases.dart';
@@ -8,10 +10,17 @@ import 'package:opennutritracker/features/home/presentation/bloc/home_bloc.dart'
 import 'package:opennutritracker/features/goals/domain/goals_service.dart';
 import 'package:opennutritracker/features/log_food/domain/log_food_usecase.dart';
 import 'package:opennutritracker/features/today/presentation/bloc/today_cubit.dart';
+import 'package:opennutritracker/features/you/domain/nutrients_service.dart';
 
 /// Kilo registrations, kept out of ONT's locator.dart. Called at the end of
 /// `initLocator()`.
 void initKiloLocator(GetIt locator) {
+  locator.registerLazySingleton<TrainRepository>(
+    () => TrainRepository(locator()),
+  );
+  locator.registerLazySingleton<ActiveWorkoutCubit>(
+    () => ActiveWorkoutCubit(locator()),
+  );
   locator.registerLazySingleton<SavedMealDataSource>(
     () => SavedMealDataSource(locator()),
   );
@@ -33,6 +42,17 @@ void initKiloLocator(GetIt locator) {
   locator.registerLazySingleton<GoalsService>(
     () => GoalsService(
       locator(),
+      locator(),
+      locator(),
+      locator(),
+      locator(),
+      locator(),
+      locator(),
+      onChanged: () => refreshAfterFoodWrite(locator),
+    ),
+  );
+  locator.registerLazySingleton<NutrientsService>(
+    () => NutrientsService(
       locator(),
       locator(),
       locator(),

@@ -149,6 +149,11 @@ class ConfigEntity extends Equatable {
   final double? proteinGoalG;
   final double? fatGoalG;
 
+  /// Kilo: workout clips. Quality is 'p480' or 'p720'; null days = never.
+  final String clipQuality;
+  final int? deleteClipsAfterDays;
+  final bool backUpClips;
+
   bool isTodaySectionVisible(String id) =>
       todaySectionVisibility[id] ?? !todaySectionsHiddenByDefault.contains(id);
 
@@ -168,6 +173,9 @@ class ConfigEntity extends Equatable {
     this.carbsGoalG,
     this.proteinGoalG,
     this.fatGoalG,
+    this.clipQuality = 'p480',
+    this.deleteClipsAfterDays,
+    this.backUpClips = false,
     this.userKcalAdjustment,
     this.userCarbGoalPct,
     this.userProteinGoalPct,
@@ -261,6 +269,9 @@ class ConfigEntity extends Equatable {
     carbsGoalG: dbo.carbsGoalG,
     proteinGoalG: dbo.proteinGoalG,
     fatGoalG: dbo.fatGoalG,
+    clipQuality: dbo.clipQuality == 'p720' ? 'p720' : 'p480',
+    deleteClipsAfterDays: dbo.deleteClipsAfterDays,
+    backUpClips: dbo.backUpClips ?? false,
     userKcalAdjustment: dbo.userKcalAdjustment,
     userCarbGoalPct: dbo.userCarbGoalPct,
     userProteinGoalPct: dbo.userProteinGoalPct,
@@ -330,6 +341,9 @@ class ConfigEntity extends Equatable {
     carbsGoalG,
     proteinGoalG,
     fatGoalG,
+    clipQuality,
+    deleteClipsAfterDays,
+    backUpClips,
     hasAcceptedDisclaimer,
     hasAcceptedPolicy,
     hasAcceptedSendAnonymousData,

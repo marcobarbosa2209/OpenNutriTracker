@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
+import 'package:opennutritracker/features/train/data/train_dbo.dart';
 import 'package:opennutritracker/core/data/data_source/custom_activity_template_dbo.dart';
 import 'package:opennutritracker/core/data/data_source/user_activity_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/config_dbo.dart';
@@ -66,6 +67,13 @@ class HiveDBProvider extends ChangeNotifier {
   // list of what *this* person usually eats, unlike the shared custom-meal
   // and recipe libraries it may point into.
   static const favouriteMealBoxName = 'FavouriteMealBox';
+
+  // Kilo training, per profile.
+  static const routineBoxName = 'RoutineBox';
+  static const workoutBoxName = 'WorkoutBox';
+  static const customExerciseBoxName = 'CustomExerciseBox';
+  static const clipBoxName = 'ClipBox';
+  static const favouriteExerciseBoxName = 'FavouriteExerciseBox';
   // #471: registry of profiles. Global — shared across every profile so
   // the app can enumerate and switch profiles before any one of them is
   // active.
@@ -89,6 +97,11 @@ class HiveDBProvider extends ChangeNotifier {
     weightLogBoxName,
     waterIntakeBoxName,
     favouriteMealBoxName,
+    routineBoxName,
+    workoutBoxName,
+    customExerciseBoxName,
+    clipBoxName,
+    favouriteExerciseBoxName,
   ];
 
   // Global boxes — opened once, never closed on a profile switch.
@@ -117,6 +130,11 @@ class HiveDBProvider extends ChangeNotifier {
   Box<WeightLogDBO>? _weightLogBox;
   Box<WaterIntakeDBO>? _waterIntakeBox;
   Box<FavouriteMealDBO>? _favouriteMealBox;
+  Box<RoutineDBO>? _routineBox;
+  Box<WorkoutDBO>? _workoutBox;
+  Box<CustomExerciseDBO>? _customExerciseBox;
+  Box<ClipDBO>? _clipBox;
+  Box<bool>? _favouriteExerciseBox;
 
   late final HiveAesCipher _cipher;
   String _activeProfileId = '';
@@ -138,6 +156,13 @@ class HiveDBProvider extends ChangeNotifier {
       _requireBox(_waterIntakeBox, waterIntakeBoxName);
   Box<FavouriteMealDBO> get favouriteMealBox =>
       _requireBox(_favouriteMealBox, favouriteMealBoxName);
+  Box<RoutineDBO> get routineBox => _requireBox(_routineBox, routineBoxName);
+  Box<WorkoutDBO> get workoutBox => _requireBox(_workoutBox, workoutBoxName);
+  Box<CustomExerciseDBO> get customExerciseBox =>
+      _requireBox(_customExerciseBox, customExerciseBoxName);
+  Box<ClipDBO> get clipBox => _requireBox(_clipBox, clipBoxName);
+  Box<bool> get favouriteExerciseBox =>
+      _requireBox(_favouriteExerciseBox, favouriteExerciseBoxName);
 
   Box<T> _requireBox<T>(Box<T>? box, String name) {
     if (_switching) {
@@ -238,6 +263,15 @@ class HiveDBProvider extends ChangeNotifier {
     _favouriteMealBox = await _openEncryptedBox(
       boxNameFor(favouriteMealBoxName, suffix),
     );
+    _routineBox = await _openEncryptedBox(boxNameFor(routineBoxName, suffix));
+    _workoutBox = await _openEncryptedBox(boxNameFor(workoutBoxName, suffix));
+    _customExerciseBox = await _openEncryptedBox(
+      boxNameFor(customExerciseBoxName, suffix),
+    );
+    _clipBox = await _openEncryptedBox(boxNameFor(clipBoxName, suffix));
+    _favouriteExerciseBox = await _openEncryptedBox(
+      boxNameFor(favouriteExerciseBoxName, suffix),
+    );
   }
 
   Future<void> _closeActiveProfileBoxes() async {
@@ -250,6 +284,11 @@ class HiveDBProvider extends ChangeNotifier {
       if (_weightLogBox != null) _weightLogBox!.close(),
       if (_waterIntakeBox != null) _waterIntakeBox!.close(),
       if (_favouriteMealBox != null) _favouriteMealBox!.close(),
+      if (_routineBox != null) _routineBox!.close(),
+      if (_workoutBox != null) _workoutBox!.close(),
+      if (_customExerciseBox != null) _customExerciseBox!.close(),
+      if (_clipBox != null) _clipBox!.close(),
+      if (_favouriteExerciseBox != null) _favouriteExerciseBox!.close(),
     ]);
     _configBox = null;
     _intakeBox = null;
@@ -259,6 +298,11 @@ class HiveDBProvider extends ChangeNotifier {
     _weightLogBox = null;
     _waterIntakeBox = null;
     _favouriteMealBox = null;
+    _routineBox = null;
+    _workoutBox = null;
+    _customExerciseBox = null;
+    _clipBox = null;
+    _favouriteExerciseBox = null;
   }
 
   /// Opens (or returns the already-open) box for an arbitrary profile

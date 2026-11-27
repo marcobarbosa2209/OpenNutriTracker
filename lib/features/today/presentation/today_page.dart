@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -8,7 +9,6 @@ import 'package:opennutritracker/core/design/kilo.dart';
 import 'package:opennutritracker/features/log_food/presentation/local_photo.dart';
 import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
-import 'package:opennutritracker/core/utils/navigation_options.dart';
 import 'package:opennutritracker/features/log_food/domain/food_amount.dart';
 import 'package:opennutritracker/features/log_food/presentation/kilo_food_routes.dart';
 import 'package:opennutritracker/features/log_food/presentation/saved_meal_sheets.dart';
@@ -16,6 +16,12 @@ import 'package:opennutritracker/features/log_food/presentation/meal_actions_she
 import 'package:opennutritracker/features/today/presentation/bloc/today_cubit.dart';
 import 'package:opennutritracker/features/today/presentation/calendar_screen.dart';
 import 'package:opennutritracker/features/today/presentation/customise_today_screen.dart';
+import 'package:opennutritracker/features/train/data/train_repository.dart';
+import 'package:opennutritracker/features/train/domain/train_entities.dart';
+import 'package:opennutritracker/features/train/presentation/bloc/active_workout_cubit.dart';
+import 'package:opennutritracker/features/train/presentation/train_routes.dart';
+import 'package:opennutritracker/features/train/presentation/train_ui.dart';
+import 'package:opennutritracker/features/you/presentation/you_routes.dart';
 
 /// Kilo: the Today tab. The day at a glance and where most logging starts.
 class TodayPage extends StatefulWidget {
@@ -151,9 +157,7 @@ class _Header extends StatelessWidget {
               label:
                   'Switch profile. Current profile: '
                   '${data?.profileName ?? ''}',
-              onPressed: () => Navigator.of(
-                context,
-              ).pushNamed(NavigationOptions.manageProfilesRoute),
+              onPressed: () => YouRoutes.profiles(context),
             ),
           ],
         ),
@@ -198,9 +202,13 @@ class _TodayBody extends StatelessWidget {
         'meals' => _MealsSection(data: data),
         'water' => _WaterSection(data: data, cubit: cubit),
         'nutrients' || 'weight' => null,
+        'training' =>
+          _TrainingSection.hasContent()
+              ? _TrainingSection(key: const ValueKey('training'))
+              : null,
         'note' => _NoteSection(data: data, cubit: cubit),
-        // Training arrives with the training module (Phase 5) and progress
-        // photos with Progress: hidden until they have something to show.
+        // Progress photos arrive with Progress: hidden until they have
+        // something to show.
         _ => null,
       };
       if (id == 'nutrients' || id == 'weight') {
@@ -544,8 +552,7 @@ class _NutrientsWeight extends StatelessWidget {
                 '${g(data.sodiumG)} of ${g(data.sodiumGoalG)} g',
             chevron: true,
             semanticsId: 'today-nutrients',
-            onTap: () =>
-                showKToast(context, 'The nutrients screen arrives with Goals.'),
+            onTap: () => YouRoutes.nutrients(context, day: data.day),
           ),
         if (showWeight)
           KRow(
@@ -688,6 +695,102 @@ class _TodaySkeleton extends StatelessWidget {
           const KSkeletonRow(titleWidth: 140),
         ],
       ),
+    );
+  }
+}
+
+/// The next routine to train (or the workout in progress) with a one-tap
+/// start. Hidden when there are no routines and no workout in progress.
+class _TrainingSection extends StatefulWidget {
+  const _TrainingSection({super.key});
+
+  static bool hasContent() {
+    final repo = locator<TrainRepository>();
+    return repo.routines().isNotEmpty ||
+        locator<ActiveWorkoutCubit>().state.workout != null;
+  }
+
+  @override
+  State<_TrainingSection> createState() => _TrainingSectionState();
+}
+
+class _TrainingSectionState extends State<_TrainingSection> {
+  final _repo = locator<TrainRepository>();
+  final _active = locator<ActiveWorkoutCubit>();
+  StreamSubscription<void>? _sub;
+
+  @override
+  void initState() {
+    super.initState();
+    _sub = _repo.changes.listen((_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _sub?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _start(Routine routine) async {
+    await _active.start(routine: routine);
+    if (mounted) await TrainRoutes.workout(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<ActiveWorkoutCubit, ActiveWorkoutState>(
+      bloc: _active,
+      builder: (context, state) {
+        final running = state.workout;
+        final routines = _repo.routines();
+        if (running == null && routines.isEmpty) {
+          return const SizedBox.shrink();
+        }
+        final Widget row;
+        if (running != null) {
+          row = KRow(
+            lead: const KLeadIcon(KIcons.barbell),
+            title: 'Resume',
+            sub: '${running.name}, ${TrainUi.elapsed(running.duration)}',
+            semanticsId: 'today-training-row',
+            onTap: () => TrainRoutes.workout(context),
+            trailing: KButton.tonal(
+              'Resume',
+              small: true,
+              semanticsId: 'today-training-resume',
+              onPressed: () => TrainRoutes.workout(context),
+            ),
+          );
+        } else {
+          final finished = _repo.finishedWorkouts();
+          final next = NextRoutine.pick(routines, finished)!;
+          final last = TrainUi.workoutsOf(next.id, finished).firstOrNull;
+          final n = next.exercises.length;
+          final count = '$n ${n == 1 ? 'exercise' : 'exercises'}';
+          row = KRow(
+            lead: const KLeadIcon(KIcons.barbell),
+            title: next.name,
+            sub: last == null
+                ? count
+                : 'Last time ${TrainUi.shortDay(last.startedAt)}: '
+                      '${TrainUi.minutes(last)} min, $count',
+            semanticsId: 'today-training-row',
+            onTap: () => TrainRoutes.routine(context, next.id),
+            trailing: KButton.tonal(
+              'Start',
+              small: true,
+              semanticsId: 'today-training-start',
+              onPressed: () => _start(next),
+            ),
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [const KSectionHead('Training'), row],
+        );
+      },
     );
   }
 }

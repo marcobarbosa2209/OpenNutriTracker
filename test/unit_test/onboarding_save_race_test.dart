@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:opennutritracker/core/data/repository/config_repository.dart';
 import 'package:opennutritracker/core/data/repository/user_repository.dart';
-import 'package:opennutritracker/core/domain/entity/app_theme_entity.dart';
 import 'package:opennutritracker/core/domain/entity/user_entity.dart';
 import 'package:opennutritracker/core/domain/entity/user_gender_entity.dart';
 import 'package:opennutritracker/core/domain/entity/user_pal_entity.dart';
@@ -11,13 +10,12 @@ import 'package:opennutritracker/core/domain/entity/user_weight_goal_entity.dart
 import 'package:opennutritracker/core/domain/entity/weight_log_entity.dart';
 import 'package:opennutritracker/core/domain/usecase/add_config_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/add_user_usecase.dart';
-import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
-import 'package:opennutritracker/features/onboarding/presentation/bloc/onboarding_bloc.dart';
+import 'package:opennutritracker/features/onboarding/domain/onboarding_saver.dart';
 
 import '../helpers/recording_add_weight_log_usecase.dart';
 
 /// Fake repository whose every write returns a Future controlled by an
-/// external Completer. Lets us assert that `OnboardingBloc.saveOnboardingData`
+/// external Completer. Lets us assert that `OnboardingSaver.save`
 /// only resolves when the inner Hive writes have actually finished.
 class _FakeUserRepository implements UserRepository {
   final Completer<void> writeCompleter = Completer<void>();
@@ -40,14 +38,6 @@ class _FakeConfigRepository implements ConfigRepository {
   @override
   Future<void> setConfigHasAcceptedPolicy(bool _) async {}
 
-  // "Other options" writes (theme, food sources) follow the
-  // same pattern — written after the race under test, resolve immediately.
-  @override
-  Future<void> setConfigAppTheme(AppThemeEntity _) async {}
-
-  @override
-  Future<void> setConfigFoodSourceToggles(Map<String, bool> _) async {}
-
   // Cleared at the end of real onboarding so a post-demo profile can never
   // keep showing the sample-data banner. Not part of the race under test.
   @override
@@ -65,25 +55,20 @@ class _FakeConfigRepository implements ConfigRepository {
 }
 
 void main() {
-  group('OnboardingBloc.saveOnboardingData await chain', () {
+  group('OnboardingSaver.save await chain', () {
     late _FakeUserRepository userRepo;
     late _FakeConfigRepository configRepo;
     late RecordingAddWeightLogUsecase weightLog;
-    late OnboardingBloc bloc;
+    late OnboardingSaver bloc;
 
     setUp(() {
       userRepo = _FakeUserRepository();
       configRepo = _FakeConfigRepository();
-      bloc = OnboardingBloc(
+      bloc = OnboardingSaver(
         AddUserUsecase(userRepo),
         AddConfigUsecase(configRepo),
-        GetConfigUsecase(configRepo),
         weightLog = RecordingAddWeightLogUsecase(),
       );
-    });
-
-    tearDown(() {
-      bloc.close();
     });
 
     UserEntity makeUser() => UserEntity(
@@ -95,58 +80,43 @@ void main() {
       pal: UserPALEntity.sedentary,
     );
 
-    test(
-      'saveOnboardingData does not resolve until the user write completes',
-      () async {
-        // Regression: saveOnboardingData was `void ... async` and did not
-        // await `_addUserUsecase.addUser(...)`. The onboarding screen then
-        // navigated away before the user had been written to Hive, and the
-        // home screen recomputed kcal against the dummy default user.
+    test('save does not resolve until the user write completes', () async {
+      // Regression: save was `void ... async` and did not
+      // await `_addUserUsecase.addUser(...)`. The onboarding screen then
+      // navigated away before the user had been written to Hive, and the
+      // home screen recomputed kcal against the dummy default user.
 
-        final saveFuture = bloc.saveOnboardingData(
-          makeUser(),
-          appTheme: AppThemeEntity.system,
-          foodSourceToggles: const {},
-        );
+      final saveFuture = bloc.save(makeUser());
 
-        // Yield once so the bloc has a chance to start the inner write.
-        await Future<void>.delayed(Duration.zero);
-        expect(
-          userRepo.writeStarted,
-          isTrue,
-          reason: 'bloc must start the user write immediately',
-        );
+      // Yield once so the bloc has a chance to start the inner write.
+      await Future<void>.delayed(Duration.zero);
+      expect(
+        userRepo.writeStarted,
+        isTrue,
+        reason: 'bloc must start the user write immediately',
+      );
 
-        bool resolved = false;
-        // ignore: unawaited_futures
-        saveFuture.then((_) => resolved = true);
+      bool resolved = false;
+      // ignore: unawaited_futures
+      saveFuture.then((_) => resolved = true);
 
-        // Without completing the user write, saveOnboardingData must not be
-        // done — proves the bloc actually awaits the write.
-        await Future<void>.delayed(const Duration(milliseconds: 50));
-        expect(
-          resolved,
-          isFalse,
-          reason: 'saveOnboardingData must await the user write',
-        );
+      // Without completing the user write, save must not be
+      // done — proves the bloc actually awaits the write.
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(resolved, isFalse, reason: 'save must await the user write');
 
-        // Complete the write; saveOnboardingData should now resolve.
-        userRepo.writeCompleter.complete();
-        await saveFuture;
-        expect(resolved, isTrue);
-      },
-    );
+      // Complete the write; save should now resolve.
+      userRepo.writeCompleter.complete();
+      await saveFuture;
+      expect(resolved, isTrue);
+    });
 
     test('the onboarding weight starts the weight history (#1367)', () async {
       // Without it, Weight history opened empty on a profile that plainly
       // had a weight, and Add entry offered a made-up 70 kg.
       userRepo.writeCompleter.complete();
 
-      await bloc.saveOnboardingData(
-        makeUser()..weightKG = 65,
-        appTheme: AppThemeEntity.system,
-        foodSourceToggles: const {},
-      );
+      await bloc.save(makeUser()..weightKG = 65);
 
       final now = DateTime.now();
       expect(weightLog.entries, [

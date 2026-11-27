@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:opennutritracker/core/design/kilo.dart';
-import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
-import 'package:opennutritracker/core/presentation/widgets/demo_mode_banner.dart';
-import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/features/log_food/presentation/log_sheet.dart';
 import 'package:opennutritracker/features/today/presentation/today_page.dart';
-import 'package:opennutritracker/features/profile/profile_page.dart';
+import 'package:opennutritracker/features/train/presentation/train_page.dart';
+import 'package:opennutritracker/features/you_tab/you_page.dart';
 import 'package:opennutritracker/features/trends/presentation/trends_page.dart';
 
 class MainScreen extends StatefulWidget {
@@ -17,33 +15,6 @@ class MainScreen extends StatefulWidget {
 
 class _MainScreenState extends State<MainScreen> {
   int _selectedPageIndex = 0;
-  bool _isDemoData = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadConfigDrivenUi();
-  }
-
-  // Checked once per screen instance rather than kept live — leaving demo mode
-  // always replaces this whole screen with the onboarding route (see
-  // DemoModeBanner), so there is no in-place transition to react to.
-  //
-  // The policy-change notice #887 specified is deliberately **not** shown for
-  // revision 1. #887's reasoning stands on the record and was not refuted —
-  // the corrections name recipients that were always receiving data, so users
-  // were under-informed for the whole time rather than recently — but the call
-  // was made not to spend a first-launch dialog on it. The mechanism itself is
-  // kept, not deleted: `URLConst.policyRevision`, the seeding in
-  // `OnboardingBloc.saveOnboardingData` and `PolicyChangeDialog` are all still
-  // live and tested, so a future revision that does warrant telling people can
-  // restore this by calling the dialog again. What is gone is one call, not
-  // the ability to notify.
-  Future<void> _loadConfigDrivenUi() async {
-    final config = await locator<GetConfigUsecase>().getConfig();
-    if (!mounted) return;
-    setState(() => _isDemoData = config.isDemoData);
-  }
 
   static const _tabs = [
     KTabItem(
@@ -76,21 +47,13 @@ class _MainScreenState extends State<MainScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: context.k.bg,
-      body: Column(
+      body: IndexedStack(
+        index: _selectedPageIndex,
         children: [
-          if (_isDemoData)
-            const SafeArea(bottom: false, child: DemoModeBanner()),
-          Expanded(
-            child: IndexedStack(
-              index: _selectedPageIndex,
-              children: [
-                TodayPage(onOpenProgress: _openProgress),
-                const TrainPlaceholderPage(),
-                const TrendsPage(),
-                const ProfilePage(),
-              ],
-            ),
-          ),
+          TodayPage(onOpenProgress: _openProgress),
+          const TrainPage(),
+          const TrendsPage(),
+          const YouPage(),
         ],
       ),
       bottomNavigationBar: KTabBar(
@@ -112,23 +75,4 @@ class _MainScreenState extends State<MainScreen> {
 
   Future<void> _onFabPressed(BuildContext context) =>
       showLogSheet(context, onWorkout: () => _setPage(1));
-}
-
-/// The Train tab until the training module lands (Phase 5).
-class TrainPlaceholderPage extends StatelessWidget {
-  const TrainPlaceholderPage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final k = context.k;
-    return KPage(
-      children: [
-        Text('Train', style: KType.titleLg.copyWith(color: k.ink)),
-        const KEmptyState(
-          title: 'No routines yet',
-          text: 'Routines and workouts arrive with the training module.',
-        ),
-      ],
-    );
-  }
 }

@@ -182,6 +182,14 @@ class ConfigDBO extends HiveObject {
   double? proteinGoalG;
   @HiveField(50)
   double? fatGoalG;
+  // Kilo: workout clips. Quality 'p480' or 'p720' (null = p480); delete
+  // after N days (null = never); back up clips to the account (needs sync).
+  @HiveField(51)
+  String? clipQuality;
+  @HiveField(52)
+  int? deleteClipsAfterDays;
+  @HiveField(53)
+  bool? backUpClips;
 
   ConfigDBO(
     this.hasAcceptedDisclaimer,
@@ -214,6 +222,9 @@ class ConfigDBO extends HiveObject {
     this.carbsGoalG,
     this.proteinGoalG,
     this.fatGoalG,
+    this.clipQuality,
+    this.deleteClipsAfterDays,
+    this.backUpClips,
     this.foodSourceToggles,
     this.isDemoData,
     this.policyNoticeRevisionSeen,

@@ -164,6 +164,15 @@ class ConfigRepository {
     fatG: fatG,
   );
 
+  Future<void> setClipQuality(String quality) =>
+      _configDataSource.setClipQuality(quality);
+
+  Future<void> setDeleteClipsAfterDays(int? days) =>
+      _configDataSource.setDeleteClipsAfterDays(days);
+
+  Future<void> setBackUpClips(bool value) =>
+      _configDataSource.setBackUpClips(value);
+
   Future<void> setShowFoodPhotos(bool value) async {
     await _configDataSource.setShowFoodPhotos(value);
   }

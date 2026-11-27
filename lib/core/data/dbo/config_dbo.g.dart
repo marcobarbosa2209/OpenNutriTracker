@@ -47,6 +47,9 @@ class ConfigDBOAdapter extends TypeAdapter<ConfigDBO> {
         carbsGoalG: (fields[48] as num?)?.toDouble(),
         proteinGoalG: (fields[49] as num?)?.toDouble(),
         fatGoalG: (fields[50] as num?)?.toDouble(),
+        clipQuality: fields[51] as String?,
+        deleteClipsAfterDays: (fields[52] as num?)?.toInt(),
+        backUpClips: fields[53] as bool?,
         foodSourceToggles: (fields[31] as Map?)?.cast<String, bool>(),
         isDemoData: fields[32] as bool?,
         policyNoticeRevisionSeen: (fields[37] as num?)?.toInt(),
@@ -62,7 +65,7 @@ class ConfigDBOAdapter extends TypeAdapter<ConfigDBO> {
   @override
   void write(BinaryWriter writer, ConfigDBO obj) {
     writer
-      ..writeByte(39)
+      ..writeByte(42)
       ..writeByte(0)
       ..write(obj.hasAcceptedDisclaimer)
       ..writeByte(1)
@@ -140,7 +143,13 @@ class ConfigDBOAdapter extends TypeAdapter<ConfigDBO> {
       ..writeByte(49)
       ..write(obj.proteinGoalG)
       ..writeByte(50)
-      ..write(obj.fatGoalG);
+      ..write(obj.fatGoalG)
+      ..writeByte(51)
+      ..write(obj.clipQuality)
+      ..writeByte(52)
+      ..write(obj.deleteClipsAfterDays)
+      ..writeByte(53)
+      ..write(obj.backUpClips);
   }
 
   @override
@@ -204,6 +213,9 @@ ConfigDBO _$ConfigDBOFromJson(Map<String, dynamic> json) =>
         carbsGoalG: (json['carbsGoalG'] as num?)?.toDouble(),
         proteinGoalG: (json['proteinGoalG'] as num?)?.toDouble(),
         fatGoalG: (json['fatGoalG'] as num?)?.toDouble(),
+        clipQuality: json['clipQuality'] as String?,
+        deleteClipsAfterDays: (json['deleteClipsAfterDays'] as num?)?.toInt(),
+        backUpClips: json['backUpClips'] as bool?,
         foodSourceToggles: (json['foodSourceToggles'] as Map<String, dynamic>?)
             ?.map((k, e) => MapEntry(k, e as bool)),
         isDemoData: json['isDemoData'] as bool?,
@@ -258,6 +270,9 @@ Map<String, dynamic> _$ConfigDBOToJson(ConfigDBO instance) => <String, dynamic>{
   'carbsGoalG': instance.carbsGoalG,
   'proteinGoalG': instance.proteinGoalG,
   'fatGoalG': instance.fatGoalG,
+  'clipQuality': instance.clipQuality,
+  'deleteClipsAfterDays': instance.deleteClipsAfterDays,
+  'backUpClips': instance.backUpClips,
 };
 
 const _$AppThemeDBOEnumMap = {

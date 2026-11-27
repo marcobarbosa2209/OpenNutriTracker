@@ -27,38 +27,17 @@ void main() {
   ).firstMatch(infoPlist)?.group(1);
 
   group('iOS camera purpose string', () {
-    // Apple requires the string to describe the actual use, and reading a
-    // meal photograph is the use a reviewer will exercise — it is also the
-    // only camera use where the picture leaves the device.
-    test('names reading a meal photo', () {
-      final camera = valueFor('NSCameraUsageDescription')!;
-      expect(camera.toLowerCase(), contains('ai meal assistance'));
-      expect(camera.toLowerCase(), contains('photograph a meal'));
-    });
-
-    // The AI clause was added to a string that already had two purposes.
-    // Neither may be dropped on the way past.
-    test('keeps the barcode and custom-meal purposes', () {
+    test('names every Kilo camera use', () {
       final camera = valueFor('NSCameraUsageDescription')!.toLowerCase();
       expect(camera, contains('barcode'));
-      expect(camera, contains('custom meal'));
+      expect(camera, contains('nutrition label'));
+      expect(camera, contains('clips'));
     });
 
-    // The picker DOES write a cache file — `ImagePicker.pickImage` hands the
-    // app a temp copy, and `MealPhotoEncoder.encodeAndDiscardSource` deletes
-    // it in a `finally`, best effort. So the string may describe the app
-    // keeping no copy of its own and deleting that file; it may not claim the
-    // photo is never written to the device, which is what this string said
-    // before and is not true. The README has always drawn the line here.
-    test('describes what happens to the photo without over-claiming', () {
+    test('says that only a label photo leaves the phone, and where', () {
       final camera = valueFor('NSCameraUsageDescription')!.toLowerCase();
-      expect(camera, contains('saves no copy of its own'));
-      expect(camera, contains("deletes the camera's temporary file"));
-      expect(
-        camera,
-        isNot(contains('never written')),
-        reason: 'the picker writes a cache file before it is deleted',
-      );
+      expect(camera, contains('ai provider'));
+      expect(camera, contains('nothing else leaves'));
     });
   });
 

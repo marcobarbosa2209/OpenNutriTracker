@@ -27,6 +27,9 @@ class UserActivityEntity extends Equatable {
   /// multiplier. See `UserActivityDBO.sourceReportedKcal`.
   final double? sourceReportedKcal;
 
+  /// Kilo: distance of a cardio session in km, when entered.
+  final double? distanceKm;
+
   const UserActivityEntity(
     this.id,
     this.duration,
@@ -36,6 +39,7 @@ class UserActivityEntity extends Equatable {
     this.userKcal,
     this.externalId,
     this.sourceReportedKcal,
+    this.distanceKm,
   });
 
   factory UserActivityEntity.fromUserActivityDBO(UserActivityDBO activityDBO) {
@@ -50,6 +54,7 @@ class UserActivityEntity extends Equatable {
       userKcal: activityDBO.userKcal,
       externalId: activityDBO.externalId,
       sourceReportedKcal: activityDBO.sourceReportedKcal,
+      distanceKm: activityDBO.distanceKm,
     );
   }
 
@@ -67,6 +72,7 @@ class UserActivityEntity extends Equatable {
     userKcal,
     externalId,
     sourceReportedKcal,
+    distanceKm,
   ];
 
   static IconData getIconData() => Icons.directions_run_outlined;

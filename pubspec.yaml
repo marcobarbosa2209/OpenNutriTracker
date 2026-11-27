@@ -62,7 +62,6 @@ dependencies:
   percent_indicator: ^4.2.5
   horizontal_picker: ^1.2.0
   table_calendar: ^3.2.1
-  introduction_screen: ^4.0.0
   auto_size_text: ^3.0.0
   animated_flip_counter: ^0.3.4
   fl_chart: ^1.2.0
@@ -115,9 +114,9 @@ flutter:
     - assets/icon/ont_splash_spoon.svg
     - assets/icon/ont_logo_square_color_back_1024x1024.png
     - assets/icon/ont_logo_square_color_white_1024x1024.png
-    - assets/icon/ont_banner_top.png
-    - assets/icon/ont_banner_top_light.png
     - assets/icon/nonbinary_symbol.svg
+    # Phosphor Icons MIT licence text, shown on About / Licences.
+    - assets/fonts/kilo/phosphor/LICENSE
     # Offline demo profile portrait (bundled Unsplash photo; credit in
     # unsplash_attribution.dart). Avoids a hot network download on Try Demo.
     - assets/demo/alex_demo_avatar.jpg
@@ -125,6 +124,10 @@ flutter:
     # in unsplash_attribution.dart). Shipping them means Try Demo never
     # contacts Unsplash's CDN, at seed time or at render time.
     - assets/demo/meals/
+    # Kilo: exercise dataset (MIT) reduced to English, and its 1,324
+    # 180x180 stills (c) Gym visual, credited on every screen that shows them.
+    - assets/exercises/
+    - assets/exercises/images/
 
   fonts:
     # Kilo design system: Archivo (text) and Archivo Narrow (numbers), both

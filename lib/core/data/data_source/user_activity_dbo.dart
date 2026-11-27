@@ -43,6 +43,10 @@ class UserActivityDBO extends HiveObject {
   @HiveField(7)
   final double? sourceReportedKcal;
 
+  /// Kilo: distance of a cardio session in km, when the user entered one.
+  @HiveField(8)
+  final double? distanceKm;
+
   UserActivityDBO(
     this.id,
     this.duration,
@@ -52,6 +56,7 @@ class UserActivityDBO extends HiveObject {
     this.userKcal,
     this.externalId,
     this.sourceReportedKcal,
+    this.distanceKm,
   });
 
   factory UserActivityDBO.fromUserActivityEntity(
@@ -68,6 +73,7 @@ class UserActivityDBO extends HiveObject {
       userKcal: userActivityEntity.userKcal,
       externalId: userActivityEntity.externalId,
       sourceReportedKcal: userActivityEntity.sourceReportedKcal,
+      distanceKm: userActivityEntity.distanceKm,
     );
   }
 

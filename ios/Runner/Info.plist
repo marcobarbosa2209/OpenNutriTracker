@@ -66,8 +66,14 @@
 	<string>Kilo uses the microphone only while you say what you ate, so you do not have to type it.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Speech recognition turns what you say into text, which Kilo matches to foods for you to confirm.</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<!-- Plain http only to local addresses (a local Supabase stack). -->
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
 	<key>NSCameraUsageDescription</key>
-	<string>Kilo uses the camera to scan barcodes, photograph nutrition labels, take photos of foods and progress, and record clips of your sets.</string>
+	<string>Kilo uses the camera to scan barcodes, photograph nutrition labels, take photos of foods and your progress, and record clips of your sets. A label photo is sent, small, to the AI provider you set up in Label scan; nothing else leaves this iPhone.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
     <string>Kilo uses your photo library only when you choose a photo for a food, a recipe or your progress.</string>
 	<key>NSLocalNetworkUsageDescription</key>

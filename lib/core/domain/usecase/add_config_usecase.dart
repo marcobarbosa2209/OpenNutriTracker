@@ -102,6 +102,16 @@ class AddConfigUsecase {
     fatG: fatG,
   );
 
+  /// Kilo: workout clip settings.
+  Future<void> setClipQuality(String quality) =>
+      _configRepository.setClipQuality(quality);
+
+  Future<void> setDeleteClipsAfterDays(int? days) =>
+      _configRepository.setDeleteClipsAfterDays(days);
+
+  Future<void> setBackUpClips(bool value) =>
+      _configRepository.setBackUpClips(value);
+
   Future<void> setShowFoodPhotos(bool value) async {
     await _configRepository.setShowFoodPhotos(value);
   }

@@ -295,6 +295,19 @@ class ConfigDataSource {
     });
   }
 
+  Future<void> setClipQuality(String quality) async {
+    await _update((c) => c.clipQuality = quality);
+  }
+
+  /// Null means never.
+  Future<void> setDeleteClipsAfterDays(int? days) async {
+    await _update((c) => c.deleteClipsAfterDays = days);
+  }
+
+  Future<void> setBackUpClips(bool value) async {
+    await _update((c) => c.backUpClips = value);
+  }
+
   Future<void> setShowFoodPhotos(bool value) async {
     await _update((c) => c.showFoodPhotos = value);
   }
