@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:opennutritracker/core/design/kilo.dart';
+import 'package:opennutritracker/core/utils/locator.dart';
+import 'package:opennutritracker/features/sync/data/sync_service.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../helpers/fake_hive_db_provider.dart';
 import 'package:opennutritracker/core/domain/entity/user_pal_entity.dart';
 import 'package:opennutritracker/features/onboarding/domain/onboarding_draft.dart';
 import 'package:opennutritracker/features/onboarding/presentation/about_you_screen.dart';
@@ -11,6 +16,18 @@ Widget _app(Widget home) =>
     MaterialApp(theme: buildKiloTheme(Brightness.light), home: home);
 
 void main() {
+  late SupabaseClient client;
+  setUpAll(() {
+    client = SupabaseClient('http://127.0.0.1:1', 'anon');
+    locator.registerSingleton<SyncService>(
+      SyncService(FakeHiveDBProvider(), client),
+    );
+  });
+  tearDownAll(() {
+    client.dispose();
+    locator.unregister<SyncService>();
+  });
+
   testWidgets('welcome opens About you; sign in explains sync', (t) async {
     await t.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => t.binding.setSurfaceSize(null));
@@ -22,7 +39,8 @@ void main() {
     await t.tap(find.text('Sign in to restore a backup'));
     await t.pumpAndSettle();
     expect(find.text('Restore a backup'), findsOneWidget);
-    await t.tap(find.text('Close'));
+    expect(find.text('Email'), findsOneWidget);
+    Navigator.of(t.element(find.text('Email'))).pop();
     await t.pumpAndSettle();
 
     await t.tap(find.text('Get started'));

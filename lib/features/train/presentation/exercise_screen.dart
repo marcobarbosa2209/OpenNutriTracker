@@ -6,6 +6,7 @@ import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:intl/intl.dart';
 import 'package:opennutritracker/core/design/kilo.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
+import 'package:opennutritracker/features/clips/presentation/clip_routes.dart';
 import 'package:opennutritracker/features/log_food/presentation/local_photo.dart';
 import 'package:opennutritracker/features/train/data/train_repository.dart';
 import 'package:opennutritracker/features/train/domain/train_entities.dart';
@@ -296,6 +297,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
       value: KFormat.decimal(top.weightKg),
       unit: 'kg',
       sub: sub,
+      style: KType.numXl,
     );
   }
 
@@ -595,23 +597,28 @@ class _SetCell extends StatelessWidget {
           const SizedBox(height: KSpace.s1),
           Semantics(
             label: 'Clip of $label',
-            image: true,
-            child: Container(
-              width: KSize.tapMin,
-              padding: const EdgeInsets.symmetric(vertical: KSpace.s1),
-              decoration: BoxDecoration(
-                color: k.ink,
-                borderRadius: BorderRadius.circular(KRadius.sm),
-              ),
-              child: Column(
-                children: [
-                  Icon(KIconsFill.play, size: 20, color: k.bg),
-                  if (clip != null)
-                    Text(
-                      _duration(clip.durationMs),
-                      style: KType.numXs.copyWith(color: k.bg),
-                    ),
-                ],
+            button: true,
+            identifier: 'clip-${set.clipId}',
+            onTap: () => ClipRoutes.play(context, set.clipId!, title: label),
+            child: GestureDetector(
+              onTap: () => ClipRoutes.play(context, set.clipId!, title: label),
+              child: Container(
+                width: KSize.tapMin,
+                padding: const EdgeInsets.symmetric(vertical: KSpace.s1),
+                decoration: BoxDecoration(
+                  color: k.ink,
+                  borderRadius: BorderRadius.circular(KRadius.sm),
+                ),
+                child: Column(
+                  children: [
+                    Icon(KIconsFill.play, size: 20, color: k.bg),
+                    if (clip != null)
+                      Text(
+                        _duration(clip.durationMs),
+                        style: KType.numXs.copyWith(color: k.bg),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),

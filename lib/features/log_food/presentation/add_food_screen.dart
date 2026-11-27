@@ -434,7 +434,11 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
                   icon: KIcons.scan,
                   label: 'Label',
                   semanticsId: 'add-food-label',
-                  onTap: () => KiloFoodRoutes.scanLabel(context),
+                  onTap: () => KiloFoodRoutes.scanLabel(
+                    context,
+                    slot: _slot,
+                    day: widget.args.day,
+                  ),
                 ),
                 KTile(
                   icon: KIcons.microphone,

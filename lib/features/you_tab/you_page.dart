@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:opennutritracker/features/label_scan/presentation/label_scan_settings_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:opennutritracker/core/design/kilo.dart';
 import 'package:opennutritracker/core/domain/entity/app_theme_entity.dart';
@@ -229,9 +230,10 @@ class _YouPageState extends State<YouPage> {
                             sub: 'Reads nutrition labels with your own AI key',
                             chevron: true,
                             semanticsId: 'you-label-scan',
-                            onTap: () => showKToast(
-                              context,
-                              'Label scan settings arrive with label scan.',
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute<bool>(
+                                builder: (_) => const LabelScanSettingsScreen(),
+                              ),
                             ),
                           ),
                           KRow(

@@ -5,8 +5,8 @@ import 'package:opennutritracker/core/domain/entity/meal_slot_entity.dart';
 import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_weight_log_usecase.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
-import 'package:opennutritracker/core/utils/navigation_options.dart';
 import 'package:opennutritracker/features/log_food/presentation/kilo_food_routes.dart';
+import 'package:opennutritracker/features/progress/presentation/log_weight_sheet.dart';
 import 'package:opennutritracker/features/today/presentation/bloc/today_cubit.dart';
 
 /// The meal a food logged now most likely belongs to.
@@ -95,9 +95,7 @@ Future<void> showLogSheet(
           semanticsId: 'log-weight',
           onTap: () {
             Navigator.of(ctx).pop();
-            Navigator.of(
-              context,
-            ).pushNamed(NavigationOptions.weightHistoryRoute);
+            showLogWeightSheet(context);
           },
         ),
         KRow(

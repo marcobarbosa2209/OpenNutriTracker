@@ -4,6 +4,7 @@ library;
 export 'k_format.dart';
 export 'kilo_theme.dart';
 export 'widgets/k_button.dart';
+export 'widgets/k_chart.dart';
 export 'widgets/k_clip.dart';
 export 'widgets/k_controls.dart';
 export 'widgets/k_display.dart';

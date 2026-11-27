@@ -1,4 +1,6 @@
 import 'package:get_it/get_it.dart';
+import 'package:opennutritracker/features/label_scan/data/label_scan_config.dart';
+import 'package:opennutritracker/features/progress/data/progress_photo_repository.dart';
 import 'package:opennutritracker/features/train/data/train_repository.dart';
 import 'package:opennutritracker/features/train/presentation/bloc/active_workout_cubit.dart';
 import 'package:opennutritracker/core/data/data_source/saved_meal_data_source.dart';
@@ -15,8 +17,14 @@ import 'package:opennutritracker/features/you/domain/nutrients_service.dart';
 /// Kilo registrations, kept out of ONT's locator.dart. Called at the end of
 /// `initLocator()`.
 void initKiloLocator(GetIt locator) {
+  locator.registerLazySingleton<LabelScanSettings>(
+    () => LabelScanSettings(locator()),
+  );
   locator.registerLazySingleton<TrainRepository>(
     () => TrainRepository(locator()),
+  );
+  locator.registerLazySingleton<ProgressPhotoRepository>(
+    () => ProgressPhotoRepository(locator()),
   );
   locator.registerLazySingleton<ActiveWorkoutCubit>(
     () => ActiveWorkoutCubit(locator()),

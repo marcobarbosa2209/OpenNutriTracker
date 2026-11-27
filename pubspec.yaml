@@ -85,6 +85,9 @@ dependencies:
   # Dictating a meal on the Describe fields. Uses the platform recognizer
   # (Android SpeechRecognizer / iOS SFSpeech); no audio is sent by the app.
   speech_to_text: ^7.5.0
+  camera: ^0.12.2
+  video_player: ^2.14.1
+  image: ^4.1.2
 dev_dependencies:
   flutter_test:
     sdk: flutter

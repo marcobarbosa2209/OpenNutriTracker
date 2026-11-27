@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:opennutritracker/core/design/kilo.dart';
 import 'package:opennutritracker/core/domain/entity/profile_entity.dart';
+import 'package:opennutritracker/core/domain/usecase/add_config_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/delete_profile_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_profiles_usecase.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/core/utils/navigation_options.dart';
+import 'package:opennutritracker/core/utils/url_const.dart';
 import 'package:opennutritracker/features/onboarding/domain/onboarding_draft.dart';
 import 'package:opennutritracker/features/onboarding/presentation/about_you_screen.dart';
 import 'package:opennutritracker/features/profile/presentation/utils/profile_switch_coordinator.dart';
+import 'package:opennutritracker/features/sync/data/sync_service.dart';
+import 'package:opennutritracker/features/sync/presentation/sign_in_sheet.dart';
 
 /// Kilo, first run: what the app does, then About you and Your goal.
 ///
@@ -30,26 +34,26 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     MaterialPageRoute<void>(builder: (_) => AboutYouScreen(draft: _draft)),
   );
 
-  void _restore() {
-    // TODO(phase-8): push the `SyncScreen` route here once Supabase sync
-    // exists. Until then the button explains what is coming.
-    showKSheet<void>(
-      context: context,
-      title: 'Restore a backup',
-      builder: (ctx) => Text(
-        'Signing in to restore a backup arrives with sync, in a later '
-        'update. Until then Kilo keeps everything on this iPhone.',
-        style: KType.body.copyWith(color: ctx.k.ink2),
-      ),
-      primary: Builder(
-        builder: (ctx) => KButton(
-          'Close',
-          block: true,
-          semanticsId: 'welcome-restore-close',
-          onPressed: () => Navigator.of(ctx).pop(),
-        ),
-      ),
-    );
+  /// Signs in and pulls the backup. A fresh install then has its body stats
+  /// and goes straight to Today; an account with no backup stays here.
+  Future<void> _restore() async {
+    final signedIn = await showSignInSheet(context, restore: true);
+    if (!signedIn || !mounted) return;
+    final restored = locator<SyncService>().hasProfileData;
+    if (!mounted) return;
+    if (!restored) {
+      showKToast(context, 'No backup found for this account yet.');
+      return;
+    }
+    final config = locator<AddConfigUsecase>();
+    await config.setConfigHasAcceptedPolicy(true);
+    await config.setConfigPolicyNoticeRevisionSeen(URLConst.policyRevision);
+    await config.setConfigIsDemoData(false);
+    if (!mounted) return;
+    ProfileSwitchCoordinator.reloadTabBlocs();
+    Navigator.of(
+      context,
+    ).pushNamedAndRemoveUntil(NavigationOptions.mainRoute, (_) => false);
   }
 
   /// Backs out of onboarding for a freshly-added profile: deletes that

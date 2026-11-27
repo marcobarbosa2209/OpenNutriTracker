@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:opennutritracker/core/design/kilo.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
+import 'package:opennutritracker/features/clips/presentation/clip_routes.dart';
 import 'package:opennutritracker/features/train/data/train_repository.dart';
 import 'package:opennutritracker/features/train/domain/train_entities.dart';
 import 'package:opennutritracker/features/train/domain/workout_math.dart';
@@ -54,6 +55,13 @@ class WorkoutSummaryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final repo = locator<TrainRepository>();
+    return StreamBuilder<void>(
+      stream: repo.changes,
+      builder: (context, _) => _body(context, repo),
+    );
+  }
+
+  Widget _body(BuildContext context, TrainRepository repo) {
     final w = repo.workoutById(workoutId);
     if (w == null) {
       return KPage(
@@ -137,14 +145,19 @@ class _Summary extends StatelessWidget {
     final compare = WorkoutSummaryScreen.comparison(w, history);
     final earlier = history.where((x) => x.startedAt.isBefore(w.startedAt));
 
-    final clips = <(WorkoutExercise, int, int)>[];
+    final clips = <(WorkoutExercise, int, int, String)>[];
     for (final e in w.exercises) {
       var n = 0;
       for (final s in [...e.warmups, ...e.workingSlots]) {
         if (!s.isWarmup) n++;
         final c = s.clipId == null ? null : repo.clip(s.clipId!);
         if (c != null) {
-          clips.add((e, s.isWarmup ? 0 : n, (c.durationMs / 1000).round()));
+          clips.add((
+            e,
+            s.isWarmup ? 0 : n,
+            (c.durationMs / 1000).round(),
+            c.id,
+          ));
         }
       }
     }
@@ -231,7 +244,7 @@ class _Summary extends StatelessWidget {
                     spacing: KSpace.s3,
                     runSpacing: KSpace.s4,
                     children: [
-                      for (final (e, n, c) in clips)
+                      for (final (e, n, c, clipId) in clips)
                         SizedBox(
                           width: 104,
                           child: Column(
@@ -241,6 +254,14 @@ class _Summary extends StatelessWidget {
                                 seconds: c,
                                 large: true,
                                 label: 'Play clip, ${KClip.format(c)}',
+                                semanticsId: 'summary-clip-$clipId',
+                                onTap: () => ClipRoutes.play(
+                                  context,
+                                  clipId,
+                                  title: n == 0
+                                      ? '${e.exerciseName}, warm-up'
+                                      : '${e.exerciseName}, set $n',
+                                ),
                               ),
                               const SizedBox(height: KSpace.s2),
                               Text(

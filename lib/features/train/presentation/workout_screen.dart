@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:opennutritracker/core/design/kilo.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
+import 'package:opennutritracker/features/clips/data/clip_service.dart';
+import 'package:opennutritracker/features/clips/presentation/clip_routes.dart';
 import 'package:opennutritracker/features/train/data/train_repository.dart';
 import 'package:opennutritracker/features/train/domain/train_entities.dart';
 import 'package:opennutritracker/features/train/domain/workout_math.dart';
@@ -259,14 +261,26 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     _cubit.toggleDone(e.id, s.id);
   }
 
-  void _clipSheet() {
-    // TODO(phase-6): open RecordSet to record or play the clip of this set.
-    showKSheet<void>(
-      context: context,
-      title: 'Clips',
-      builder: (ctx) => Text(
-        'Clips arrive with clip recording.',
-        style: KType.body.copyWith(color: ctx.k.ink2),
+  /// Records a clip for the set, or plays the one it has.
+  void _onClip(Workout w, WorkoutExercise e, WorkoutSet s, String name) {
+    final clip = s.clipId == null ? null : _repo.clip(s.clipId!);
+    final title = '${e.exerciseName}, ${name.toLowerCase()}';
+    if (clip != null) {
+      ClipRoutes.play(context, clip.id, title: title);
+      return;
+    }
+    final figures = s.weightKg != null && s.reps != null
+        ? ', ${KFormat.set(s.weightKg!, s.reps!)}'
+        : '';
+    ClipRoutes.record(
+      context,
+      ClipTarget(
+        workoutId: w.id,
+        workoutExerciseId: e.id,
+        setId: s.id,
+        exerciseId: e.exerciseId,
+        title: title,
+        detail: '$name$figures',
       ),
     );
   }
@@ -324,7 +338,8 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                         lastTime: (s) => _lastTime(w, w.exercises[i], s),
                         onToggle: (s) => _toggle(w, w.exercises[i], s),
                         onRemoveSet: (s) => _removeSet(w.exercises[i], s),
-                        onClip: _clipSheet,
+                        onClip: (s, name) =>
+                            _onClip(w, w.exercises[i], s, name),
                         cubit: _cubit,
                         repo: _repo,
                       ),
@@ -481,7 +496,7 @@ class _ExerciseBlock extends StatelessWidget {
   final SetFigure? Function(WorkoutSet) lastTime;
   final void Function(WorkoutSet) onToggle;
   final void Function(WorkoutSet) onRemoveSet;
-  final VoidCallback onClip;
+  final void Function(WorkoutSet, String) onClip;
   final ActiveWorkoutCubit cubit;
   final TrainRepository repo;
 
@@ -550,7 +565,7 @@ class _ExerciseBlock extends StatelessWidget {
                     ? 'Record ${e.exerciseName}, ${name.toLowerCase()}'
                     : 'Play clip, ${KClip.format((clip.durationMs / 1000).round())}',
                 semanticsId: 'set-${s.id}-clip',
-                onTap: onClip,
+                onTap: () => onClip(s, name),
               ),
             ),
           ),

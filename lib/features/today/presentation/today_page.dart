@@ -7,6 +7,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:opennutritracker/core/design/kilo.dart';
 import 'package:opennutritracker/features/log_food/presentation/local_photo.dart';
+import 'package:opennutritracker/features/progress/data/progress_photo_repository.dart';
+import 'package:opennutritracker/features/progress/presentation/photos_screen.dart';
 import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/features/log_food/domain/food_amount.dart';
@@ -207,8 +209,7 @@ class _TodayBody extends StatelessWidget {
               ? _TrainingSection(key: const ValueKey('training'))
               : null,
         'note' => _NoteSection(data: data, cubit: cubit),
-        // Progress photos arrive with Progress: hidden until they have
-        // something to show.
+        'photos' => const _PhotosSection(key: ValueKey('photos')),
         _ => null,
       };
       if (id == 'nutrients' || id == 'weight') {
@@ -791,6 +792,58 @@ class _TrainingSectionState extends State<_TrainingSection> {
           children: [const KSectionHead('Training'), row],
         );
       },
+    );
+  }
+}
+
+/// Progress photos: one row to the Photos screen. Hidden by default; shown
+/// only when switched on in Customise Today.
+class _PhotosSection extends StatefulWidget {
+  const _PhotosSection({super.key});
+
+  @override
+  State<_PhotosSection> createState() => _PhotosSectionState();
+}
+
+class _PhotosSectionState extends State<_PhotosSection> {
+  final _repo = locator<ProgressPhotoRepository>();
+  StreamSubscription<void>? _sub;
+
+  @override
+  void initState() {
+    super.initState();
+    _sub = _repo.changes.listen((_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _sub?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    DateTime? last;
+    try {
+      last = _repo.latest()?.takenOn;
+    } catch (_) {}
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const KSectionHead('Progress photos'),
+        KRow(
+          lead: const KLeadIcon(KIcons.images),
+          title: 'Progress photos',
+          sub: last == null
+              ? 'No photos yet'
+              : 'Last added ${DateFormat('d MMM', 'en').format(last)}',
+          chevron: true,
+          semanticsId: 'today-photos-row',
+          onTap: () => PhotosScreen.open(context),
+        ),
+      ],
     );
   }
 }

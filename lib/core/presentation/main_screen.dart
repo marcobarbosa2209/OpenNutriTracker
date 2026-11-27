@@ -4,7 +4,7 @@ import 'package:opennutritracker/features/log_food/presentation/log_sheet.dart';
 import 'package:opennutritracker/features/today/presentation/today_page.dart';
 import 'package:opennutritracker/features/train/presentation/train_page.dart';
 import 'package:opennutritracker/features/you_tab/you_page.dart';
-import 'package:opennutritracker/features/trends/presentation/trends_page.dart';
+import 'package:opennutritracker/features/progress/presentation/progress_page.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
@@ -52,7 +52,7 @@ class _MainScreenState extends State<MainScreen> {
         children: [
           TodayPage(onOpenProgress: _openProgress),
           const TrainPage(),
-          const TrendsPage(),
+          const ProgressPage(),
           const YouPage(),
         ],
       ),

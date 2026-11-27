@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
+import 'package:opennutritracker/features/progress/data/progress_photo_dbo.dart';
 import 'package:opennutritracker/features/train/data/train_dbo.dart';
 import 'package:opennutritracker/core/data/data_source/custom_activity_template_dbo.dart';
 import 'package:opennutritracker/core/data/data_source/user_activity_dbo.dart';
@@ -74,6 +75,8 @@ class HiveDBProvider extends ChangeNotifier {
   static const customExerciseBoxName = 'CustomExerciseBox';
   static const clipBoxName = 'ClipBox';
   static const favouriteExerciseBoxName = 'FavouriteExerciseBox';
+  // Kilo progress photos, per profile.
+  static const progressPhotoBoxName = 'ProgressPhotoBox';
   // #471: registry of profiles. Global — shared across every profile so
   // the app can enumerate and switch profiles before any one of them is
   // active.
@@ -102,6 +105,7 @@ class HiveDBProvider extends ChangeNotifier {
     customExerciseBoxName,
     clipBoxName,
     favouriteExerciseBoxName,
+    progressPhotoBoxName,
   ];
 
   // Global boxes — opened once, never closed on a profile switch.
@@ -135,6 +139,7 @@ class HiveDBProvider extends ChangeNotifier {
   Box<CustomExerciseDBO>? _customExerciseBox;
   Box<ClipDBO>? _clipBox;
   Box<bool>? _favouriteExerciseBox;
+  Box<ProgressPhotoDBO>? _progressPhotoBox;
 
   late final HiveAesCipher _cipher;
   String _activeProfileId = '';
@@ -163,6 +168,8 @@ class HiveDBProvider extends ChangeNotifier {
   Box<ClipDBO> get clipBox => _requireBox(_clipBox, clipBoxName);
   Box<bool> get favouriteExerciseBox =>
       _requireBox(_favouriteExerciseBox, favouriteExerciseBoxName);
+  Box<ProgressPhotoDBO> get progressPhotoBox =>
+      _requireBox(_progressPhotoBox, progressPhotoBoxName);
 
   Box<T> _requireBox<T>(Box<T>? box, String name) {
     if (_switching) {
@@ -272,6 +279,9 @@ class HiveDBProvider extends ChangeNotifier {
     _favouriteExerciseBox = await _openEncryptedBox(
       boxNameFor(favouriteExerciseBoxName, suffix),
     );
+    _progressPhotoBox = await _openEncryptedBox(
+      boxNameFor(progressPhotoBoxName, suffix),
+    );
   }
 
   Future<void> _closeActiveProfileBoxes() async {
@@ -289,6 +299,7 @@ class HiveDBProvider extends ChangeNotifier {
       if (_customExerciseBox != null) _customExerciseBox!.close(),
       if (_clipBox != null) _clipBox!.close(),
       if (_favouriteExerciseBox != null) _favouriteExerciseBox!.close(),
+      if (_progressPhotoBox != null) _progressPhotoBox!.close(),
     ]);
     _configBox = null;
     _intakeBox = null;
@@ -303,6 +314,7 @@ class HiveDBProvider extends ChangeNotifier {
     _customExerciseBox = null;
     _clipBox = null;
     _favouriteExerciseBox = null;
+    _progressPhotoBox = null;
   }
 
   /// Opens (or returns the already-open) box for an arbitrary profile

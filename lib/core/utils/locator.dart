@@ -76,6 +76,7 @@ import 'package:opennutritracker/core/utils/tracked_day_reconciler.dart';
 import 'package:opennutritracker/core/utils/env.dart';
 import 'package:http/http.dart' as http;
 import 'package:opennutritracker/core/utils/ai_credential_storage.dart';
+import 'package:opennutritracker/features/sync/data/sync_service.dart';
 import 'package:opennutritracker/features/add_meal/data/meal_items_api_factory.dart';
 import 'package:opennutritracker/features/add_meal/data/model_meal_photo_interpreter.dart';
 import 'package:opennutritracker/features/add_meal/data/model_meal_text_interpreter.dart';
@@ -198,6 +199,9 @@ Future<void> initLocator() async {
     debug: false,
   );
   locator.registerLazySingleton<SupabaseClient>(() => Supabase.instance.client);
+  locator.registerLazySingleton<SyncService>(
+    () => SyncService(locator<HiveDBProvider>(), locator<SupabaseClient>()),
+  );
 
   // The iOS home-screen widget's App Group copy. One instance for Home,
   // the language picker, delete-all and the profile switch, so they share

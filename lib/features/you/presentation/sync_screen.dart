@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:opennutritracker/core/design/kilo.dart';
 import 'package:opennutritracker/core/domain/entity/config_entity.dart';
@@ -8,8 +6,10 @@ import 'package:opennutritracker/core/domain/usecase/delete_all_user_data_usecas
 import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/core/utils/navigation_options.dart';
+import 'package:opennutritracker/features/clips/data/clip_service.dart';
+import 'package:opennutritracker/features/sync/data/sync_service.dart';
+import 'package:opennutritracker/features/sync/presentation/sign_in_sheet.dart';
 import 'package:opennutritracker/features/you/presentation/you_routes.dart';
-import 'package:path_provider/path_provider.dart';
 
 class _ClipStats {
   final int count;
@@ -17,19 +17,10 @@ class _ClipStats {
 
   const _ClipStats(this.count, this.bytes);
 
+  /// Count and size of the clip records (the files are what they point to).
   static Future<_ClipStats> read() async {
-    final docs = await getApplicationDocumentsDirectory();
-    final dir = Directory('${docs.path}/clips');
-    if (!await dir.exists()) return const _ClipStats(0, 0);
-    var count = 0;
-    var bytes = 0;
-    await for (final e in dir.list(recursive: true, followLinks: false)) {
-      if (e is File) {
-        count++;
-        bytes += await e.length();
-      }
-    }
-    return _ClipStats(count, bytes);
+    final s = ClipService.fromLocator().stats();
+    return _ClipStats(s.count, s.bytes);
   }
 }
 
@@ -51,11 +42,23 @@ class _SyncScreenState extends State<SyncScreen> {
   _ClipStats _stats = const _ClipStats(0, 0);
   bool _loading = true;
   bool _failed = false;
+  final _sync = locator<SyncService>();
 
   @override
   void initState() {
     super.initState();
+    _sync.addListener(_onSyncChanged);
     _load();
+  }
+
+  @override
+  void dispose() {
+    _sync.removeListener(_onSyncChanged);
+    super.dispose();
+  }
+
+  void _onSyncChanged() {
+    if (mounted) setState(() {});
   }
 
   Future<void> _load() async {
@@ -179,6 +182,7 @@ class _SyncScreenState extends State<SyncScreen> {
     String? clipQuality,
     int? days,
     bool clearDays = false,
+    bool? backUp,
   }) => ConfigEntity(
     c.hasAcceptedDisclaimer,
     c.hasAcceptedPolicy,
@@ -194,20 +198,41 @@ class _SyncScreenState extends State<SyncScreen> {
     fatGoalG: c.fatGoalG,
     clipQuality: clipQuality ?? c.clipQuality,
     deleteClipsAfterDays: clearDays ? null : (days ?? c.deleteClipsAfterDays),
-    backUpClips: c.backUpClips,
+    backUpClips: backUp ?? c.backUpClips,
   );
 
-  void _signIn() {
-    // TODO(Phase 8): sign in with Supabase email auth, then enable sync.
-    showKSheet<void>(
-      context: context,
-      title: 'Sign in with email',
-      builder: (ctx) => Text(
-        'Sync is set up with Supabase in a later phase. Until then, '
-        'everything stays on this iPhone.',
-        style: KType.body.copyWith(color: ctx.k.ink2),
-      ),
-    );
+  Future<void> _signIn() async {
+    await showSignInSheet(context);
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _setSync(bool on) async {
+    await _sync.setEnabled(on);
+    final c = _config;
+    if (!on && c != null && c.backUpClips) {
+      setState(() => _config = _with(c, backUp: false));
+      _save(() => _addConfig.setBackUpClips(false));
+    }
+  }
+
+  void _setBackUp(bool on) {
+    final c = _config;
+    if (c == null) return;
+    setState(() => _config = _with(c, backUp: on));
+    _save(() => _addConfig.setBackUpClips(on));
+    if (on) _sync.syncNow();
+  }
+
+  Future<void> _signOut() async {
+    await _sync.signOut();
+    final c = _config;
+    if (c != null && c.backUpClips) {
+      setState(() => _config = _with(c, backUp: false));
+      _save(() => _addConfig.setBackUpClips(false));
+    }
+    if (mounted) {
+      showKToast(context, 'Signed out. Your data stays on this iPhone.');
+    }
   }
 
   Future<void> _deleteAll() async {
@@ -231,6 +256,9 @@ class _SyncScreenState extends State<SyncScreen> {
     final navigator = Navigator.of(context);
     try {
       await locator<DeleteAllUserDataUsecase>().deleteAll();
+      // Forget what was synced, so a sync restores the backup instead of
+      // deleting it.
+      await _sync.forgetLocalState();
     } catch (_) {
       if (mounted) showKToast(context, 'Data not deleted. Try again.');
       return;
@@ -278,33 +306,63 @@ class _SyncScreenState extends State<SyncScreen> {
                       children: [
                         KRow(
                           title: 'Sync with your account',
-                          sub: 'Off. Everything stays on this iPhone.',
+                          sub: !_sync.signedIn
+                              ? 'Off. Everything stays on this iPhone.'
+                              : _sync.enabled
+                              ? syncStatusLine(
+                                  lastSyncedAt: _sync.lastSyncedAt,
+                                  failed: _sync.lastFailed,
+                                  syncing: _sync.syncing,
+                                )
+                              : 'Off. Signed in, nothing is sent.',
                           semanticsId: 'sync-switch',
-                          trailing: const KSwitch(
-                            value: false,
-                            onChanged: null,
+                          trailing: KSwitch(
+                            value: _sync.enabled,
+                            onChanged: _sync.signedIn ? _setSync : null,
                             label: 'Sync with your account',
                           ),
                         ),
+                        if (_sync.signedIn) ...[
+                          KRow(
+                            title: 'Account',
+                            sub: _sync.email ?? 'Signed in',
+                            semanticsId: 'sync-account',
+                          ),
+                          if (_sync.enabled)
+                            KRow(
+                              title: 'Sync now',
+                              chevron: true,
+                              semanticsId: 'sync-now',
+                              onTap: _sync.syncing ? null : _sync.syncNow,
+                            ),
+                          KRow(
+                            title: 'Sign out',
+                            sub: 'Keeps your data on this iPhone.',
+                            semanticsId: 'sync-sign-out',
+                            onTap: _signOut,
+                          ),
+                        ],
                       ],
                     ),
-                    KWell(
-                      child: Text(
-                        'Kilo works fully without an account. Sign in only if '
-                        'you want a backup and the same data on another '
-                        'device.',
-                        style: KType.body.copyWith(color: k.ink),
+                    if (!_sync.signedIn) ...[
+                      KWell(
+                        child: Text(
+                          'Kilo works fully without an account. Sign in only '
+                          'if you want a backup and the same data on another '
+                          'device.',
+                          style: KType.body.copyWith(color: k.ink),
+                        ),
                       ),
-                    ),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: KButton.tonal(
-                        'Sign in with email',
-                        icon: KIcons.envelope,
-                        semanticsId: 'sync-sign-in',
-                        onPressed: _signIn,
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: KButton.tonal(
+                          'Sign in with email',
+                          icon: KIcons.envelope,
+                          semanticsId: 'sync-sign-in',
+                          onPressed: _signIn,
+                        ),
                       ),
-                    ),
+                    ],
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -334,9 +392,9 @@ class _SyncScreenState extends State<SyncScreen> {
                               title: 'Back up clips',
                               sub: 'Needs sync. About 2 MB a clip.',
                               semanticsId: 'sync-back-up',
-                              trailing: const KSwitch(
-                                value: false,
-                                onChanged: null,
+                              trailing: KSwitch(
+                                value: _sync.enabled && c.backUpClips,
+                                onChanged: _sync.enabled ? _setBackUp : null,
                                 label: 'Back up clips',
                               ),
                             ),

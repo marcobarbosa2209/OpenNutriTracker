@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:opennutritracker/core/design/kilo.dart';
 import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
 import 'package:opennutritracker/core/domain/entity/meal_slot_entity.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
+import 'package:opennutritracker/features/label_scan/presentation/label_scan_screen.dart';
 import 'package:opennutritracker/features/log_food/domain/log_food_usecase.dart';
 import 'package:opennutritracker/features/log_food/presentation/add_food_screen.dart';
 import 'package:opennutritracker/features/log_food/presentation/barcode_screen.dart';
@@ -76,10 +76,17 @@ abstract final class KiloFoodRoutes {
     ),
   );
 
-  /// Label scan arrives in Phase 7.
-  static void scanLabel(BuildContext context) => showKToast(
-    context,
-    'Label scan needs an AI key. It arrives with Label scan settings.',
+  /// Photographs a nutrition label; the result opens Create food to check.
+  static Future<void> scanLabel(
+    BuildContext context, {
+    required MealSlotEntity slot,
+    required DateTime day,
+  }) => Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (_) => LabelScanScreen(
+        args: LabelScanArgs(slot: slot, day: day),
+      ),
+    ),
   );
 
   static Future<void> voice(

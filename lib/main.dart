@@ -20,6 +20,8 @@ import 'package:opennutritracker/core/utils/widget/calorie_widget_writer.dart';
 import 'package:opennutritracker/core/utils/hive_storage_integrity_exception.dart';
 import 'package:opennutritracker/core/utils/ai_credential_storage.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
+import 'package:opennutritracker/features/clips/data/clip_service.dart';
+import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
 import 'package:opennutritracker/features/log_food/presentation/local_photo.dart';
 import 'package:opennutritracker/core/utils/logger_config.dart';
 import 'package:opennutritracker/core/utils/navigation_options.dart';
@@ -40,6 +42,7 @@ import 'package:opennutritracker/features/scanner/scanner_screen.dart';
 import 'package:opennutritracker/features/meal_detail/meal_detail_screen.dart';
 import 'package:opennutritracker/features/settings/presentation/bloc/settings_bloc.dart';
 import 'package:opennutritracker/features/settings/settings_screen.dart';
+import 'package:opennutritracker/features/sync/data/sync_service.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 import 'package:provider/provider.dart';
 
@@ -54,12 +57,23 @@ Future<void> main() async {
   await _bootstrapApp();
 }
 
+Future<void> _cleanUpClips() async {
+  try {
+    final config = await locator<GetConfigUsecase>().getConfig();
+    await ClipService.fromLocator().cleanup(config.deleteClipsAfterDays);
+  } catch (e, st) {
+    Logger('main').warning('Clip cleanup failed', e, st);
+  }
+}
+
 Future<void> _bootstrapApp() async {
   final log = Logger('main');
   try {
     await initLocator();
     // Kilo: own food photos are stored as paths relative to Documents.
     await LocalPhoto.warmUp();
+    // Kilo: optional account sync; never blocks start-up.
+    unawaited(locator<SyncService>().start());
   } on HiveStorageIntegrityException catch (error, stackTrace) {
     // Keep diagnostics local and preserve the database files while giving
     // the user a safe, retryable recovery screen.
@@ -78,6 +92,10 @@ Future<void> _bootstrapApp() async {
   unawaited(
     locator<RemoteSearchCacheDataSource>().pruneStale(const Duration(days: 90)),
   );
+
+  // Kilo: delete clips older than the "Delete clips after" setting. Sets
+  // are never deleted, only their clips.
+  unawaited(_cleanUpClips());
   // Read once ahead of the add-food screen, so a user who hid the AI
   // features never sees the Snap meal tile appear for a frame (#1518).
   unawaited(locator<AiCredentialStorage>().isHidden());
