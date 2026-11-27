@@ -89,6 +89,19 @@ class AddConfigUsecase {
     await _configRepository.setTodaySections(order, visibility);
   }
 
+  /// Kilo: macro goals in grams (or back to percent).
+  Future<void> setMacroGoalGrams({
+    required bool useGrams,
+    double? carbsG,
+    double? proteinG,
+    double? fatG,
+  }) => _configRepository.setMacroGoalGrams(
+    useGrams: useGrams,
+    carbsG: carbsG,
+    proteinG: proteinG,
+    fatG: fatG,
+  );
+
   Future<void> setShowFoodPhotos(bool value) async {
     await _configRepository.setShowFoodPhotos(value);
   }

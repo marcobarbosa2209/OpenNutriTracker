@@ -5,6 +5,7 @@ import 'package:opennutritracker/core/domain/usecase/saved_meal_usecases.dart';
 import 'package:opennutritracker/features/diary/presentation/bloc/calendar_day_bloc.dart';
 import 'package:opennutritracker/features/diary/presentation/bloc/diary_bloc.dart';
 import 'package:opennutritracker/features/home/presentation/bloc/home_bloc.dart';
+import 'package:opennutritracker/features/goals/domain/goals_service.dart';
 import 'package:opennutritracker/features/log_food/domain/log_food_usecase.dart';
 import 'package:opennutritracker/features/today/presentation/bloc/today_cubit.dart';
 
@@ -28,6 +29,18 @@ void initKiloLocator(GetIt locator) {
   );
   locator.registerLazySingleton<RenameSavedMealUsecase>(
     () => RenameSavedMealUsecase(locator()),
+  );
+  locator.registerLazySingleton<GoalsService>(
+    () => GoalsService(
+      locator(),
+      locator(),
+      locator(),
+      locator(),
+      locator(),
+      locator(),
+      locator(),
+      onChanged: () => refreshAfterFoodWrite(locator),
+    ),
   );
   locator.registerLazySingleton<LogFoodUsecase>(
     () => LogFoodUsecase(

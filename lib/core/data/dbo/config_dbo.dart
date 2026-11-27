@@ -173,6 +173,15 @@ class ConfigDBO extends HiveObject {
   // Kilo: the "Food photos" switch in Customise Today.
   @HiveField(46)
   bool? showFoodPhotos;
+  // Kilo: macro goals in grams (new) or percent (ONT). Null = percent.
+  @HiveField(47)
+  String? macroGoalMode;
+  @HiveField(48)
+  double? carbsGoalG;
+  @HiveField(49)
+  double? proteinGoalG;
+  @HiveField(50)
+  double? fatGoalG;
 
   ConfigDBO(
     this.hasAcceptedDisclaimer,
@@ -201,6 +210,10 @@ class ConfigDBO extends HiveObject {
     this.todaySectionOrder,
     this.todaySectionVisibility,
     this.showFoodPhotos,
+    this.macroGoalMode,
+    this.carbsGoalG,
+    this.proteinGoalG,
+    this.fatGoalG,
     this.foodSourceToggles,
     this.isDemoData,
     this.policyNoticeRevisionSeen,

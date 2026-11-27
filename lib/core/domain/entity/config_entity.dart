@@ -143,6 +143,12 @@ class ConfigEntity extends Equatable {
   /// Kilo: food photos on Today.
   final bool showFoodPhotos;
 
+  /// Kilo: macro goals stated in grams instead of percent of calories.
+  final bool macroGoalsInGrams;
+  final double? carbsGoalG;
+  final double? proteinGoalG;
+  final double? fatGoalG;
+
   bool isTodaySectionVisible(String id) =>
       todaySectionVisibility[id] ?? !todaySectionsHiddenByDefault.contains(id);
 
@@ -158,6 +164,10 @@ class ConfigEntity extends Equatable {
     this.todaySectionOrder = todaySectionIds,
     this.todaySectionVisibility = const <String, bool>{},
     this.showFoodPhotos = true,
+    this.macroGoalsInGrams = false,
+    this.carbsGoalG,
+    this.proteinGoalG,
+    this.fatGoalG,
     this.userKcalAdjustment,
     this.userCarbGoalPct,
     this.userProteinGoalPct,
@@ -247,6 +257,10 @@ class ConfigEntity extends Equatable {
         ? Map<String, bool>.from(dbo.todaySectionVisibility!)
         : const <String, bool>{},
     showFoodPhotos: dbo.showFoodPhotos ?? true,
+    macroGoalsInGrams: dbo.macroGoalMode == 'grams',
+    carbsGoalG: dbo.carbsGoalG,
+    proteinGoalG: dbo.proteinGoalG,
+    fatGoalG: dbo.fatGoalG,
     userKcalAdjustment: dbo.userKcalAdjustment,
     userCarbGoalPct: dbo.userCarbGoalPct,
     userProteinGoalPct: dbo.userProteinGoalPct,
@@ -312,6 +326,10 @@ class ConfigEntity extends Equatable {
     todaySectionOrder,
     todaySectionVisibility,
     showFoodPhotos,
+    macroGoalsInGrams,
+    carbsGoalG,
+    proteinGoalG,
+    fatGoalG,
     hasAcceptedDisclaimer,
     hasAcceptedPolicy,
     hasAcceptedSendAnonymousData,

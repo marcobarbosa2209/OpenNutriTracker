@@ -43,6 +43,10 @@ class ConfigDBOAdapter extends TypeAdapter<ConfigDBO> {
         todaySectionOrder: (fields[44] as List?)?.cast<String>(),
         todaySectionVisibility: (fields[45] as Map?)?.cast<String, bool>(),
         showFoodPhotos: fields[46] as bool?,
+        macroGoalMode: fields[47] as String?,
+        carbsGoalG: (fields[48] as num?)?.toDouble(),
+        proteinGoalG: (fields[49] as num?)?.toDouble(),
+        fatGoalG: (fields[50] as num?)?.toDouble(),
         foodSourceToggles: (fields[31] as Map?)?.cast<String, bool>(),
         isDemoData: fields[32] as bool?,
         policyNoticeRevisionSeen: (fields[37] as num?)?.toInt(),
@@ -58,7 +62,7 @@ class ConfigDBOAdapter extends TypeAdapter<ConfigDBO> {
   @override
   void write(BinaryWriter writer, ConfigDBO obj) {
     writer
-      ..writeByte(35)
+      ..writeByte(39)
       ..writeByte(0)
       ..write(obj.hasAcceptedDisclaimer)
       ..writeByte(1)
@@ -128,7 +132,15 @@ class ConfigDBOAdapter extends TypeAdapter<ConfigDBO> {
       ..writeByte(45)
       ..write(obj.todaySectionVisibility)
       ..writeByte(46)
-      ..write(obj.showFoodPhotos);
+      ..write(obj.showFoodPhotos)
+      ..writeByte(47)
+      ..write(obj.macroGoalMode)
+      ..writeByte(48)
+      ..write(obj.carbsGoalG)
+      ..writeByte(49)
+      ..write(obj.proteinGoalG)
+      ..writeByte(50)
+      ..write(obj.fatGoalG);
   }
 
   @override
@@ -188,6 +200,10 @@ ConfigDBO _$ConfigDBOFromJson(Map<String, dynamic> json) =>
               (k, e) => MapEntry(k, e as bool),
             ),
         showFoodPhotos: json['showFoodPhotos'] as bool?,
+        macroGoalMode: json['macroGoalMode'] as String?,
+        carbsGoalG: (json['carbsGoalG'] as num?)?.toDouble(),
+        proteinGoalG: (json['proteinGoalG'] as num?)?.toDouble(),
+        fatGoalG: (json['fatGoalG'] as num?)?.toDouble(),
         foodSourceToggles: (json['foodSourceToggles'] as Map<String, dynamic>?)
             ?.map((k, e) => MapEntry(k, e as bool)),
         isDemoData: json['isDemoData'] as bool?,
@@ -238,6 +254,10 @@ Map<String, dynamic> _$ConfigDBOToJson(ConfigDBO instance) => <String, dynamic>{
   'todaySectionOrder': instance.todaySectionOrder,
   'todaySectionVisibility': instance.todaySectionVisibility,
   'showFoodPhotos': instance.showFoodPhotos,
+  'macroGoalMode': instance.macroGoalMode,
+  'carbsGoalG': instance.carbsGoalG,
+  'proteinGoalG': instance.proteinGoalG,
+  'fatGoalG': instance.fatGoalG,
 };
 
 const _$AppThemeDBOEnumMap = {

@@ -281,6 +281,20 @@ class ConfigDataSource {
     });
   }
 
+  Future<void> setMacroGoalGrams({
+    required bool useGrams,
+    double? carbsG,
+    double? proteinG,
+    double? fatG,
+  }) async {
+    await _update((c) {
+      c.macroGoalMode = useGrams ? 'grams' : 'percent';
+      if (carbsG != null) c.carbsGoalG = carbsG;
+      if (proteinG != null) c.proteinGoalG = proteinG;
+      if (fatG != null) c.fatGoalG = fatG;
+    });
+  }
+
   Future<void> setShowFoodPhotos(bool value) async {
     await _update((c) => c.showFoodPhotos = value);
   }

@@ -152,6 +152,18 @@ class ConfigRepository {
     await _configDataSource.setTodaySections(order, visibility);
   }
 
+  Future<void> setMacroGoalGrams({
+    required bool useGrams,
+    double? carbsG,
+    double? proteinG,
+    double? fatG,
+  }) => _configDataSource.setMacroGoalGrams(
+    useGrams: useGrams,
+    carbsG: carbsG,
+    proteinG: proteinG,
+    fatG: fatG,
+  );
+
   Future<void> setShowFoodPhotos(bool value) async {
     await _configDataSource.setShowFoodPhotos(value);
   }
