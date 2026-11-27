@@ -424,7 +424,10 @@ class KBanner extends StatelessWidget {
   final String text;
   final bool over;
 
-  const KBanner(this.text, {super.key, this.over = false});
+  /// Replaces the default info / warning icon.
+  final IconData? icon;
+
+  const KBanner(this.text, {super.key, this.over = false, this.icon});
 
   @override
   Widget build(BuildContext context) {
@@ -442,7 +445,7 @@ class KBanner extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(
-            over ? KIcons.warning : KIcons.info,
+            icon ?? (over ? KIcons.warning : KIcons.info),
             size: 20,
             color: over ? k.over : k.accentInk,
           ),

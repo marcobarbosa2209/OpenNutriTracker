@@ -201,14 +201,15 @@ class _TrimClipScreenState extends State<TrimClipScreen> {
           ),
           if (_proposed)
             const KBanner(
-              'Trimmed to the reps automatically. Drag the ends to change it.',
+              'Trimmed to the reps automatically. Drag the ends to adjust.',
+              icon: KIcons.scissors,
             ),
           Column(
             children: [
               KRow(
                 title: 'Length',
                 trailing: Text(
-                  ClipMath.rangeText(_range),
+                  ClipMath.clock(kept),
                   style: KType.numSm.copyWith(color: k.ink),
                 ),
               ),
@@ -358,18 +359,29 @@ class _TrimBar extends StatelessWidget {
               ),
             ),
             const SizedBox(height: KSpace.s2),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  ClipMath.clock(range.startMs),
-                  style: KType.numXs.copyWith(color: k.ink2),
-                ),
-                Text(
-                  ClipMath.clock(range.endMs),
-                  style: KType.numXs.copyWith(color: k.ink2),
-                ),
-              ],
+            // The times sit under their handles.
+            SizedBox(
+              height: 16,
+              child: Stack(
+                children: [
+                  Positioned(
+                    left: (l - 4).clamp(0, (w - 40).clamp(0, w)).toDouble(),
+                    child: Text(
+                      ClipMath.clock(range.startMs),
+                      style: KType.numXs.copyWith(color: k.ink2),
+                    ),
+                  ),
+                  Positioned(
+                    right: (w - r - 4)
+                        .clamp(0, (w - 40).clamp(0, w))
+                        .toDouble(),
+                    child: Text(
+                      ClipMath.clock(range.endMs),
+                      style: KType.numXs.copyWith(color: k.ink2),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         );

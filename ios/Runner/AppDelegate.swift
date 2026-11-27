@@ -131,8 +131,13 @@ enum KiloClips {
         for j in 0..<n { sum += abs(Int(frames[i][j]) - Int(frames[i - 1][j])) }
         diffs.append(Double(sum) / Double(max(n, 1)))
       }
-      let peak = diffs.max() ?? 0
-      let threshold = max(1.5, peak * 0.25)
+      // Relative to the clip's own quiet level (camera noise, shake), so a
+      // small lifter far from the phone still counts as motion.
+      let sorted = diffs.sorted()
+      let quiet = sorted[sorted.count / 5]
+      let peak = sorted.last ?? 0
+      guard peak - quiet > 0.1 else { return DispatchQueue.main.async { result(whole) } }
+      let threshold = quiet + (peak - quiet) * 0.3
       let active = diffs.enumerated().filter { $0.element >= threshold }.map { $0.offset }
       guard let first = active.first, let last = active.last else {
         return DispatchQueue.main.async { result(whole) }
@@ -147,12 +152,17 @@ enum KiloClips {
   private static func gray(_ img: CGImage) -> [UInt8]? {
     let w = 32, h = 32
     var px = [UInt8](repeating: 0, count: w * h)
-    guard let ctx = CGContext(
-      data: &px, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w,
-      space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)
-    else { return nil }
-    ctx.interpolationQuality = .low
-    ctx.draw(img, in: CGRect(x: 0, y: 0, width: w, height: h))
-    return px
+    // The context must draw while the buffer pointer is valid: `&px` passed
+    // to the initialiser is only valid for that call.
+    let ok = px.withUnsafeMutableBytes { buf -> Bool in
+      guard let ctx = CGContext(
+        data: buf.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w,
+        space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)
+      else { return false }
+      ctx.interpolationQuality = .low
+      ctx.draw(img, in: CGRect(x: 0, y: 0, width: w, height: h))
+      return true
+    }
+    return ok ? px : nil
   }
 }

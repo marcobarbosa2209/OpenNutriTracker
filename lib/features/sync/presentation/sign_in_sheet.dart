@@ -182,10 +182,16 @@ class _PasswordField extends StatelessWidget {
                     onSubmitted: onSubmitted == null
                         ? null
                         : (_) => onSubmitted!(),
-                    decoration: InputDecoration.collapsed(
-                      hintText: 'At least 6 characters',
-                      hintStyle: KType.body.copyWith(color: k.ink3),
-                    ),
+                    decoration:
+                        InputDecoration.collapsed(
+                          hintText: 'At least 6 characters',
+                          hintStyle: KType.body.copyWith(color: k.ink3),
+                        ).copyWith(
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          filled: false,
+                        ),
                   ),
                 ),
               ),

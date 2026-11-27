@@ -395,10 +395,16 @@ class _KeyField extends StatelessWidget {
                     style: KType.body.copyWith(color: k.ink),
                     cursorColor: k.accent,
                     onChanged: onChanged,
-                    decoration: InputDecoration.collapsed(
-                      hintText: 'Paste your key',
-                      hintStyle: KType.body.copyWith(color: k.ink3),
-                    ),
+                    decoration:
+                        InputDecoration.collapsed(
+                          hintText: 'Paste your key',
+                          hintStyle: KType.body.copyWith(color: k.ink3),
+                        ).copyWith(
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          filled: false,
+                        ),
                   ),
                 ),
               ),
