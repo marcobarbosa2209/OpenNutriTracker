@@ -144,4 +144,25 @@ void main() {
       expect(snapshot.isCurrentAt(DateTime(2026, 9, 24, 0, 5)), isFalse);
     });
   });
+
+  group('Kilo next workout line', () {
+    test('is stored under "next" only when there is one', () {
+      final day = DateTime(2026, 11, 27);
+      final withNext = CalorieWidgetSnapshot.fromHome(
+        consumedKcal: 100,
+        goalKcal: 2000,
+        offsetMinutes: 0,
+        logicalDay: day,
+        nextWorkout: 'Next: Legs, last done Saturday',
+      );
+      expect(withNext.toJson()['next'], 'Next: Legs, last done Saturday');
+      final without = CalorieWidgetSnapshot.fromHome(
+        consumedKcal: 100,
+        goalKcal: 2000,
+        offsetMinutes: 0,
+        logicalDay: day,
+      );
+      expect(without.toJson().containsKey('next'), isFalse);
+    });
+  });
 }

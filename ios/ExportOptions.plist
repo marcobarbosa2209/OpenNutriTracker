@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  App Store export for the `full` flavour, used by the fastlane `build` lane.
-  The archive is signed manually with match profiles; with an embedded
-  extension, exportArchive must be told which profile belongs to which bundle
-  id, or it rejects CalorieWidget.appex. Keep the profile names in step with
-  `enforce_app_store_signing` in ios/fastlane/Fastfile.
+  Kilo: App Store Connect export for the `full` flavour (TestFlight).
+  Automatic signing under team P7ST795XXT: Xcode creates or fetches the
+  distribution certificate and the profiles for app.kilo.gym and
+  app.kilo.gym.widget itself (it needs an Apple ID signed in to Xcode, or
+  an App Store Connect API key passed to xcodebuild).
 -->
 <plist version="1.0">
 <dict>
@@ -14,17 +14,10 @@
 	<key>destination</key>
 	<string>export</string>
 	<key>signingStyle</key>
-	<string>manual</string>
+	<string>automatic</string>
 	<key>teamID</key>
 	<string>P7ST795XXT</string>
-	<key>signingCertificate</key>
-	<string>Apple Distribution</string>
-	<key>provisioningProfiles</key>
-	<dict>
-		<key>app.kilo.gym</key>
-		<string>match AppStore app.kilo.gym</string>
-		<key>app.kilo.gym.widget</key>
-		<string>match AppStore app.kilo.gym.widget</string>
-	</dict>
+	<key>manageAppVersionAndBuildNumber</key>
+	<false/>
 </dict>
 </plist>

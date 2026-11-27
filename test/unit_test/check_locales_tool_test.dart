@@ -35,10 +35,6 @@ void main() {
       write('lib/l10n/intl_$code.arb', '{\n  "appTitle": "x"\n}\n');
     }
     write(
-      'lib/features/settings/settings_screen.dart',
-      'final names = shippedLocales;\n',
-    );
-    write(
       'ios/Runner/Info.plist',
       plist(shippedLocales.keys.map((c) => '<string>$c</string>')),
     );

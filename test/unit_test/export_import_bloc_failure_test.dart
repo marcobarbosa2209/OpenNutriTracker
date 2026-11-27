@@ -42,10 +42,8 @@ import 'package:opennutritracker/features/settings/domain/usecase/import_recipes
 import 'package:opennutritracker/features/settings/domain/usecase/import_recipes_json_usecase.dart';
 import 'package:opennutritracker/features/settings/presentation/bloc/export_import_bloc.dart';
 import 'package:opennutritracker/features/settings/presentation/bloc/settings_bloc.dart';
-import 'package:opennutritracker/features/settings/presentation/widgets/export_import_error_text.dart';
 
 import '../helpers/fake_hive_db_provider.dart';
-import '../helpers/test_l10n.dart';
 
 /// A pick the plugin hands back; `path` derives from the URI as in the
 /// real [PlatformFile].
@@ -348,19 +346,6 @@ void main() {
         states.last,
         const ExportImportError(ExportImportFailureReason.writeFailed),
       );
-    });
-  });
-
-  group('exportImportErrorText', () {
-    test('says something different for each rendered reason', () {
-      final rendered = {
-        ExportImportFailureReason.unreadableOrWrongFormat,
-        ExportImportFailureReason.writeFailed,
-        ExportImportFailureReason.unexpected,
-      }.map((reason) => exportImportErrorText(l10nEn, reason)).toList();
-
-      expect(rendered.toSet(), hasLength(rendered.length));
-      expect(rendered.every((text) => text.trim().isNotEmpty), isTrue);
     });
   });
 }

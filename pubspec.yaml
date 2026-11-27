@@ -197,10 +197,10 @@ flutter_launcher_icons:
   ios: true
   remove_alpha_ios: true
   image_path: "assets/icon/ont_logo_square_color_back_1024x1024.png"
-  # iOS has no inset option, so it gets pre-padded copies of the logo PNGs;
-  # regenerate them with tools/icons/pad_ios_launcher_icon.py.
-  image_path_ios: "assets/icon/ont_launcher_ios_color_back_1024x1024.png"
-  image_path_ios_dark_transparent: "assets/icon/ont_launcher_ios_color_white_1024x1024.png"
-  image_path_ios_tinted_grayscale: "assets/icon/ont_launcher_ios_color_white_1024x1024.png"
+  # Kilo: iOS icons are drawn by tool/kilo (Archivo "k" on the accent blue);
+  # these masters keep a rerun of this tool from restoring ONT's logo.
+  image_path_ios: "assets/icon/kilo_icon_1024.png"
+  image_path_ios_dark_transparent: "assets/icon/kilo_icon_dark_1024.png"
+  image_path_ios_tinted_grayscale: "assets/icon/kilo_icon_tinted_1024.png"
   desaturate_tinted_to_grayscale_ios: true
   min_sdk_android: 21

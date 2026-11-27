@@ -48,17 +48,14 @@ const _screensWithStickyBottomUi = <String>[
   // Search screen — the list of MealItemCard rows (each row has its own
   // "Add" button) runs to the bottom edge. SafeArea(top: false) wraps the
   // body so the last row stays above the gesture-nav strip.
-  'lib/features/add_meal/presentation/add_meal_screen.dart',
 
   // Scaffolds with a `bottomSheet:` — the bottom sheet sticks to the very
   // bottom of the screen with no scroll padding.
-  'lib/features/activity_detail/activity_detail_screen.dart',
   'lib/features/meal_detail/meal_detail_screen.dart',
 
   // The bottom-sheet widgets themselves — these are the widgets actually
   // hosting the "Add" button. They wrap their content in
   // `SafeArea(top: false)` so the button clears the gesture-nav strip.
-  'lib/features/activity_detail/presentation/widget/activity_detail_bottom_sheet.dart',
   'lib/features/meal_detail/presentation/widgets/meal_detail_bottom_sheet.dart',
 ];
 

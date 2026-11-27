@@ -47,7 +47,7 @@ class ProfilesAdapter implements SyncAdapter {
   @override
   String get table => 'profiles';
   @override
-  String get onConflict => 'id';
+  String get onConflict => 'user_id,id';
   @override
   String get scope => '';
   @override
@@ -400,7 +400,7 @@ class RoutinesAdapter implements SyncAdapter {
   @override
   String get table => 'routines';
   @override
-  String get onConflict => 'id';
+  String get onConflict => 'user_id,id';
   @override
   bool get filterByProfile => true;
 
@@ -428,7 +428,7 @@ class WorkoutsAdapter implements SyncAdapter {
   @override
   String get table => 'workouts';
   @override
-  String get onConflict => 'id';
+  String get onConflict => 'user_id,id';
   @override
   bool get filterByProfile => true;
 
@@ -459,7 +459,7 @@ class ClipsAdapter implements SyncAdapter {
   @override
   String get table => 'clips';
   @override
-  String get onConflict => 'id';
+  String get onConflict => 'user_id,id';
   @override
   bool get filterByProfile => false;
 
@@ -498,7 +498,7 @@ class IntakesAdapter implements SyncAdapter {
   @override
   String get table => 'intakes';
   @override
-  String get onConflict => 'id';
+  String get onConflict => 'user_id,id';
   @override
   bool get filterByProfile => true;
 
@@ -538,7 +538,7 @@ class WeightsAdapter implements SyncAdapter {
   @override
   String get table => 'weights';
   @override
-  String get onConflict => 'id';
+  String get onConflict => 'user_id,id';
   @override
   bool get filterByProfile => true;
 
@@ -585,7 +585,7 @@ class DaysAdapter implements SyncAdapter {
   @override
   String get table => 'days';
   @override
-  String get onConflict => 'id';
+  String get onConflict => 'user_id,id';
   @override
   bool get filterByProfile => true;
 

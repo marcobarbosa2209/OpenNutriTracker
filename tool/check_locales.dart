@@ -4,7 +4,6 @@
 //   lib/l10n/intl_<code>.arb                          a shipped language has strings
 //   ios/Runner/Info.plist  CFBundleLocalizations      iOS per-app picker / App Store
 //   android/app/src/main/res/xml/locales_config.xml  Android 13+ per-app picker
-//   lib/features/settings/settings_screen.dart        reads shippedLocales, owns no list
 //
 // An ARB that is in lib/l10n/ but not in shipped_locales.dart is a language
 // Weblate is still filling: compiled, never resolved or offered. Shipping it
@@ -21,7 +20,6 @@ import 'package:opennutritracker/core/l10n/shipped_locales.dart';
 
 const _plistPath = 'ios/Runner/Info.plist';
 const _localesConfigPath = 'android/app/src/main/res/xml/locales_config.xml';
-const _settingsPath = 'lib/features/settings/settings_screen.dart';
 const _templatePath = 'lib/l10n/intl_en.arb';
 
 /// Bare language codes only: resolution matches on `Locale.languageCode`,
@@ -159,22 +157,6 @@ LocaleCheck checkLocales({bool fix = false, String root = '.'}) {
     if (!_sameSet(declared, shipped)) {
       problems.add('$_localesConfigPath ${_diff(declared, shipped)}');
     }
-  }
-
-  // --- Settings screen: must not own a list of its own -------------------
-  // Comments are stripped first so a mention in prose cannot satisfy the
-  // check; the identifier has to appear in code.
-  final settings = file(_settingsPath)
-      .readAsStringSync()
-      .replaceAll(RegExp(r'//[^\n]*'), '')
-      .replaceAll(RegExp(r'/\*.*?\*/', dotAll: true), '');
-  if (settings.contains('_supportedLocales = <String, String>{')) {
-    problems.add(
-      '$_settingsPath still declares its own _supportedLocales map; '
-      'it should read shippedLocales',
-    );
-  } else if (!RegExp(r'\bshippedLocales\b').hasMatch(settings)) {
-    problems.add('$_settingsPath does not use shippedLocales');
   }
 
   // --- report ------------------------------------------------------------

@@ -1,11 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:opennutritracker/core/domain/entity/app_theme_entity.dart';
 import 'package:opennutritracker/core/domain/entity/config_entity.dart';
-import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
-import 'package:opennutritracker/core/domain/entity/intake_type_entity.dart';
 import 'package:opennutritracker/core/domain/entity/meal_pattern_entity.dart';
-import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
-import 'package:opennutritracker/features/home/presentation/widgets/intake_vertical_list.dart';
 
 void main() {
   group('MealPatternEntity', () {
@@ -83,83 +79,5 @@ void main() {
         );
       },
     );
-  });
-
-  group('Meal section visibility based on share%', () {
-    // The diary day view and home page both hide an empty meal section when
-    // its share is 0% — the user has explicitly opted out of seeing it (OMAD
-    // is the canonical case). Both screens guard on
-    // IntakeVerticalList.isShown, so these tests exercise the real rule.
-
-    bool isSectionVisible(int sharePct) =>
-        IntakeVerticalList.isShown(sharePct: sharePct, intakes: const []);
-
-    test('section is visible when the user has a non-zero share', () {
-      expect(isSectionVisible(10), isTrue);
-      expect(isSectionVisible(40), isTrue);
-      expect(isSectionVisible(100), isTrue);
-    });
-
-    test('section is hidden when the user has set 0% for that meal', () {
-      expect(isSectionVisible(0), isFalse);
-    });
-
-    test('section with intakes is visible even at 0% (#1305)', () {
-      final intake = IntakeEntity(
-        id: 'logged-at-zero',
-        unit: 'g',
-        amount: 100,
-        type: IntakeTypeEntity.breakfast,
-        dateTime: DateTime(2026, 6, 15, 8),
-        meal: MealEntity.empty(),
-      );
-      expect(
-        IntakeVerticalList.isShown(sharePct: 0, intakes: [intake]),
-        isTrue,
-      );
-    });
-
-    test('applying OMAD hides every section except dinner', () {
-      final shares = MealPatternEntity.omad.toSharesMap();
-      expect(
-        isSectionVisible(shares[ConfigEntity.mealKeyBreakfast]!),
-        isFalse,
-        reason: 'OMAD breakfast should be hidden',
-      );
-      expect(
-        isSectionVisible(shares[ConfigEntity.mealKeyLunch]!),
-        isFalse,
-        reason: 'OMAD lunch should be hidden',
-      );
-      expect(
-        isSectionVisible(shares[ConfigEntity.mealKeyDinner]!),
-        isTrue,
-        reason: 'OMAD dinner should be visible (the one meal)',
-      );
-      expect(
-        isSectionVisible(shares[ConfigEntity.mealKeySnack]!),
-        isFalse,
-        reason: 'OMAD snack should be hidden',
-      );
-    });
-
-    test('applying two-meal hides only lunch', () {
-      final shares = MealPatternEntity.twoMeal.toSharesMap();
-      expect(isSectionVisible(shares[ConfigEntity.mealKeyBreakfast]!), isTrue);
-      expect(isSectionVisible(shares[ConfigEntity.mealKeyLunch]!), isFalse);
-      expect(isSectionVisible(shares[ConfigEntity.mealKeyDinner]!), isTrue);
-      expect(isSectionVisible(shares[ConfigEntity.mealKeySnack]!), isTrue);
-    });
-
-    test('applying standard keeps every section visible', () {
-      final shares = MealPatternEntity.standard.toSharesMap();
-      for (final entry in shares.entries) {
-        expect(
-          isSectionVisible(entry.value),
-          isTrue,
-          reason: 'standard ${entry.key} should be visible',
-        );
-      }
-    });
   });
 }

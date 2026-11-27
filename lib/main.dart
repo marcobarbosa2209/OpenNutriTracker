@@ -27,21 +27,11 @@ import 'package:opennutritracker/core/utils/logger_config.dart';
 import 'package:opennutritracker/core/utils/navigation_options.dart';
 import 'package:opennutritracker/core/utils/locale_provider.dart';
 import 'package:opennutritracker/core/utils/theme_mode_provider.dart';
-import 'package:opennutritracker/features/activity_detail/activity_detail_screen.dart';
-import 'package:opennutritracker/features/add_meal/presentation/add_meal_screen.dart';
-import 'package:opennutritracker/features/add_meal/presentation/screens/bulk_add_screen.dart';
-import 'package:opennutritracker/features/add_activity/presentation/add_activity_screen.dart';
-import 'package:opennutritracker/features/edit_meal/presentation/edit_meal_screen.dart';
 import 'package:opennutritracker/features/onboarding/presentation/welcome_screen.dart';
-import 'package:opennutritracker/features/profile/presentation/screens/manage_profiles_screen.dart';
-import 'package:opennutritracker/features/profile/presentation/weight_history_screen.dart';
-import 'package:opennutritracker/features/recipes/presentation/screens/recipe_builder_screen.dart';
-import 'package:opennutritracker/features/recipes/presentation/screens/recipe_detail_screen.dart';
-import 'package:opennutritracker/features/recipes/presentation/screens/recipes_page.dart';
-import 'package:opennutritracker/features/scanner/scanner_screen.dart';
+import 'package:opennutritracker/features/edit_meal/presentation/edit_meal_screen.dart';
 import 'package:opennutritracker/features/meal_detail/meal_detail_screen.dart';
+import 'package:opennutritracker/features/scanner/scanner_screen.dart';
 import 'package:opennutritracker/features/settings/presentation/bloc/settings_bloc.dart';
-import 'package:opennutritracker/features/settings/settings_screen.dart';
 import 'package:opennutritracker/features/sync/data/sync_service.dart';
 import 'package:opennutritracker/generated/l10n.dart';
 import 'package:provider/provider.dart';
@@ -278,28 +268,13 @@ class _OpenNutriTrackerAppState extends State<OpenNutriTrackerApp>
             SplashScreen(userInitialized: widget.userInitialized),
         NavigationOptions.mainRoute: (context) => const MainScreen(),
         NavigationOptions.onboardingRoute: (context) => const WelcomeScreen(),
-        NavigationOptions.settingsRoute: (context) => const SettingsScreen(),
-        NavigationOptions.addMealRoute: (context) => const AddMealScreen(),
-        NavigationOptions.bulkAddRoute: (context) => const BulkAddScreen(),
         NavigationOptions.scannerRoute: (context) => const ScannerScreen(),
+        // Reached only through ScannerScreen (barcode scan, non-pick mode).
         NavigationOptions.mealDetailRoute: (context) =>
             const MealDetailScreen(),
         NavigationOptions.editMealRoute: (context) => const EditMealScreen(),
-        NavigationOptions.addActivityRoute: (context) =>
-            const AddActivityScreen(),
-        NavigationOptions.activityDetailRoute: (context) =>
-            const ActivityDetailScreen(),
         NavigationOptions.imageFullScreenRoute: (context) =>
             const ImageFullScreen(),
-        NavigationOptions.recipesRoute: (context) => const RecipesPage(),
-        NavigationOptions.recipeBuilderRoute: (context) =>
-            const RecipeBuilderScreen(),
-        NavigationOptions.recipeDetailRoute: (context) =>
-            const RecipeDetailScreen(),
-        NavigationOptions.weightHistoryRoute: (context) =>
-            const WeightHistoryScreen(),
-        NavigationOptions.manageProfilesRoute: (context) =>
-            const ManageProfilesScreen(),
       },
     );
   }

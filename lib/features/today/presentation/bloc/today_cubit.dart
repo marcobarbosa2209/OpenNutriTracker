@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:logging/logging.dart';
+import 'package:opennutritracker/features/today/data/today_widget_publisher.dart';
 import 'package:opennutritracker/core/domain/entity/config_entity.dart';
 import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
 import 'package:opennutritracker/core/domain/entity/meal_slot_entity.dart';
@@ -209,6 +210,7 @@ class TodayCubit extends Cubit<TodayState> {
   final GetWeightLogUsecase _getWeight;
   final GetUserUsecase _getUser;
   final GetProfilesUsecase _getProfiles;
+  final TodayWidgetPublisher _widget;
 
   int _loadToken = 0;
 
@@ -225,8 +227,10 @@ class TodayCubit extends Cubit<TodayState> {
     this._deleteWater,
     this._getWeight,
     this._getUser,
-    this._getProfiles,
-  ) : super(TodayState(status: TodayStatus.loading, selectedDay: _dateOnly()));
+    this._getProfiles, {
+    TodayWidgetPublisher? widget,
+  }) : _widget = widget ?? TodayWidgetPublisher(),
+       super(TodayState(status: TodayStatus.loading, selectedDay: _dateOnly()));
 
   static DateTime _dateOnly([DateTime? d]) {
     final v = d ?? DateTime.now();
@@ -250,6 +254,8 @@ class TodayCubit extends Cubit<TodayState> {
       emit(
         TodayState(status: TodayStatus.loaded, selectedDay: target, data: data),
       );
+      // The home-screen widgets show today only.
+      if (target == today) unawaited(_widget.publish(data));
     } catch (e, s) {
       _log.severe('Could not load $target', e, s);
       if (token != _loadToken || isClosed) return;

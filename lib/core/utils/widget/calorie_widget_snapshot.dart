@@ -119,6 +119,9 @@ class CalorieWidgetSnapshot {
   /// decoded from an older write.
   final CalorieWidgetMacros? macros;
 
+  /// Kilo: "Next: Pull, last done Monday" for the medium widget, or null.
+  final String? nextWorkout;
+
   const CalorieWidgetSnapshot({
     required this.hasData,
     required this.dayId,
@@ -126,6 +129,7 @@ class CalorieWidgetSnapshot {
     required this.consumedKcal,
     required this.goalKcal,
     this.macros,
+    this.nextWorkout,
   });
 
   /// Builds the snapshot Home should publish.
@@ -143,6 +147,7 @@ class CalorieWidgetSnapshot {
     required double goalKcal,
     required int offsetMinutes,
     CalorieWidgetMacros? macros,
+    String? nextWorkout,
     DateTime? logicalDay,
     DateTime? now,
   }) {
@@ -159,6 +164,7 @@ class CalorieWidgetSnapshot {
       consumedKcal: hasData ? consumedKcal.round() : 0,
       goalKcal: hasData ? goal : 0,
       macros: hasData ? macros : null,
+      nextWorkout: nextWorkout,
     );
   }
 
@@ -192,6 +198,7 @@ class CalorieWidgetSnapshot {
     // Omitted rather than null, so older readers (the iOS extension
     // today) decode the same snapshot without knowing about it.
     if (macros != null) 'macros': macros!.toJson(),
+    'next': ?nextWorkout,
   };
 
   /// The value stored under [storageKey]: this snapshot with the figure
