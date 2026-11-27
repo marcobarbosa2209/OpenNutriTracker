@@ -7,6 +7,7 @@ import 'package:opennutritracker/core/data/dbo/intake_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/meal_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/profile_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/recipe_dbo.dart';
+import 'package:opennutritracker/core/data/dbo/saved_meal_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/tracked_day_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/user_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/water_intake_dbo.dart';
@@ -27,6 +28,7 @@ class FakeHiveDBProvider extends HiveDBProvider {
   final Box<MealDBO>? _customMealBox;
   final Box<MealDBO>? _cachedOffMealBox;
   final Box<RecipeDBO>? _recipeBox;
+  final Box<SavedMealDBO>? _savedMealBox;
   final Box<CustomActivityTemplateDBO>? _customActivityTemplateBox;
   final Box<WeightLogDBO>? _weightLogBox;
   final Box<WaterIntakeDBO>? _waterIntakeBox;
@@ -53,6 +55,7 @@ class FakeHiveDBProvider extends HiveDBProvider {
     Box<MealDBO>? customMealBox,
     Box<MealDBO>? cachedOffMealBox,
     Box<RecipeDBO>? recipeBox,
+    Box<SavedMealDBO>? savedMealBox,
     Box<CustomActivityTemplateDBO>? customActivityTemplateBox,
     Box<WeightLogDBO>? weightLogBox,
     Box<WaterIntakeDBO>? waterIntakeBox,
@@ -67,6 +70,7 @@ class FakeHiveDBProvider extends HiveDBProvider {
        _customMealBox = customMealBox,
        _cachedOffMealBox = cachedOffMealBox,
        _recipeBox = recipeBox,
+       _savedMealBox = savedMealBox,
        _customActivityTemplateBox = customActivityTemplateBox,
        _weightLogBox = weightLogBox,
        _waterIntakeBox = waterIntakeBox,
@@ -98,6 +102,8 @@ class FakeHiveDBProvider extends HiveDBProvider {
   Box<MealDBO> get cachedOffMealBox => _require(_cachedOffMealBox);
   @override
   Box<RecipeDBO> get recipeBox => _require(_recipeBox);
+  @override
+  Box<SavedMealDBO> get savedMealBox => _require(_savedMealBox);
   @override
   Box<CustomActivityTemplateDBO> get customActivityTemplateBox =>
       _require(_customActivityTemplateBox);

@@ -20,6 +20,7 @@ import 'package:opennutritracker/core/utils/widget/calorie_widget_writer.dart';
 import 'package:opennutritracker/core/utils/hive_storage_integrity_exception.dart';
 import 'package:opennutritracker/core/utils/ai_credential_storage.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
+import 'package:opennutritracker/features/log_food/presentation/local_photo.dart';
 import 'package:opennutritracker/core/utils/logger_config.dart';
 import 'package:opennutritracker/core/utils/navigation_options.dart';
 import 'package:opennutritracker/core/utils/locale_provider.dart';
@@ -57,6 +58,8 @@ Future<void> _bootstrapApp() async {
   final log = Logger('main');
   try {
     await initLocator();
+    // Kilo: own food photos are stored as paths relative to Documents.
+    await LocalPhoto.warmUp();
   } on HiveStorageIntegrityException catch (error, stackTrace) {
     // Keep diagnostics local and preserve the database files while giving
     // the user a safe, retryable recovery screen.

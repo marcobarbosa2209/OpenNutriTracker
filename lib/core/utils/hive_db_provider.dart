@@ -10,6 +10,7 @@ import 'package:opennutritracker/core/data/dbo/intake_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/meal_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/profile_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/recipe_dbo.dart';
+import 'package:opennutritracker/core/data/dbo/saved_meal_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/tracked_day_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/user_dbo.dart';
 import 'package:opennutritracker/core/data/dbo/water_intake_dbo.dart';
@@ -45,6 +46,8 @@ class HiveDBProvider extends ChangeNotifier {
   static const trackedDayBoxName = 'TrackedDayBox';
   static const customMealBoxName = 'CustomMealBox';
   static const recipeBoxName = 'RecipeBox';
+  // Kilo: saved meals (several foods, one tap). Global shared content.
+  static const savedMealBoxName = 'SavedMealBox';
   static const cachedOffMealBoxName = 'CachedOffMealBox';
   // Sidecar to cachedOffMealBox: maps meal `code` -> millisSinceEpoch of
   // last "touch" (creation or user re-select). Used by the TTL sweep so
@@ -100,6 +103,7 @@ class HiveDBProvider extends ChangeNotifier {
   // every profile draws from the same set.
   late final Box<MealDBO> customMealBox;
   late final Box<RecipeDBO> recipeBox;
+  late final Box<SavedMealDBO> savedMealBox;
   late final Box<CustomActivityTemplateDBO> customActivityTemplateBox;
 
   // Per-profile boxes. Nullable rather than `late` so that a read during
@@ -180,6 +184,7 @@ class HiveDBProvider extends ChangeNotifier {
     _appConfigBox = await _openEncryptedBox(appConfigBoxName);
     customMealBox = await _openEncryptedBox(customMealBoxName);
     recipeBox = await _openEncryptedBox(recipeBoxName);
+    savedMealBox = await _openEncryptedBox(savedMealBoxName);
     customActivityTemplateBox = await _openEncryptedBox(
       customActivityTemplateBoxName,
     );

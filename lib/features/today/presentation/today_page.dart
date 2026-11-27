@@ -5,11 +5,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:opennutritracker/core/design/kilo.dart';
+import 'package:opennutritracker/features/log_food/presentation/local_photo.dart';
 import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/core/utils/navigation_options.dart';
 import 'package:opennutritracker/features/log_food/domain/food_amount.dart';
 import 'package:opennutritracker/features/log_food/presentation/kilo_food_routes.dart';
+import 'package:opennutritracker/features/log_food/presentation/saved_meal_sheets.dart';
 import 'package:opennutritracker/features/log_food/presentation/meal_actions_sheet.dart';
 import 'package:opennutritracker/features/today/presentation/bloc/today_cubit.dart';
 import 'package:opennutritracker/features/today/presentation/calendar_screen.dart';
@@ -377,8 +379,12 @@ class _MealBlock extends StatelessWidget {
               context,
               'Renaming meals arrives with Goals and meals.',
             ),
-            onSaveAsMeal: (_) async =>
-                showKToast(context, 'Saved meals arrive later in this phase.'),
+            onSaveAsMeal: (intakes) => showSaveMealSheet(
+              context,
+              slot: meal.slot,
+              day: data.day,
+              intakes: intakes,
+            ),
           ),
         ),
         AnimatedSize(
@@ -424,9 +430,8 @@ class _FoodRow extends StatelessWidget {
 
   ImageProvider? get _image {
     final meal = intake.meal;
-    if (meal.localImagePath != null) {
-      return FileImage(File(meal.localImagePath!));
-    }
+    final own = LocalPhoto.of(meal.localImagePath);
+    if (own != null) return own;
     final url = meal.thumbnailImageUrl ?? meal.mainImageUrl;
     if (url != null && url.startsWith('http')) {
       return CachedNetworkImageProvider(url);

@@ -15,7 +15,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>opennutritracker</string>
+	<string>Kilo</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -63,15 +63,15 @@
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>The microphone is used only while you tap the microphone on a meal description, so you can say what you ate instead of typing it.</string>
+	<string>Kilo uses the microphone only while you say what you ate, so you do not have to type it.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Speech recognition turns what you say into the meal description text. The text is then matched against the food databases like a typed description.</string>
+	<string>Speech recognition turns what you say into text, which Kilo matches to foods for you to confirm.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Camera permission is used to scan barcodes, to attach a photo to a custom meal so it's easier to recognise in your saved list, and — only if you turn on AI meal assistance — to photograph a meal so the provider you configured can read what is in it. That photo is sent for that one request; the app saves no copy of its own and deletes the camera's temporary file as soon as it has been encoded, so the photo is not in your saved meals and not in your exports.</string>
+	<string>Kilo uses the camera to scan barcodes, photograph nutrition labels, take photos of foods and progress, and record clips of your sets.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-    <string>Used to attach a photo to a custom meal so it's easier to recognise in your saved list, and for exporting data.</string>
+    <string>Kilo uses your photo library only when you choose a photo for a food, a recipe or your progress.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Local network access is used only when you point AI meal logging at a server you run yourself — Ollama, LM Studio, llama.cpp or vLLM — at an address you type in. Nothing is sent unless you enter that address, and the app never discovers or contacts any other device on your network.</string>
+	<string>Local network access is used only if you point label scan at an AI server you run yourself on your network.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

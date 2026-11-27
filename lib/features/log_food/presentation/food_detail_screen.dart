@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -16,6 +15,7 @@ import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dar
 import 'package:opennutritracker/features/add_meal/domain/usecase/search_products_usecase.dart';
 import 'package:opennutritracker/features/log_food/domain/food_amount.dart';
 import 'package:opennutritracker/features/log_food/domain/log_food_usecase.dart';
+import 'package:opennutritracker/features/log_food/presentation/local_photo.dart';
 
 /// Arguments for [FoodDetailScreen]. With [intake] it edits a logged food;
 /// without, it logs [meal] into [slot] on [day].
@@ -65,6 +65,9 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
   @override
   void initState() {
     super.initState();
+    LocalPhoto.warmUp().then((_) {
+      if (mounted) setState(() {});
+    });
     _pickInitialUnit();
     _loadSide();
     _hydrate();
@@ -157,9 +160,8 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
   double get _grams => _amount * _unit.gramsPerUnit;
 
   ImageProvider? get _image {
-    if (_meal.localImagePath != null) {
-      return FileImage(File(_meal.localImagePath!));
-    }
+    final own = LocalPhoto.of(_meal.localImagePath);
+    if (own != null) return own;
     final url = _meal.mainImageUrl ?? _meal.thumbnailImageUrl;
     if (url != null && url.startsWith('http')) {
       return CachedNetworkImageProvider(url);

@@ -1,4 +1,7 @@
 import 'package:get_it/get_it.dart';
+import 'package:opennutritracker/core/data/data_source/saved_meal_data_source.dart';
+import 'package:opennutritracker/core/data/repository/saved_meal_repository.dart';
+import 'package:opennutritracker/core/domain/usecase/saved_meal_usecases.dart';
 import 'package:opennutritracker/features/diary/presentation/bloc/calendar_day_bloc.dart';
 import 'package:opennutritracker/features/diary/presentation/bloc/diary_bloc.dart';
 import 'package:opennutritracker/features/home/presentation/bloc/home_bloc.dart';
@@ -8,6 +11,24 @@ import 'package:opennutritracker/features/today/presentation/bloc/today_cubit.da
 /// Kilo registrations, kept out of ONT's locator.dart. Called at the end of
 /// `initLocator()`.
 void initKiloLocator(GetIt locator) {
+  locator.registerLazySingleton<SavedMealDataSource>(
+    () => SavedMealDataSource(locator()),
+  );
+  locator.registerLazySingleton<SavedMealRepository>(
+    () => SavedMealRepository(locator()),
+  );
+  locator.registerLazySingleton<SaveSavedMealUsecase>(
+    () => SaveSavedMealUsecase(locator()),
+  );
+  locator.registerLazySingleton<GetSavedMealsUsecase>(
+    () => GetSavedMealsUsecase(locator()),
+  );
+  locator.registerLazySingleton<DeleteSavedMealUsecase>(
+    () => DeleteSavedMealUsecase(locator()),
+  );
+  locator.registerLazySingleton<RenameSavedMealUsecase>(
+    () => RenameSavedMealUsecase(locator()),
+  );
   locator.registerLazySingleton<LogFoodUsecase>(
     () => LogFoodUsecase(
       locator(),

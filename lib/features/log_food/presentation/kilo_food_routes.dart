@@ -2,16 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:opennutritracker/core/design/kilo.dart';
 import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
 import 'package:opennutritracker/core/domain/entity/meal_slot_entity.dart';
-import 'package:opennutritracker/core/utils/navigation_options.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
-import 'package:opennutritracker/features/add_meal/presentation/screens/bulk_add_screen.dart';
-import 'package:opennutritracker/features/add_meal/presentation/widgets/quick_add_bottom_sheet.dart';
-import 'package:opennutritracker/features/edit_meal/presentation/edit_meal_screen.dart';
 import 'package:opennutritracker/features/log_food/domain/log_food_usecase.dart';
 import 'package:opennutritracker/features/log_food/presentation/add_food_screen.dart';
+import 'package:opennutritracker/features/log_food/presentation/barcode_screen.dart';
+import 'package:opennutritracker/features/log_food/presentation/voice_screen.dart';
+import 'package:opennutritracker/features/log_food/presentation/create_food_screen.dart';
+import 'package:opennutritracker/features/log_food/presentation/food_photo_sheet.dart';
+import 'package:opennutritracker/features/log_food/presentation/quick_add_sheet.dart';
 import 'package:opennutritracker/features/log_food/presentation/food_detail_screen.dart';
-import 'package:opennutritracker/features/recipes/presentation/screens/recipe_builder_screen.dart';
-import 'package:opennutritracker/features/scanner/scanner_screen.dart';
+import 'package:opennutritracker/features/log_food/presentation/recipe_screen.dart';
 
 /// Kilo: every way into the food-logging screens, in one place, so the
 /// screens that are rebuilt later in Phase 3 change here only.
@@ -39,6 +39,7 @@ abstract final class KiloFoodRoutes {
     MaterialPageRoute(
       builder: (_) => FoodDetailScreen(
         args: FoodDetailArgs(meal: meal, slot: slot, day: day, usual: usual),
+        onEditPhoto: showFoodPhotoSheet,
       ),
     ),
   );
@@ -57,6 +58,7 @@ abstract final class KiloFoodRoutes {
           day: intake.dateTime,
           intake: intake,
         ),
+        onEditPhoto: showFoodPhotoSheet,
       ),
     ),
   );
@@ -66,15 +68,13 @@ abstract final class KiloFoodRoutes {
     BuildContext context, {
     required MealSlotEntity slot,
     required DateTime day,
-  }) async {
-    final meal = await Navigator.of(context).pushNamed(
-      NavigationOptions.scannerRoute,
-      arguments: ScannerScreenArguments.pick(),
-    );
-    if (meal is MealEntity && context.mounted) {
-      await openFood(context, meal: meal, slot: slot, day: day);
-    }
-  }
+  }) => Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (_) => BarcodeScreen(
+        args: BarcodeArgs(slot: slot, day: day),
+      ),
+    ),
+  );
 
   /// Label scan arrives in Phase 7.
   static void scanLabel(BuildContext context) => showKToast(
@@ -86,38 +86,41 @@ abstract final class KiloFoodRoutes {
     BuildContext context, {
     required MealSlotEntity slot,
     required DateTime day,
-  }) => Navigator.of(context).pushNamed(
-    NavigationOptions.bulkAddRoute,
-    arguments: BulkAddScreenArguments(slot.legacyType, day),
+  }) => Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (_) => VoiceScreen(
+        args: VoiceArgs(slot: slot, day: day),
+      ),
+    ),
   );
 
   static Future<void> quickAdd(
     BuildContext context, {
     required MealSlotEntity slot,
     required DateTime day,
-  }) => showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    builder: (_) => QuickAddBottomSheet(intakeType: slot.legacyType, day: day),
-  );
+  }) => showQuickAdd(context, slot: slot, day: day);
 
   static Future<void> createFood(
     BuildContext context, {
     required MealSlotEntity slot,
     required DateTime day,
-  }) => Navigator.of(context).pushNamed(
-    NavigationOptions.editMealRoute,
-    arguments: EditMealScreenArguments(
-      day,
-      MealEntity.empty(),
-      slot.legacyType,
+  }) => Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (_) => CreateFoodScreen(
+        args: CreateFoodArgs(slot: slot, day: day),
+      ),
     ),
   );
 
-  static Future<void> newRecipe(BuildContext context) =>
-      Navigator.of(context).pushNamed(
-        NavigationOptions.recipeBuilderRoute,
-        arguments: const RecipeBuilderArguments(),
+  static Future<void> newRecipe(BuildContext context) => Navigator.of(
+    context,
+  ).push(MaterialPageRoute(builder: (_) => const RecipeScreen()));
+
+  /// Opens a saved recipe to edit it.
+  static Future<void> openRecipe(BuildContext context, String recipeId) =>
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => RecipeScreen(args: RecipeArgs(recipeId: recipeId)),
+        ),
       );
 }

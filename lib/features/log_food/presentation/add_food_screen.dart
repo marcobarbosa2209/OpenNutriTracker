@@ -1,17 +1,18 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:opennutritracker/core/data/data_source/custom_meal_data_source.dart';
 import 'package:opennutritracker/core/design/kilo.dart';
+import 'package:opennutritracker/features/log_food/presentation/local_photo.dart';
 import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
 import 'package:opennutritracker/core/domain/entity/meal_slot_entity.dart';
 import 'package:opennutritracker/core/domain/usecase/get_all_recipes_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_favourite_meals_usecase.dart';
 import 'package:opennutritracker/core/domain/usecase/get_intake_usecase.dart';
+import 'package:opennutritracker/core/domain/usecase/saved_meal_usecases.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/features/add_meal/domain/entity/meal_entity.dart';
 import 'package:opennutritracker/features/add_meal/presentation/bloc/food_bloc.dart';
@@ -19,6 +20,8 @@ import 'package:opennutritracker/features/add_meal/presentation/bloc/products_bl
 import 'package:opennutritracker/features/log_food/domain/food_amount.dart';
 import 'package:opennutritracker/features/log_food/domain/log_food_usecase.dart';
 import 'package:opennutritracker/features/log_food/presentation/kilo_food_routes.dart';
+import 'package:opennutritracker/features/log_food/presentation/saved_meal_sheets.dart';
+import 'package:opennutritracker/features/saved_meals/domain/entity/saved_meal_entity.dart';
 
 /// Arguments for [AddFoodScreen].
 class AddFoodArgs {
@@ -34,12 +37,14 @@ class _Pick {
   final String sub;
   final FoodToLog usual;
   final bool recipe;
+  final String? recipeId;
 
   const _Pick({
     required this.meal,
     required this.sub,
     required this.usual,
     this.recipe = false,
+    this.recipeId,
   });
 
   double get kcal => FoodAmount.totals(meal, usual.amount).kcal;
@@ -66,6 +71,7 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
   List<MealSlotEntity> _slots = MealSlotEntity.defaults;
   _Tab _tab = _Tab.recent;
   Map<_Tab, List<_Pick>>? _lists;
+  List<SavedMealEntity> _saved = const [];
   bool _listError = false;
   StreamSubscription<ProductsState>? _pSub;
   StreamSubscription<FoodState>? _fSub;
@@ -142,8 +148,10 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
         MealEntity.fromMealDBO,
       );
       final recipes = locator<GetAllRecipesUseCase>().getAll();
+      final saved = locator<GetSavedMealsUsecase>().getAll();
       if (!mounted) return;
       setState(() {
+        _saved = saved;
         _slots = config.mealSlots;
         _slot = _slots.firstWhere((s) => s.id == _slot.id, orElse: () => _slot);
         _lists = {
@@ -162,6 +170,7 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
                   amount: r.toMealEntity().servingQuantity ?? 100,
                 ),
                 recipe: true,
+                recipeId: r.id,
               ),
           ],
         };
@@ -209,6 +218,100 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
       setState(() => _justAdded.remove(key));
       showKToast(context, '${p.meal.name ?? 'Food'} not added. Try again.');
     }
+  }
+
+  /// Logs every food of a saved meal into the chosen meal. Optimistic: the +
+  /// turns into a check at once; a failure puts it back and says so.
+  Future<void> _logSaved(SavedMealEntity m) async {
+    final key = 'saved:${m.id}';
+    final n = m.items.length;
+    HapticFeedback.lightImpact();
+    setState(() => _justAdded.add(key));
+    try {
+      final logged = await locator<LogFoodUsecase>().logAll(
+        m.toFoodsToLog(),
+        _slot,
+        widget.args.day,
+      );
+      if (!mounted) return;
+      showKToast(
+        context,
+        '$n food${n == 1 ? '' : 's'} added to ${_slot.name}',
+        actionLabel: 'Undo',
+        onAction: () {
+          locator<LogFoodUsecase>().removeAll(logged);
+          if (mounted) setState(() => _justAdded.remove(key));
+        },
+      );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _justAdded.remove(key));
+      showKToast(context, '${m.name} not added. Try again.');
+    }
+  }
+
+  Future<void> _openSaved(SavedMealEntity m) async {
+    final action = await showSavedMealSheet(
+      context,
+      meal: m,
+      slot: _slot,
+      day: widget.args.day,
+    );
+    if (!mounted || action == null) return;
+    if (action == SavedMealAction.log) {
+      await _logSaved(m);
+      return;
+    }
+    // Deleted: drop the row now, write in the background, offer Undo.
+    setState(() => _saved = _saved.where((s) => s.id != m.id).toList());
+    try {
+      await locator<DeleteSavedMealUsecase>().delete(m.id);
+      if (!mounted) return;
+      showKToast(
+        context,
+        'Saved meal deleted',
+        actionLabel: 'Undo',
+        onAction: () async {
+          await locator<DeleteSavedMealUsecase>().restore(m.id);
+          if (mounted) _loadLists();
+        },
+      );
+    } catch (_) {
+      if (!mounted) return;
+      _loadLists();
+      showKToast(context, 'Saved meal not deleted. Try again.');
+    }
+  }
+
+  Widget _savedRow(SavedMealEntity m) {
+    final added = _justAdded.contains('saved:${m.id}');
+    final n = m.items.length;
+    return KRow(
+      lead: const KFoodThumb(placeholderIcon: KIcons.bookmarkSimple),
+      title: m.name,
+      sub: 'Saved meal, $n food${n == 1 ? '' : 's'}',
+      semanticsId: 'add-food-saved-${m.id}',
+      onTap: () => _openSaved(m),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          KRowValue(KFormat.integer(m.totalKcal), unit: 'kcal'),
+          const SizedBox(width: KSpace.s2),
+          AnimatedSwitcher(
+            duration: context.reduceMotion ? Duration.zero : KMotion.tint,
+            transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
+            child: KIconButton(
+              key: ValueKey(added),
+              icon: added ? KIcons.check : KIcons.plus,
+              label: 'Add ${m.name} to ${_slot.name}',
+              variant: KIconButtonVariant.tonal,
+              small: true,
+              onPressed: added ? null : () => _logSaved(m),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   void _open(_Pick p) => KiloFoodRoutes.openFood(
@@ -402,6 +505,7 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
     };
     final lists = _lists;
     final list = lists?[_tab] ?? const <_Pick>[];
+    final isEmpty = _tab == _Tab.meals ? _saved.isEmpty : list.isEmpty;
     Widget body;
     if (_listError) {
       body = KErrorState(
@@ -413,7 +517,7 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
       body = Column(
         children: [for (var i = 0; i < 5; i++) const KSkeletonRow()],
       );
-    } else if (list.isEmpty) {
+    } else if (isEmpty) {
       body = KEmptyState(
         title: switch (_tab) {
           _Tab.recent => 'Nothing logged yet',
@@ -434,7 +538,8 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
         button: _tab == _Tab.recipes
             ? KButton.tonal(
                 'New recipe',
-                onPressed: () => KiloFoodRoutes.newRecipe(context),
+                onPressed: () =>
+                    KiloFoodRoutes.newRecipe(context).then((_) => _loadLists()),
               )
             : null,
       );
@@ -442,7 +547,11 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
       body = KCascade(
         revealKey: _tab,
         children: [
-          KList(children: [for (final p in list) _row(p)]),
+          KList(
+            children: _tab == _Tab.meals
+                ? [for (final m in _saved) _savedRow(m)]
+                : [for (final p in list) _row(p)],
+          ),
         ],
       );
     }
@@ -546,7 +655,8 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
   }
 
   ImageProvider? _imageOf(MealEntity m) {
-    if (m.localImagePath != null) return FileImage(File(m.localImagePath!));
+    final own = LocalPhoto.of(m.localImagePath);
+    if (own != null) return own;
     final url = m.thumbnailImageUrl ?? m.mainImageUrl;
     if (url != null && url.startsWith('http')) {
       return CachedNetworkImageProvider(url);
@@ -565,6 +675,12 @@ class _AddFoodScreenState extends State<AddFoodScreen> {
       title: p.meal.name ?? 'Food',
       sub: p.sub,
       onTap: () => _open(p),
+      onLongPress: p.recipe && p.recipeId != null
+          ? () => KiloFoodRoutes.openRecipe(
+              context,
+              p.recipeId!,
+            ).then((_) => _loadLists())
+          : null,
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
