@@ -39,7 +39,6 @@ class MacroCalc {
     double totalCalorieGoal, {
     double? userProteinsGoal,
   }) =>
-      (totalCalorieGoal *
-          (userProteinsGoal ?? defaultProteinsPercentageGoal)) /
+      (totalCalorieGoal * (userProteinsGoal ?? defaultProteinsPercentageGoal)) /
       proteinKcalPerGram;
 }

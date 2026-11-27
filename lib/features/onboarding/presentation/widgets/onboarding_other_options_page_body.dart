@@ -6,8 +6,6 @@ import 'package:opennutritracker/core/presentation/widgets/badged_title.dart';
 import 'package:opennutritracker/core/utils/ai_credential_storage.dart';
 import 'package:opennutritracker/features/add_meal/domain/usecase/run_ai_endpoint_probe_usecase.dart';
 import 'package:opennutritracker/features/settings/presentation/widgets/ai_assist_dialog.dart';
-import 'package:opennutritracker/core/styles/accent_colors.dart';
-import 'package:opennutritracker/core/styles/app_palette.dart';
 import 'package:opennutritracker/core/styles/dimens.dart';
 import 'package:opennutritracker/core/utils/off_const.dart';
 import 'package:opennutritracker/core/utils/theme_mode_provider.dart';
@@ -34,15 +32,11 @@ class OnboardingOtherOptionsPageBody extends StatefulWidget {
     AppThemeEntity selectedTheme,
     Map<String, bool> foodSourceToggles,
     bool dailyReminderEnabled,
-    bool useMaterialYou,
-    int? accentColor,
   ) setPageContent;
 
   final AppThemeEntity initialTheme;
   final Map<String, bool> initialFoodSourceToggles;
   final bool initialDailyReminderEnabled;
-  final bool initialUseMaterialYou;
-  final int? initialAccentColor;
 
   /// Injected rather than pulled from the locator inside `build`, matching how
   /// every other value on this page arrives. Reaching for the locator here
@@ -61,8 +55,6 @@ class OnboardingOtherOptionsPageBody extends StatefulWidget {
     required this.initialTheme,
     required this.initialFoodSourceToggles,
     required this.initialDailyReminderEnabled,
-    required this.initialUseMaterialYou,
-    required this.initialAccentColor,
     this.aiCredentials,
     this.aiProbeRunner,
   });
@@ -78,8 +70,6 @@ class _OnboardingOtherOptionsPageBodyState
   late final Map<String, bool> _foodSourceToggles =
       Map<String, bool>.from(widget.initialFoodSourceToggles);
   late bool _dailyReminderEnabled = widget.initialDailyReminderEnabled;
-  late bool _useMaterialYou = widget.initialUseMaterialYou;
-  late int? _accentColor = widget.initialAccentColor;
 
   /// Null until the first read completes, so the row shows no subtitle rather
   /// than briefly claiming the feature is off. Same three fields Settings
@@ -133,8 +123,6 @@ class _OnboardingOtherOptionsPageBodyState
       _selectedTheme,
       _foodSourceToggles,
       _dailyReminderEnabled,
-      _useMaterialYou,
-      _accentColor,
     );
   }
 
@@ -146,113 +134,9 @@ class _OnboardingOtherOptionsPageBodyState
     _publish();
   }
 
-  void _onMaterialYouSelected() {
-    setState(() {
-      _useMaterialYou = true;
-      _accentColor = null;
-    });
-    final theme = Provider.of<ThemeModeProvider>(context, listen: false);
-    theme.updateUseMaterialYou(true);
-    theme.updateAccentColor(null);
-    _publish();
-  }
-
-  void _onAccentColorSelected(Color color) {
-    final argb = color.toARGB32();
-    setState(() {
-      _accentColor = argb;
-      // A custom colour must win over Material You; otherwise the picked
-      // shade silently does nothing on Android 12+.
-      _useMaterialYou = false;
-    });
-    final theme = Provider.of<ThemeModeProvider>(context, listen: false);
-    theme.updateAccentColor(argb);
-    theme.updateUseMaterialYou(false);
-    _publish();
-  }
-
   void _onSourceToggled(String sourceCode, bool enabled) {
     setState(() => _foodSourceToggles[sourceCode] = enabled);
     _publish();
-  }
-
-  /// Horizontally scrollable swatch row: the Material You "auto" swatch
-  /// (Android only, where the wallpaper palette actually exists) followed
-  /// by the shared accent presets. Mirrors the Settings accent screen in a
-  /// form compact enough for onboarding.
-  Widget _buildAccentColorRow(BuildContext context) {
-    final isAndroid = Theme.of(context).platform == TargetPlatform.android;
-    final materialYouSelected = _useMaterialYou && _accentColor == null;
-    return SizedBox(
-      height: 44,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        children: [
-          if (isAndroid)
-            Padding(
-              padding: const EdgeInsets.only(right: 8.0),
-              child: Tooltip(
-                message: S.of(context).settingsMaterialYouTitle,
-                child: _swatch(
-                  context,
-                  color: Theme.of(context).colorScheme.primaryContainer,
-                  selected: materialYouSelected,
-                  onTap: _onMaterialYouSelected,
-                  child: Icon(
-                    Icons.auto_awesome_rounded,
-                    size: 20,
-                    color: Theme.of(context).colorScheme.onPrimaryContainer,
-                  ),
-                ),
-              ),
-            ),
-          for (final color in accentPresetColors)
-            Padding(
-              padding: const EdgeInsets.only(right: 8.0),
-              child: _swatch(
-                context,
-                color: color,
-                selected: !materialYouSelected &&
-                    _accentColor == color.toARGB32(),
-                onTap: () => _onAccentColorSelected(color),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _swatch(
-    BuildContext context, {
-    required Color color,
-    required bool selected,
-    required VoidCallback onTap,
-    Widget? child,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      customBorder: const CircleBorder(),
-      child: Container(
-        width: 44,
-        height: 44,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: color,
-          shape: BoxShape.circle,
-          border: selected
-              ? Border.all(
-                  color: Theme.of(context).colorScheme.onSurface,
-                  width: 3,
-                )
-              : Border.all(
-                  color: Theme.of(context).colorScheme.outlineVariant,
-                ),
-        ),
-        child: selected && child == null
-            ? Icon(Icons.check_rounded, color: AppPalette.readableOn(color))
-            : child,
-      ),
-    );
   }
 
   String _themeLabel(BuildContext context, AppThemeEntity theme) {
@@ -305,13 +189,6 @@ class _OnboardingOtherOptionsPageBodyState
                         onSelectionChanged: (selection) =>
                             _onThemeSelected(selection.first),
                       ),
-                      const SizedBox(height: Dimens.spacing16),
-                      Text(
-                        s.settingsAccentColourTitle,
-                        style: Theme.of(context).textTheme.bodyMedium,
-                      ),
-                      const SizedBox(height: Dimens.spacing8),
-                      _buildAccentColorRow(context),
                     ],
                   ),
                 ),

@@ -114,8 +114,6 @@ class OnboardingBloc extends Bloc<OnboardingEvent, OnboardingState> {
     required Map<String, bool> foodSourceToggles,
     required bool dailyReminderEnabled,
     required Locale reminderLocale,
-    required bool useMaterialYou,
-    required int? accentColor,
   }) async {
     await _addUserUsecase.addUser(userEntity);
     // The weight given here is the first reading, not only the profile's
@@ -158,8 +156,6 @@ class OnboardingBloc extends Bloc<OnboardingEvent, OnboardingState> {
       await _addConfigUsecase.setConfigFoodSourceToggles(foodSourceToggles);
     }
     await _setDailyReminder(dailyReminderEnabled, reminderLocale);
-    await _addConfigUsecase.setConfigUseMaterialYou(useMaterialYou);
-    await _addConfigUsecase.setConfigAccentColor(accentColor);
     // Defensive: real onboarding always starts from a wiped, un-onboarded
     // profile (either fresh install, or the demo-mode banner's own wipe
     // before returning here), so this is normally already false — but

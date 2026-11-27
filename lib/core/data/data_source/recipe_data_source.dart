@@ -13,9 +13,9 @@ class RecipeDataSource {
   // never change, so we can safely overwrite the matching record.
   Future<void> saveRecipe(RecipeDBO recipe) async {
     final existing = _recipeBox.values.cast<RecipeDBO?>().firstWhere(
-          (r) => r?.id == recipe.id,
-          orElse: () => null,
-        );
+      (r) => r?.id == recipe.id,
+      orElse: () => null,
+    );
     if (existing != null) {
       await _recipeBox.put(existing.key, recipe);
     } else {

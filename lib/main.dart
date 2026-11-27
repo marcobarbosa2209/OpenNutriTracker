@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -15,8 +14,7 @@ import 'package:opennutritracker/core/presentation/splash_screen.dart';
 import 'package:opennutritracker/core/presentation/storage_recovery_app.dart';
 import 'package:opennutritracker/core/presentation/widgets/image_full_screen.dart';
 import 'package:opennutritracker/core/presentation/widgets/keyboard_dismisser.dart';
-import 'package:opennutritracker/core/styles/app_palette.dart';
-import 'package:opennutritracker/core/styles/app_theme.dart';
+import 'package:opennutritracker/core/design/kilo_theme.dart';
 import 'package:opennutritracker/core/utils/app_locale_service.dart';
 import 'package:opennutritracker/core/utils/app_locale_sync.dart';
 import 'package:opennutritracker/core/utils/daily_reminder_scheduler.dart';
@@ -50,7 +48,6 @@ import 'package:opennutritracker/features/scanner/scanner_screen.dart';
 import 'package:opennutritracker/features/meal_detail/meal_detail_screen.dart';
 import 'package:opennutritracker/features/settings/presentation/bloc/settings_bloc.dart';
 import 'package:opennutritracker/features/settings/presentation/bloc/tip_jar_cubit.dart';
-import 'package:opennutritracker/features/settings/presentation/widgets/accent_colour_screen.dart';
 import 'package:opennutritracker/features/settings/presentation/widgets/health_sync_screen.dart';
 import 'package:opennutritracker/features/settings/settings_screen.dart';
 import 'package:opennutritracker/generated/l10n.dart';
@@ -143,8 +140,6 @@ Future<void> _bootstrapApp() async {
       .getConfigHasAcceptedAnonymousData();
   final savedAppTheme = await configRepo.getConfigAppTheme();
   final savedUsesKilojoules = config.usesKilojoules;
-  final savedUseMaterialYou = config.useMaterialYou;
-  final savedAccentColor = config.accentColor;
 
   // If the user has accepted anonymous data collection, run the app with
   // sentry enabled, else run without it
@@ -155,8 +150,6 @@ Future<void> _bootstrapApp() async {
       savedAppTheme,
       savedLocale,
       savedUsesKilojoules,
-      savedUseMaterialYou,
-      savedAccentColor,
     );
   } else {
     log.info('Starting App ...');
@@ -165,8 +158,6 @@ Future<void> _bootstrapApp() async {
       savedAppTheme,
       savedLocale,
       savedUsesKilojoules,
-      savedUseMaterialYou,
-      savedAccentColor,
     );
   }
 }
@@ -176,8 +167,6 @@ void _runAppWithSentryReporting(
   AppThemeEntity savedAppTheme,
   Locale? savedLocale,
   bool savedUsesKilojoules,
-  bool savedUseMaterialYou,
-  int? savedAccentColor,
 ) async {
   await SentryFlutter.init(
     (options) => configureSentryOptions(options, dsn: Env.sentryDns),
@@ -186,8 +175,6 @@ void _runAppWithSentryReporting(
       savedAppTheme,
       savedLocale,
       savedUsesKilojoules,
-      savedUseMaterialYou,
-      savedAccentColor,
     ),
   );
 }
@@ -197,17 +184,11 @@ void runAppWithChangeNotifiers(
   AppThemeEntity savedAppTheme,
   Locale? savedLocale,
   bool savedUsesKilojoules,
-  bool savedUseMaterialYou,
-  int? savedAccentColor,
 ) => runApp(
   MultiProvider(
     providers: [
       ChangeNotifierProvider(
-        create: (_) => ThemeModeProvider(
-          appTheme: savedAppTheme,
-          useMaterialYou: savedUseMaterialYou,
-          accentColor: savedAccentColor,
-        ),
+        create: (_) => ThemeModeProvider(appTheme: savedAppTheme),
       ),
       ChangeNotifierProvider(
         create: (_) => LocaleProvider(
@@ -332,42 +313,11 @@ class _OpenNutriTrackerAppState extends State<OpenNutriTrackerApp>
 
   @override
   Widget build(BuildContext context) {
-    // #415: DynamicColorBuilder hands back null on platforms that don't
-    // support wallpaper-derived colours (iOS, older Android, desktop test
-    // builds), so the static palette always remains as a graceful fallback.
-    final themeProvider = Provider.of<ThemeModeProvider>(context);
-    final useMaterialYou = themeProvider.useMaterialYou;
-    final accentColor = themeProvider.accentColor;
-    return DynamicColorBuilder(
-      builder: (lightDynamic, darkDynamic) {
-        // The friendly-flat canvas, surfaces and macro colours are fixed; only
-        // the single vivid accent follows the user. Material You (when enabled)
-        // or a picked accent drives that one role, otherwise the brand green.
-        AppPalette light = AppPalette.light;
-        AppPalette dark = AppPalette.dark;
-        if (useMaterialYou && lightDynamic != null && darkDynamic != null) {
-          light = light.withAccent(lightDynamic.harmonized().primary);
-          dark = dark.withAccent(darkDynamic.harmonized().primary);
-        } else if (accentColor != null) {
-          final seed = Color(accentColor);
-          light = light.withAccent(seed);
-          dark = dark.withAccent(seed);
-        }
-        return _buildMaterialApp(context, light, dark);
-      },
-    );
-  }
-
-  Widget _buildMaterialApp(
-    BuildContext context,
-    AppPalette lightPalette,
-    AppPalette darkPalette,
-  ) {
     return MaterialApp(
       onGenerateTitle: (context) => S.of(context).appTitle,
       debugShowCheckedModeBanner: false,
-      theme: buildAppTheme(lightPalette),
-      darkTheme: buildAppTheme(darkPalette),
+      theme: buildKiloTheme(Brightness.light),
+      darkTheme: buildKiloTheme(Brightness.dark),
       themeMode: Provider.of<ThemeModeProvider>(context).themeMode,
       locale: Provider.of<LocaleProvider>(context).locale,
       localizationsDelegates: const [
@@ -388,8 +338,6 @@ class _OpenNutriTrackerAppState extends State<OpenNutriTrackerApp>
         NavigationOptions.onboardingRoute: (context) =>
             const OnboardingScreen(),
         NavigationOptions.settingsRoute: (context) => const SettingsScreen(),
-        NavigationOptions.accentColourRoute: (context) =>
-            const AccentColourScreen(),
         NavigationOptions.healthSyncRoute: (context) => const HealthSyncScreen(),
         NavigationOptions.addMealRoute: (context) => const AddMealScreen(),
         NavigationOptions.bulkAddRoute: (context) => const BulkAddScreen(),

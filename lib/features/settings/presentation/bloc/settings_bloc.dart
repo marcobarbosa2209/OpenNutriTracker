@@ -76,8 +76,6 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
           usesKilojoules: userConfig.usesKilojoules,
           dayStartOffsetHours: userConfig.dayStartOffsetHours,
           dayStartOffsetMinutes: userConfig.dayStartOffsetMinutes,
-          useMaterialYou: userConfig.useMaterialYou,
-          accentColor: userConfig.accentColor,
           isDemoData: userConfig.isDemoData,
           healthImportEnabled: userConfig.healthImportEnabled,
           healthWorkoutKcalMultiplier: userConfig.healthWorkoutKcalMultiplier,
@@ -150,14 +148,6 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
 
   void setDefaultToRawFoodUnits(bool value) {
     _addConfigUsecase.setConfigDefaultToRawFoodUnits(value);
-  }
-
-  void setUseMaterialYou(bool useMaterialYou) {
-    _addConfigUsecase.setConfigUseMaterialYou(useMaterialYou);
-  }
-
-  void setAccentColor(int? value) {
-    _addConfigUsecase.setConfigAccentColor(value);
   }
 
   Future<Map<String, int>?> getDiarySortPreferences() async {

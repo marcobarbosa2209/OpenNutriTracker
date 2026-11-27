@@ -50,12 +50,6 @@ class UserDataMaskEntity {
   /// permission request and scheduling happen when onboarding finishes.
   bool dailyReminderEnabled = false;
 
-  /// Accent-colour choice from the "Other options" page, mirroring the
-  /// Settings semantics: [useMaterialYou] true + null [accentColor] is the
-  /// platform default (wallpaper palette on Android 12+, static elsewhere);
-  /// picking a preset stores its ARGB value and turns Material You off.
-  bool useMaterialYou = true;
-  int? accentColor;
 
   UserDataMaskEntity({
     this.gender,

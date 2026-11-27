@@ -73,13 +73,13 @@ class CalorieWidgetMacros {
 
   @override
   int get hashCode => Object.hash(
-        proteinIntakeG,
-        proteinGoalG,
-        carbsIntakeG,
-        carbsGoalG,
-        fatsIntakeG,
-        fatsGoalG,
-      );
+    proteinIntakeG,
+    proteinGoalG,
+    carbsIntakeG,
+    carbsGoalG,
+    fatsIntakeG,
+    fatsGoalG,
+  );
 }
 
 class CalorieWidgetSnapshot {
@@ -95,6 +95,7 @@ class CalorieWidgetSnapshot {
   static const developAppGroupId =
       'group.com.opennutritracker.ont.opennutritracker.develop';
   static const iosWidgetKind = 'CalorieProgressWidget';
+
   /// The Android `AppWidgetProvider`, as its fully qualified source class
   /// name. The plugin's `androidName` would resolve against the running
   /// application id instead, which carries the develop flavour's `.develop`

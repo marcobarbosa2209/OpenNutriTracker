@@ -40,73 +40,81 @@ class GetIntakeUsecase {
     DateTime day, {
     int dayStartOffsetHours = 0,
     int dayStartOffsetMinutes = 0,
-  }) async =>
-      await _getIntakeByDay(IntakeTypeEntity.breakfast, day,
-          dayStartOffsetHours: dayStartOffsetHours,
-          dayStartOffsetMinutes: dayStartOffsetMinutes);
+  }) async => await _getIntakeByDay(
+    IntakeTypeEntity.breakfast,
+    day,
+    dayStartOffsetHours: dayStartOffsetHours,
+    dayStartOffsetMinutes: dayStartOffsetMinutes,
+  );
 
   Future<List<IntakeEntity>> getTodayBreakfastIntake({
     int dayStartOffsetHours = 0,
     int dayStartOffsetMinutes = 0,
-  }) async =>
-      getBreakfastIntakeByDay(
-          _logicalToday(dayStartOffsetHours, dayStartOffsetMinutes),
-          dayStartOffsetHours: dayStartOffsetHours,
-          dayStartOffsetMinutes: dayStartOffsetMinutes);
+  }) async => getBreakfastIntakeByDay(
+    _logicalToday(dayStartOffsetHours, dayStartOffsetMinutes),
+    dayStartOffsetHours: dayStartOffsetHours,
+    dayStartOffsetMinutes: dayStartOffsetMinutes,
+  );
 
   Future<List<IntakeEntity>> getLunchIntakeByDay(
     DateTime day, {
     int dayStartOffsetHours = 0,
     int dayStartOffsetMinutes = 0,
-  }) async =>
-      await _getIntakeByDay(IntakeTypeEntity.lunch, day,
-          dayStartOffsetHours: dayStartOffsetHours,
-          dayStartOffsetMinutes: dayStartOffsetMinutes);
+  }) async => await _getIntakeByDay(
+    IntakeTypeEntity.lunch,
+    day,
+    dayStartOffsetHours: dayStartOffsetHours,
+    dayStartOffsetMinutes: dayStartOffsetMinutes,
+  );
 
   Future<List<IntakeEntity>> getTodayLunchIntake({
     int dayStartOffsetHours = 0,
     int dayStartOffsetMinutes = 0,
-  }) async =>
-      await getLunchIntakeByDay(
-          _logicalToday(dayStartOffsetHours, dayStartOffsetMinutes),
-          dayStartOffsetHours: dayStartOffsetHours,
-          dayStartOffsetMinutes: dayStartOffsetMinutes);
+  }) async => await getLunchIntakeByDay(
+    _logicalToday(dayStartOffsetHours, dayStartOffsetMinutes),
+    dayStartOffsetHours: dayStartOffsetHours,
+    dayStartOffsetMinutes: dayStartOffsetMinutes,
+  );
 
   Future<List<IntakeEntity>> getDinnerIntakeByDay(
     DateTime day, {
     int dayStartOffsetHours = 0,
     int dayStartOffsetMinutes = 0,
-  }) async =>
-      await _getIntakeByDay(IntakeTypeEntity.dinner, day,
-          dayStartOffsetHours: dayStartOffsetHours,
-          dayStartOffsetMinutes: dayStartOffsetMinutes);
+  }) async => await _getIntakeByDay(
+    IntakeTypeEntity.dinner,
+    day,
+    dayStartOffsetHours: dayStartOffsetHours,
+    dayStartOffsetMinutes: dayStartOffsetMinutes,
+  );
 
   Future<List<IntakeEntity>> getTodayDinnerIntake({
     int dayStartOffsetHours = 0,
     int dayStartOffsetMinutes = 0,
-  }) async =>
-      await getDinnerIntakeByDay(
-          _logicalToday(dayStartOffsetHours, dayStartOffsetMinutes),
-          dayStartOffsetHours: dayStartOffsetHours,
-          dayStartOffsetMinutes: dayStartOffsetMinutes);
+  }) async => await getDinnerIntakeByDay(
+    _logicalToday(dayStartOffsetHours, dayStartOffsetMinutes),
+    dayStartOffsetHours: dayStartOffsetHours,
+    dayStartOffsetMinutes: dayStartOffsetMinutes,
+  );
 
   Future<List<IntakeEntity>> getSnackIntakeByDay(
     DateTime day, {
     int dayStartOffsetHours = 0,
     int dayStartOffsetMinutes = 0,
-  }) async =>
-      await _getIntakeByDay(IntakeTypeEntity.snack, day,
-          dayStartOffsetHours: dayStartOffsetHours,
-          dayStartOffsetMinutes: dayStartOffsetMinutes);
+  }) async => await _getIntakeByDay(
+    IntakeTypeEntity.snack,
+    day,
+    dayStartOffsetHours: dayStartOffsetHours,
+    dayStartOffsetMinutes: dayStartOffsetMinutes,
+  );
 
   Future<List<IntakeEntity>> getTodaySnackIntake({
     int dayStartOffsetHours = 0,
     int dayStartOffsetMinutes = 0,
-  }) async =>
-      await getSnackIntakeByDay(
-          _logicalToday(dayStartOffsetHours, dayStartOffsetMinutes),
-          dayStartOffsetHours: dayStartOffsetHours,
-          dayStartOffsetMinutes: dayStartOffsetMinutes);
+  }) async => await getSnackIntakeByDay(
+    _logicalToday(dayStartOffsetHours, dayStartOffsetMinutes),
+    dayStartOffsetHours: dayStartOffsetHours,
+    dayStartOffsetMinutes: dayStartOffsetMinutes,
+  );
 
   /// Recents are built from the meal snapshot each intake stored, which is
   /// right for the diary and wrong for re-logging: after a recipe is edited,

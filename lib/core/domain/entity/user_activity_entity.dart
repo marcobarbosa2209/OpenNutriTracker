@@ -60,14 +60,14 @@ class UserActivityEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        duration,
-        burnedKcal,
-        date,
-        userKcal,
-        externalId,
-        sourceReportedKcal,
-      ];
+    id,
+    duration,
+    burnedKcal,
+    date,
+    userKcal,
+    externalId,
+    sourceReportedKcal,
+  ];
 
   static IconData getIconData() => Icons.directions_run_outlined;
 }

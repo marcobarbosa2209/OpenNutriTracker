@@ -26,12 +26,14 @@ class CustomMealDataSource {
     final edited = previous == null
         ? null
         : _customMealBox.values
-            .where((m) => _identityOf(m) == _identityOf(previous))
-            .firstOrNull;
+              .where((m) => _identityOf(m) == _identityOf(previous))
+              .firstOrNull;
     if (edited != null) {
       final collisions = _customMealBox.values
-          .where((m) =>
-              m.key != edited.key && _identityOf(m) == _identityOf(mealDBO))
+          .where(
+            (m) =>
+                m.key != edited.key && _identityOf(m) == _identityOf(mealDBO),
+          )
           .toList();
       await _customMealBox.put(edited.key, mealDBO);
       for (final meal in collisions) {
@@ -41,10 +43,11 @@ class CustomMealDataSource {
     }
 
     final existing = _customMealBox.values.cast<MealDBO?>().firstWhere(
-        (m) =>
-            (mealDBO.code != null && m?.code == mealDBO.code) ||
-            (mealDBO.code == null && m?.name == mealDBO.name),
-        orElse: () => null);
+      (m) =>
+          (mealDBO.code != null && m?.code == mealDBO.code) ||
+          (mealDBO.code == null && m?.name == mealDBO.name),
+      orElse: () => null,
+    );
     if (existing != null) {
       await _customMealBox.put(existing.key, mealDBO);
     } else {

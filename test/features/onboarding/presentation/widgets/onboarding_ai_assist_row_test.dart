@@ -122,12 +122,10 @@ void main() {
             body: MediaQuery(
               data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
               child: OnboardingOtherOptionsPageBody(
-                setPageContent: (_, _, _, _, _) {},
+                setPageContent: (_, _, _) {},
                 initialTheme: AppThemeEntity.system,
                 initialFoodSourceToggles: const {},
                 initialDailyReminderEnabled: false,
-                initialUseMaterialYou: true,
-                initialAccentColor: null,
                 aiCredentials: credentials,
               ),
             ),

@@ -295,8 +295,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             initialTheme: selection.appTheme,
             initialFoodSourceToggles: selection.foodSourceToggles,
             initialDailyReminderEnabled: selection.dailyReminderEnabled,
-            initialUseMaterialYou: selection.useMaterialYou,
-            initialAccentColor: selection.accentColor,
             // The one dependency on this page the bloc does not carry: the AI
             // row reads and writes the keystore directly rather than staging
             // through onboarding's save. #728.
@@ -428,8 +426,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     AppThemeEntity selectedTheme,
     Map<String, bool> foodSourceToggles,
     bool dailyReminderEnabled,
-    bool useMaterialYou,
-    int? accentColor,
   ) {
     // No setState: nothing on this screen depends on these values and the
     // page's button is always active. The selection is read back when the
@@ -437,8 +433,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     _onboardingBloc.userSelection.appTheme = selectedTheme;
     _onboardingBloc.userSelection.foodSourceToggles = foodSourceToggles;
     _onboardingBloc.userSelection.dailyReminderEnabled = dailyReminderEnabled;
-    _onboardingBloc.userSelection.useMaterialYou = useMaterialYou;
-    _onboardingBloc.userSelection.accentColor = accentColor;
   }
 
   void onPageChanged(int page) {
@@ -502,8 +496,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         foodSourceToggles: _onboardingBloc.userSelection.foodSourceToggles,
         dailyReminderEnabled: dailyReminderEnabled,
         reminderLocale: reminderLocale,
-        useMaterialYou: _onboardingBloc.userSelection.useMaterialYou,
-        accentColor: _onboardingBloc.userSelection.accentColor,
       );
       if (!context.mounted) return;
       // Onboarding can run for a profile added after the app has been in

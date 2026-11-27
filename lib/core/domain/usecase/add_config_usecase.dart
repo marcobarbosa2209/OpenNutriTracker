@@ -110,14 +110,6 @@ class AddConfigUsecase {
     await _configRepository.setConfigDailyWaterGoalMl(goalMl);
   }
 
-  Future<void> setConfigUseMaterialYou(bool useMaterialYou) async {
-    await _configRepository.setConfigUseMaterialYou(useMaterialYou);
-  }
-
-  Future<void> setConfigAccentColor(int? value) async {
-    await _configRepository.setConfigAccentColor(value);
-  }
-
   Future<void> setConfigFoodSourceToggles(Map<String, bool> toggles) async {
     await _configRepository.setConfigFoodSourceToggles(toggles);
   }

@@ -7,10 +7,7 @@ class UpdateUserActivityUsecase {
   final UserActivityRepository _userActivityRepository;
   final GetUserUsecase _getUserUsecase;
 
-  UpdateUserActivityUsecase(
-    this._userActivityRepository,
-    this._getUserUsecase,
-  );
+  UpdateUserActivityUsecase(this._userActivityRepository, this._getUserUsecase);
 
   /// Updates a logged activity. For most activities [newValue] is the new
   /// duration in minutes, and burned kcal is recomputed via MET. For the

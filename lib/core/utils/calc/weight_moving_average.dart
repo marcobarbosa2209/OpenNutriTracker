@@ -38,7 +38,7 @@ class WeightMovingAverage {
   final int windowDays;
 
   const WeightMovingAverage({this.windowDays = 7})
-      : assert(windowDays >= 2, 'windowDays must be at least 2 to smooth');
+    : assert(windowDays >= 2, 'windowDays must be at least 2 to smooth');
 
   /// Rolling mean over [entries]. Result mirrors the entries in date
   /// order; when [minSamples] is > 1, points backed by fewer readings
@@ -49,8 +49,7 @@ class WeightMovingAverage {
     int minSamples = 2,
   }) {
     assert(minSamples >= 1, 'minSamples must be positive');
-    final sorted = entries.toList()
-      ..sort((a, b) => a.date.compareTo(b.date));
+    final sorted = entries.toList()..sort((a, b) => a.date.compareTo(b.date));
     if (sorted.isEmpty) return const [];
 
     final points = <WeightMovingAveragePoint>[];
@@ -80,11 +79,13 @@ class WeightMovingAverage {
       sum += sorted[anchor].weightKg;
       final samples = anchor - head + 1;
       if (samples >= minSamples) {
-        points.add(WeightMovingAveragePoint(
-          date: anchorDate,
-          weightKg: sum / samples,
-          sampleCount: samples,
-        ));
+        points.add(
+          WeightMovingAveragePoint(
+            date: anchorDate,
+            weightKg: sum / samples,
+            sampleCount: samples,
+          ),
+        );
       }
     }
     return points;

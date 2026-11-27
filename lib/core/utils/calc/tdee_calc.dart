@@ -62,7 +62,9 @@ class TDEECalc {
   /// whole content of this expression, so keep them. See
   /// `docs/tdee-iom-2005-verification.md`.
   static double iom2005MaleReferenceKcal(
-      UserEntity userEntity, double palValue) {
+    UserEntity userEntity,
+    double palValue,
+  ) {
     final paValue = PalCalc.getPAValueForFormula(
       palValue: palValue,
       isMaleFormula: true,
@@ -81,7 +83,9 @@ class TDEECalc {
   ///   TEE = 387 - (7.31 x age [y]) + PA x (10.9 x weight [kg]
   ///         + 660.7 x height [m])
   static double iom2005FemaleReferenceKcal(
-      UserEntity userEntity, double palValue) {
+    UserEntity userEntity,
+    double palValue,
+  ) {
     final paValue = PalCalc.getPAValueForFormula(
       palValue: palValue,
       isMaleFormula: false,

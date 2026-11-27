@@ -180,7 +180,8 @@ String? supportedLanguageCode(
   if (languageTag == null || languageTag.isEmpty) return null;
   final code = languageTag.split(RegExp(r'[-_]')).first.toLowerCase();
   if (code.isEmpty) return null;
-  final isSupported =
-      supportedLocales.any((locale) => locale.languageCode == code);
+  final isSupported = supportedLocales.any(
+    (locale) => locale.languageCode == code,
+  );
   return isSupported ? code : null;
 }

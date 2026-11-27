@@ -27,12 +27,10 @@ void main() {
           supportedLocales: S.supportedLocales,
           home: Scaffold(
             body: OnboardingOtherOptionsPageBody(
-              setPageContent: (_, sources, _, _, _) => onToggles?.call(sources),
+              setPageContent: (_, sources, _) => onToggles?.call(sources),
               initialTheme: AppThemeEntity.system,
               initialFoodSourceToggles: toggles,
               initialDailyReminderEnabled: false,
-              initialUseMaterialYou: true,
-              initialAccentColor: null,
             ),
           ),
         ),

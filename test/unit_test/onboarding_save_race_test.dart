@@ -73,12 +73,6 @@ class _FakeConfigRepository implements ConfigRepository {
   @override
   Future<void> setNotificationsEnabled(bool _) async {}
 
-  @override
-  Future<void> setConfigUseMaterialYou(bool _) async {}
-
-  @override
-  Future<void> setConfigAccentColor(int? _) async {}
-
   // Cleared at the end of real onboarding so a post-demo profile can never
   // keep showing the sample-data banner. Not part of the race under test.
   @override
@@ -151,8 +145,6 @@ void main() {
           foodSourceToggles: const {},
           dailyReminderEnabled: false,
           reminderLocale: const Locale('en'),
-          useMaterialYou: true,
-          accentColor: null,
         );
 
         // Yield once so the bloc has a chance to start the inner write.
@@ -200,8 +192,6 @@ void main() {
         foodSourceToggles: const {},
         dailyReminderEnabled: false,
         reminderLocale: const Locale('en'),
-        useMaterialYou: true,
-        accentColor: null,
       );
 
       final now = DateTime.now();

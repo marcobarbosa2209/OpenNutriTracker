@@ -29,7 +29,8 @@ class HealthRationaleService {
   /// cannot both open the screen.
   static Future<bool> consumePendingRequest() async {
     try {
-      return await _channel.invokeMethod<bool>('consumePendingRequest') ?? false;
+      return await _channel.invokeMethod<bool>('consumePendingRequest') ??
+          false;
     } on PlatformException {
       return false;
     } on MissingPluginException {

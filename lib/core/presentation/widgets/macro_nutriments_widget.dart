@@ -36,8 +36,9 @@ class _MacroNutrientsViewState extends State<MacroNutrientsView> {
     Widget fit(Widget ring) => stack ? ring : Expanded(child: ring);
     return Flex(
       direction: stack ? Axis.vertical : Axis.horizontal,
-      crossAxisAlignment:
-          stack ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+      crossAxisAlignment: stack
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.center,
       mainAxisAlignment: MainAxisAlignment.spaceAround,
       children: [
         fit(
@@ -131,8 +132,9 @@ class _MacroRing extends StatelessWidget {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style:
-                      textTheme.bodySmall?.copyWith(color: palette.textMuted),
+                  style: textTheme.bodySmall?.copyWith(
+                    color: palette.textMuted,
+                  ),
                 ),
               ],
             ),

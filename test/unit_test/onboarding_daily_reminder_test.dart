@@ -133,8 +133,6 @@ void main() {
     foodSourceToggles: const {},
     dailyReminderEnabled: dailyReminderEnabled,
     reminderLocale: const Locale('en'),
-    useMaterialYou: true,
-    accentColor: null,
   );
 
   group('the onboarding reminder goes through the scheduler (#1389)', () {

@@ -68,14 +68,6 @@ class ConfigEntity extends Equatable {
   // warning is shown until the user explicitly taps "I understand, enable
   // timer", which flips this to true.
   final bool fastingWarningAcknowledged;
-  // #415: whether to harmonise the app palette with the user's system
-  // wallpaper colours. Effective only on Android 12+ — every other
-  // platform falls back to the static palette regardless of this value.
-  final bool useMaterialYou;
-  // #415 follow-up: custom accent colour packed as 32-bit ARGB. Overrides
-  // Material You when set. Null means "use the platform default" — Material
-  // You on Android 12+, the static palette elsewhere.
-  final int? accentColor;
   // #165: explicit user override for the scanner's portrait lock. Null means
   // "follow the device" — the scanner falls back to locking portrait on
   // phone-sized screens and leaving rotation free on tablets. Once the user
@@ -258,8 +250,6 @@ class ConfigEntity extends Equatable {
     this.dayStartOffsetMinutes = 0,
     this.dailyWaterGoalMl,
     this.fastingWarningAcknowledged = false,
-    this.useMaterialYou = true,
-    this.accentColor,
     this.scannerPortraitLock,
     this.foodSourceToggles = const <String, bool>{},
     this.isDemoData = false,
@@ -372,8 +362,6 @@ class ConfigEntity extends Equatable {
     dayStartOffsetMinutes: _normaliseOffsetMinutes(dbo.dayStartOffsetMinutes),
     dailyWaterGoalMl: _normaliseWaterGoal(dbo.dailyWaterGoalMl),
     fastingWarningAcknowledged: dbo.fastingWarningAcknowledged ?? false,
-    useMaterialYou: dbo.useMaterialYou ?? true,
-    accentColor: _normaliseAccentColor(dbo.accentColor),
     scannerPortraitLock: dbo.scannerPortraitLock,
     foodSourceToggles: dbo.foodSourceToggles != null
         ? Map<String, bool>.from(dbo.foodSourceToggles!)
@@ -453,10 +441,6 @@ class ConfigEntity extends Equatable {
   // colour stored" — the platform default kicks in. Anything else is
   // accepted as a 32-bit ARGB int (negative values come from packing the
   // top byte's alpha=0xFF, so don't try to reject them on range).
-  static int? _normaliseAccentColor(int? raw) {
-    return raw;
-  }
-
   @override
   List<Object?> get props => [
     hasAcceptedDisclaimer,
@@ -485,8 +469,6 @@ class ConfigEntity extends Equatable {
     dayStartOffsetMinutes,
     dailyWaterGoalMl,
     fastingWarningAcknowledged,
-    useMaterialYou,
-    accentColor,
     scannerPortraitLock,
     foodSourceToggles,
     isDemoData,

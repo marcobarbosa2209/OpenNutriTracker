@@ -96,12 +96,7 @@ class BadgedTitle extends StatelessWidget {
       spacing: 8,
       runSpacing: 4,
       children: [
-        Text(
-          title,
-          style: style,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
+        Text(title, style: style, maxLines: 1, overflow: TextOverflow.ellipsis),
         MutedBadge(text: badgeText, palette: palette),
       ],
     );

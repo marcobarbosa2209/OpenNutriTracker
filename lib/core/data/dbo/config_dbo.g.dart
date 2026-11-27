@@ -39,8 +39,6 @@ class ConfigDBOAdapter extends TypeAdapter<ConfigDBO> {
         dayStartOffsetMinutes: (fields[23] as num?)?.toInt(),
         dailyWaterGoalMl: (fields[24] as num?)?.toInt(),
         fastingWarningAcknowledged: fields[25] as bool?,
-        useMaterialYou: fields[20] as bool?,
-        accentColor: (fields[26] as num?)?.toInt(),
         scannerPortraitLock: fields[27] as bool?,
         usesImperialFoodUnits: fields[28] as bool?,
         usesImperialHeightUnits: fields[29] as bool?,
@@ -66,7 +64,7 @@ class ConfigDBOAdapter extends TypeAdapter<ConfigDBO> {
   @override
   void write(BinaryWriter writer, ConfigDBO obj) {
     writer
-      ..writeByte(43)
+      ..writeByte(41)
       ..writeByte(0)
       ..write(obj.hasAcceptedDisclaimer)
       ..writeByte(1)
@@ -107,8 +105,6 @@ class ConfigDBOAdapter extends TypeAdapter<ConfigDBO> {
       ..write(obj.customMealFormMode)
       ..writeByte(19)
       ..write(obj.dayStartOffsetHours)
-      ..writeByte(20)
-      ..write(obj.useMaterialYou)
       ..writeByte(21)
       ..write(obj.diarySortPreferences)
       ..writeByte(22)
@@ -119,8 +115,6 @@ class ConfigDBOAdapter extends TypeAdapter<ConfigDBO> {
       ..write(obj.dailyWaterGoalMl)
       ..writeByte(25)
       ..write(obj.fastingWarningAcknowledged)
-      ..writeByte(26)
-      ..write(obj.accentColor)
       ..writeByte(27)
       ..write(obj.scannerPortraitLock)
       ..writeByte(28)
@@ -201,8 +195,6 @@ ConfigDBO _$ConfigDBOFromJson(Map<String, dynamic> json) =>
         dayStartOffsetMinutes: (json['dayStartOffsetMinutes'] as num?)?.toInt(),
         dailyWaterGoalMl: (json['dailyWaterGoalMl'] as num?)?.toInt(),
         fastingWarningAcknowledged: json['fastingWarningAcknowledged'] as bool?,
-        useMaterialYou: json['useMaterialYou'] as bool?,
-        accentColor: (json['accentColor'] as num?)?.toInt(),
         scannerPortraitLock: json['scannerPortraitLock'] as bool?,
         usesImperialFoodUnits: json['usesImperialFoodUnits'] as bool?,
         usesImperialHeightUnits: json['usesImperialHeightUnits'] as bool?,
@@ -262,8 +254,6 @@ Map<String, dynamic> _$ConfigDBOToJson(ConfigDBO instance) => <String, dynamic>{
   'dayStartOffsetMinutes': instance.dayStartOffsetMinutes,
   'dailyWaterGoalMl': instance.dailyWaterGoalMl,
   'fastingWarningAcknowledged': instance.fastingWarningAcknowledged,
-  'useMaterialYou': instance.useMaterialYou,
-  'accentColor': instance.accentColor,
   'scannerPortraitLock': instance.scannerPortraitLock,
   'usesImperialFoodUnits': instance.usesImperialFoodUnits,
   'usesImperialHeightUnits': instance.usesImperialHeightUnits,

@@ -81,12 +81,15 @@ class UnitCalc {
   /// whole stone shown as a remainder ("9 st 14 lb" for a weight that is
   /// 10 st). Callers that display the result pass 1; the two-decimal default
   /// is what [stLbToKg] round-trips against.
-  static (int stones, double pounds) kgToStLb(double kg,
-      {int poundsDecimals = 2}) {
+  static (int stones, double pounds) kgToStLb(
+    double kg, {
+    int poundsDecimals = 2,
+  }) {
     final totalLbs = kg * 2.20462;
     var stones = totalLbs ~/ 14;
-    var pounds =
-        double.parse((totalLbs - stones * 14).toStringAsFixed(poundsDecimals));
+    var pounds = double.parse(
+      (totalLbs - stones * 14).toStringAsFixed(poundsDecimals),
+    );
     if (pounds >= 14.0) {
       stones += 1;
       pounds = 0.0;

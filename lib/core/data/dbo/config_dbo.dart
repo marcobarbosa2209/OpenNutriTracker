@@ -81,19 +81,8 @@ class ConfigDBO extends HiveObject {
   // (and never-opened users) keep being treated as "not yet acknowledged".
   @HiveField(25)
   bool? fastingWarningAcknowledged;
-  // #415: opt-in Material You dynamic colour scheme. Null means the user
-  // has not made a deliberate choice yet, which the UI treats as "on" — the
-  // wallpaper-derived palette only actually appears on Android 12+, and on
-  // every other platform the static palette is what shows up regardless.
-  @HiveField(20)
-  bool? useMaterialYou;
-  // #415 follow-up: custom accent colour packed as a 32-bit ARGB value
-  // (e.g. 0xFFFF5733). Stores the full colour rather than just a hue so
-  // hex entry can round-trip without losing saturation or lightness.
-  // Null means "use the platform default" — Material You on Android 12+,
-  // the static palette elsewhere.
-  @HiveField(26)
-  int? accentColor;
+  // Kilo: fields 20 (Material You) and 26 (accent colour) were removed with
+  // the accent picker; their indices must not be reused.
   // #165: whether the barcode scanner forces portrait. Null means the user
   // has not made a deliberate choice, which the scanner treats as "follow the
   // device" — locked on phone-sized screens (so the camera preview can't tip
@@ -244,8 +233,6 @@ class ConfigDBO extends HiveObject {
     this.dayStartOffsetMinutes,
     this.dailyWaterGoalMl,
     this.fastingWarningAcknowledged,
-    this.useMaterialYou,
-    this.accentColor,
     this.scannerPortraitLock,
     this.usesImperialFoodUnits,
     this.usesImperialHeightUnits,

@@ -198,14 +198,6 @@ class ConfigRepository {
     await _configDataSource.setIsDemoData(isDemoData);
   }
 
-  Future<void> setConfigUseMaterialYou(bool useMaterialYou) async {
-    await _configDataSource.setConfigUseMaterialYou(useMaterialYou);
-  }
-
-  Future<void> setConfigAccentColor(int? value) async {
-    await _configDataSource.setConfigAccentColor(value);
-  }
-
   Future<void> setConfigScannerPortraitLock(bool value) async {
     await _configDataSource.setConfigScannerPortraitLock(value);
   }

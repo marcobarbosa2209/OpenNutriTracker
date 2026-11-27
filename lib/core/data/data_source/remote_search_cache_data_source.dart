@@ -229,11 +229,14 @@ class RemoteSearchCacheDataSource {
   List<MealDBO> getAllByMostRecentlyTouched() {
     if (!_readable()) return [];
     final entries = _cacheBox.values.toList();
-    mergeSort(entries, compare: (a, b) {
-      final aTs = _timestampFor(a) ?? 0;
-      final bTs = _timestampFor(b) ?? 0;
-      return bTs.compareTo(aTs);
-    });
+    mergeSort(
+      entries,
+      compare: (a, b) {
+        final aTs = _timestampFor(a) ?? 0;
+        final bTs = _timestampFor(b) ?? 0;
+        return bTs.compareTo(aTs);
+      },
+    );
     return entries;
   }
 

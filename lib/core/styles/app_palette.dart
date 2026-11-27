@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:opennutritracker/core/design/kilo_tokens.dart';
 
 /// The palette behind the calm friendly-flat redesign.
 ///
@@ -45,39 +46,25 @@ class AppPalette {
   Color get fat => fatColor;
   Color get protein => proteinColor;
 
-  static const light = AppPalette(
-    brightness: Brightness.light,
-    canvas: Color(0xFFF7F4EF),
-    surface: Color(0xFFFFFFFF),
-    surfaceMuted: Color(0xFFEFEAE1),
-    border: Color(0xFFE7E1D6),
-    shadow: Color(0x14403A2E),
-    // Deepened from #1FA971 so white-on-accent and accent-as-text both clear
-    // WCAG AA (~4.6:1) on the light surface — buttons, nav labels and the ring.
-    accent: Color(0xFF0E7A4D),
-    onAccent: Color(0xFFFFFFFF),
-    carbsColor: Color(0xFFB87410),
-    fatColor: Color(0xFFD05536),
-    proteinColor: Color(0xFF1F8E80),
-    textStrong: Color(0xFF2B2A27),
-    // Darkened from #8A857C (~3.5:1) to ~4.6:1 so secondary text passes AA.
-    textMuted: Color(0xFF6E685E),
-  );
+  // Kilo: ONT's palette now reads the Kilo tokens, so screens that are not
+  // yet rebuilt on the K* widgets already take the Kilo colours.
+  static final light = AppPalette._fromKilo(Brightness.light, KiloColors.light);
+  static final dark = AppPalette._fromKilo(Brightness.dark, KiloColors.dark);
 
-  static const dark = AppPalette(
-    brightness: Brightness.dark,
-    canvas: Color(0xFF1B1A18),
-    surface: Color(0xFF252320),
-    surfaceMuted: Color(0xFF302D28),
-    border: Color(0xFF38352F),
-    shadow: Color(0x33000000),
-    accent: Color(0xFF34D08A),
-    onAccent: Color(0xFF06281A),
-    carbsColor: Color(0xFFF2B45A),
-    fatColor: Color(0xFFFF937B),
-    proteinColor: Color(0xFF49C9B8),
-    textStrong: Color(0xFFECE8E1),
-    textMuted: Color(0xFFA39E94),
+  factory AppPalette._fromKilo(Brightness b, KiloColors k) => AppPalette(
+    brightness: b,
+    canvas: k.bg,
+    surface: k.bgRaised,
+    surfaceMuted: k.bgSunken,
+    border: k.line,
+    shadow: const Color(0x00000000),
+    accent: k.accent,
+    onAccent: k.onAccent,
+    carbsColor: k.macroCarbs,
+    fatColor: k.macroFat,
+    proteinColor: k.macroProtein,
+    textStrong: k.ink,
+    textMuted: k.ink2,
   );
 
   /// Returns a copy with the accent swapped for [newAccent] (accent picker or a
@@ -126,32 +113,36 @@ class AppPalette {
   }
 
   ColorScheme get colorScheme => ColorScheme(
-        brightness: brightness,
-        primary: accent,
-        onPrimary: onAccent,
-        primaryContainer: accent,
-        onPrimaryContainer: onAccent,
-        secondary: proteinColor,
-        onSecondary: onAccent,
-        secondaryContainer: surfaceMuted,
-        onSecondaryContainer: textStrong,
-        tertiary: carbsColor,
-        onTertiary: onAccent,
-        tertiaryContainer: surfaceMuted,
-        onTertiaryContainer: textStrong,
-        error: brightness == Brightness.light ? const Color(0xFFC4453A) : const Color(0xFFFFB4AB),
-        onError: brightness == Brightness.light ? Colors.white : const Color(0xFF690005),
-        surface: surface,
-        onSurface: textStrong,
-        surfaceContainerLowest: canvas,
-        surfaceContainerLow: canvas,
-        surfaceContainer: surfaceMuted,
-        surfaceContainerHigh: surfaceMuted,
-        surfaceContainerHighest: surfaceMuted,
-        onSurfaceVariant: textMuted,
-        outline: border,
-        outlineVariant: border,
-        surfaceTint: Colors.transparent,
-        shadow: shadow,
-      );
+    brightness: brightness,
+    primary: accent,
+    onPrimary: onAccent,
+    primaryContainer: accent,
+    onPrimaryContainer: onAccent,
+    secondary: proteinColor,
+    onSecondary: onAccent,
+    secondaryContainer: surfaceMuted,
+    onSecondaryContainer: textStrong,
+    tertiary: carbsColor,
+    onTertiary: onAccent,
+    tertiaryContainer: surfaceMuted,
+    onTertiaryContainer: textStrong,
+    error: brightness == Brightness.light
+        ? const Color(0xFFC4453A)
+        : const Color(0xFFFFB4AB),
+    onError: brightness == Brightness.light
+        ? Colors.white
+        : const Color(0xFF690005),
+    surface: surface,
+    onSurface: textStrong,
+    surfaceContainerLowest: canvas,
+    surfaceContainerLow: canvas,
+    surfaceContainer: surfaceMuted,
+    surfaceContainerHigh: surfaceMuted,
+    surfaceContainerHighest: surfaceMuted,
+    onSurfaceVariant: textMuted,
+    outline: border,
+    outlineVariant: border,
+    surfaceTint: Colors.transparent,
+    shadow: shadow,
+  );
 }

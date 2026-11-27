@@ -398,14 +398,6 @@ class ConfigDataSource {
     await _update((c) => c.isDemoData = isDemoData);
   }
 
-  Future<void> setConfigUseMaterialYou(bool useMaterialYou) async {
-    await _update((c) => c.useMaterialYou = useMaterialYou);
-  }
-
-  Future<void> setConfigAccentColor(int? value) async {
-    await _update((c) => c.accentColor = value);
-  }
-
   Future<void> setConfigScannerPortraitLock(bool value) async {
     await _update((c) => c.scannerPortraitLock = value);
   }

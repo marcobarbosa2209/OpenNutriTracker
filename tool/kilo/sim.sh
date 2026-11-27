@@ -11,11 +11,17 @@ SHOTS="${KILO_SHOTS:-/tmp/kilo-shots}"
 BID=com.opennutritracker.ont.opennutritracker.develop
 mkdir -p "$SHOTS"
 case "${1:-}" in
-  build)
-    fvm flutter build ios --simulator --debug --flavor develop -t "${2:-lib/main.dart}" ;;
-  run)
-    fvm flutter build ios --simulator --debug --flavor develop -t "${2:-lib/main.dart}" >/dev/null
-    APP=build/ios/iphonesimulator/Runner.app
+  build|run)
+    # `flutter build ios --simulator` targets a generic destination (arm64 and
+    # x86_64), and Xcode 27's lipo rejects Flutter's two-arch check. Configure
+    # with Flutter, then build for this simulator only with xcodebuild.
+    fvm flutter build ios --config-only --simulator --debug --flavor develop -t "${2:-lib/main.dart}" >/dev/null
+    (cd ios && xcodebuild -quiet -workspace Runner.xcworkspace -scheme develop \
+      -configuration Debug-develop -sdk iphonesimulator \
+      -destination "id=$UDID" -derivedDataPath ../build/ios/dd build) \
+      | grep -E "error:|BUILD FAILED" && exit 1
+    [ "$1" = build ] && exit 0
+    APP=build/ios/dd/Build/Products/Debug-develop-iphonesimulator/Runner.app
     xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
     xcrun simctl install "$UDID" "$APP"
     xcrun simctl launch "$UDID" "$BID" ;;

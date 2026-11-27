@@ -294,7 +294,11 @@ class CsvDataExporter {
       final rawTags = row['tags'] ?? '';
       final tags = rawTags.isEmpty
           ? <String>[]
-          : rawTags.split('|').map((t) => t.trim()).where((t) => t.isNotEmpty).toList();
+          : rawTags
+                .split('|')
+                .map((t) => t.trim())
+                .where((t) => t.isNotEmpty)
+                .toList();
       final pa = PhysicalActivityDBO(
         row['activity_code'] ?? '',
         row['specific_activity'] ?? '',
@@ -367,7 +371,8 @@ class CsvDataExporter {
   /// Null values render as an empty cell.
   static String _cell(String? value) {
     if (value == null || value.isEmpty) return '';
-    final needsQuoting = value.contains(',') ||
+    final needsQuoting =
+        value.contains(',') ||
         value.contains('"') ||
         value.contains('\n') ||
         value.contains('\r');

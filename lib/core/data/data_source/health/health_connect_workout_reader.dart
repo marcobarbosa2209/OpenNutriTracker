@@ -57,13 +57,11 @@ class HealthConnectWorkoutReader {
     required DateTime from,
     required DateTime to,
   }) async {
-    final sessions = await _methodChannel.invokeListMethod<dynamic>(
-      'readExerciseSessions',
-      <String, dynamic>{
-        'fromMillis': from.millisecondsSinceEpoch,
-        'toMillis': to.millisecondsSinceEpoch,
-      },
-    );
+    final sessions = await _methodChannel
+        .invokeListMethod<dynamic>('readExerciseSessions', <String, dynamic>{
+          'fromMillis': from.millisecondsSinceEpoch,
+          'toMillis': to.millisecondsSinceEpoch,
+        });
     if (sessions == null) return const <ExternalWorkout>[];
 
     final workouts = <ExternalWorkout>[];

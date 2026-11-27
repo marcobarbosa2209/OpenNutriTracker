@@ -44,12 +44,10 @@ String? aiAssistSubtitle(
       // which is on every one of these addresses and tells them apart not at
       // all, and it carries `userInfo` when the server sits behind basic
       // auth, which would put a password on the settings row.
-      AiProvider.ownServer =>
-        AiCredentialStorage.displayHost(endpoint ?? '') ?? '',
+      AiProvider.ownServer => AiCredentialStorage.displayHost(endpoint ?? '') ?? '',
     }}',
   true => s.settingsAiAssistPausedLabel,
 };
-
 
 /// The paragraph naming where a user's typing and photos go for [provider].
 ///
