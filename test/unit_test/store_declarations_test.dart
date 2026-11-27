@@ -98,18 +98,11 @@ void main() {
         '<key>NSPrivacyCollectedDataTypeLinked</key>\\s*<(true|false)/>',
       ).allMatches(manifest).map((m) => '${m.group(1)}=${m.group(2)}').toList();
 
-      expect(entries, hasLength(5));
+      // Kilo ships no crash reporting: only the two AI types remain.
+      expect(entries, hasLength(2));
       expect(
         entries,
         containsAll(['PhotosorVideos=true', 'OtherUserContent=true']),
-      );
-      expect(
-        entries,
-        containsAll([
-          'CrashData=false',
-          'PerformanceData=false',
-          'OtherDiagnosticData=false',
-        ]),
       );
     });
   });
