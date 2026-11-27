@@ -6,11 +6,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:opennutritracker/core/design/kilo.dart';
 import 'package:opennutritracker/core/domain/entity/intake_entity.dart';
-import 'package:opennutritracker/core/domain/entity/intake_type_entity.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/core/utils/navigation_options.dart';
-import 'package:opennutritracker/features/add_meal/presentation/add_meal_screen.dart';
-import 'package:opennutritracker/features/add_meal/presentation/add_meal_type.dart';
+import 'package:opennutritracker/features/log_food/domain/food_amount.dart';
+import 'package:opennutritracker/features/log_food/presentation/kilo_food_routes.dart';
+import 'package:opennutritracker/features/log_food/presentation/meal_actions_sheet.dart';
 import 'package:opennutritracker/features/today/presentation/bloc/today_cubit.dart';
 import 'package:opennutritracker/features/today/presentation/calendar_screen.dart';
 import 'package:opennutritracker/features/today/presentation/customise_today_screen.dart';
@@ -365,7 +365,21 @@ class _MealBlock extends StatelessWidget {
           kcal: meal.kcal,
           goalKcal: meal.kcalGoal,
           empty: empty,
-          onAdd: () => _addFood(context),
+          onAdd: () =>
+              KiloFoodRoutes.addFood(context, slot: meal.slot, day: data.day),
+          onOptions: () => showMealActions(
+            context,
+            slot: meal.slot,
+            intakes: meal.intakes,
+            day: data.day,
+            slots: data.meals.map((m) => m.slot).toList(),
+            onRenameOrReorder: () => showKToast(
+              context,
+              'Renaming meals arrives with Goals and meals.',
+            ),
+            onSaveAsMeal: (_) async =>
+                showKToast(context, 'Saved meals arrive later in this phase.'),
+          ),
         ),
         AnimatedSize(
           duration: context.reduceMotion
@@ -382,6 +396,11 @@ class _MealBlock extends StatelessWidget {
                         key: ValueKey(intake.id),
                         intake: intake,
                         showPhoto: data.showFoodPhotos,
+                        onTap: () => KiloFoodRoutes.editIntake(
+                          context,
+                          intake: intake,
+                          slot: meal.slot,
+                        ),
                       ),
                   ],
                 ),
@@ -389,26 +408,19 @@ class _MealBlock extends StatelessWidget {
       ],
     );
   }
-
-  void _addFood(BuildContext context) {
-    final type = switch (meal.slot.legacyType) {
-      IntakeTypeEntity.breakfast => AddMealType.breakfastType,
-      IntakeTypeEntity.lunch => AddMealType.lunchType,
-      IntakeTypeEntity.dinner => AddMealType.dinnerType,
-      IntakeTypeEntity.snack => AddMealType.snackType,
-    };
-    Navigator.of(context).pushNamed(
-      NavigationOptions.addMealRoute,
-      arguments: AddMealScreenArguments(type, data.day),
-    );
-  }
 }
 
 class _FoodRow extends StatelessWidget {
   final IntakeEntity intake;
   final bool showPhoto;
+  final VoidCallback onTap;
 
-  const _FoodRow({super.key, required this.intake, required this.showPhoto});
+  const _FoodRow({
+    super.key,
+    required this.intake,
+    required this.showPhoto,
+    required this.onTap,
+  });
 
   ImageProvider? get _image {
     final meal = intake.meal;
@@ -424,13 +436,12 @@ class _FoodRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final unit = intake.unit;
-    final amount = KFormat.decimal(intake.amount);
     return KRow(
       lead: showPhoto ? KFoodThumb(image: _image) : null,
       title: intake.meal.name ?? 'Food',
-      sub: '$amount $unit',
+      sub: FoodAmount.label(intake),
       trailing: KRowValue(KFormat.integer(intake.totalKcal), unit: 'kcal'),
+      onTap: onTap,
     );
   }
 }

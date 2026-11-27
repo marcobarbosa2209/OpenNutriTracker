@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:opennutritracker/core/design/kilo.dart';
 import 'package:opennutritracker/core/domain/usecase/get_config_usecase.dart';
-import 'package:opennutritracker/core/presentation/widgets/add_item_bottom_sheet.dart';
 import 'package:opennutritracker/core/presentation/widgets/demo_mode_banner.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
-import 'package:opennutritracker/core/utils/meal_type_suggester.dart';
+import 'package:opennutritracker/features/log_food/presentation/log_sheet.dart';
 import 'package:opennutritracker/features/today/presentation/today_page.dart';
 import 'package:opennutritracker/features/profile/profile_page.dart';
 import 'package:opennutritracker/features/trends/presentation/trends_page.dart';
@@ -111,26 +110,8 @@ class _MainScreenState extends State<MainScreen> {
     });
   }
 
-  Future<void> _onFabPressed(BuildContext context) async {
-    final config = await locator<GetConfigUsecase>().getConfig();
-    if (!context.mounted) return;
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      // A tall sheet (large font) stops below the status bar.
-      useSafeArea: true,
-      builder: (BuildContext context) {
-        return AddItemBottomSheet(
-          day: DateTime.now(),
-          showActivityTracking: config.showActivityTracking,
-          suggestedType: MealTypeSuggester.suggestFromTime(
-            DateTime.now(),
-            mealSharesPct: config.mealKcalSharesPct,
-          ),
-        );
-      },
-    );
-  }
+  Future<void> _onFabPressed(BuildContext context) =>
+      showLogSheet(context, onWorkout: () => _setPage(1));
 }
 
 /// The Train tab until the training module lands (Phase 5).

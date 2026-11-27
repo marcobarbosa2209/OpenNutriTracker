@@ -122,6 +122,7 @@ class KSheet extends StatelessWidget {
                       icon: KIcons.x,
                       label: 'Close',
                       semanticsId: 'sheet-close',
+                      variant: KIconButtonVariant.sunken,
                       onPressed: () => Navigator.of(context).maybePop(),
                     ),
                   ),

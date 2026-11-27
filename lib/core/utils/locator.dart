@@ -1,5 +1,6 @@
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:get_it/get_it.dart';
+import 'package:opennutritracker/core/utils/kilo_locator.dart';
 import 'package:opennutritracker/core/data/data_source/config_data_source.dart';
 import 'package:opennutritracker/core/data/data_source/custom_activity_template_data_source.dart';
 import 'package:opennutritracker/core/data/data_source/favourite_meal_data_source.dart';
@@ -675,6 +676,9 @@ Future<void> initLocator() async {
     locator(),
     currentGoals: _currentTrackedDayGoals,
   );
+
+  // Kilo registrations (log food, and later training).
+  initKiloLocator(locator);
 }
 
 /// The goals a tracked day starts from today, before activities — what

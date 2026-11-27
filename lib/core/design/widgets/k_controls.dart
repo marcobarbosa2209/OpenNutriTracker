@@ -145,10 +145,21 @@ class _KFieldState extends State<KField> {
                 cursorColor: k.accent,
                 onChanged: widget.onChanged,
                 onSubmitted: widget.onSubmitted,
-                decoration: InputDecoration.collapsed(
-                  hintText: widget.hint,
-                  hintStyle: inputStyle.copyWith(color: k.ink3),
-                ).copyWith(filled: false, isDense: true),
+                decoration:
+                    InputDecoration.collapsed(
+                      hintText: widget.hint,
+                      hintStyle: inputStyle.copyWith(color: k.ink3),
+                    ).copyWith(
+                      filled: false,
+                      isDense: true,
+                      // The box draws the border; the theme's must not show.
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      errorBorder: InputBorder.none,
+                      disabledBorder: InputBorder.none,
+                      contentPadding: EdgeInsets.zero,
+                    ),
               ),
             ),
           ),
