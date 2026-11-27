@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:opennutritracker/dev/seed_training.dart';
 import 'package:flutter/material.dart';
 import 'package:opennutritracker/core/l10n/app_locales.dart';
 import 'package:opennutritracker/core/data/repository/config_repository.dart';
@@ -32,6 +33,7 @@ Future<void> main() async {
   await initLocator();
 
   await seedDemoData(DemoSeedOptions.dev);
+  await seedTrainingDemo();
 
   final configRepo = locator<ConfigRepository>();
   // Mirrors the reconciliation in main.dart so a dev build behaves the same

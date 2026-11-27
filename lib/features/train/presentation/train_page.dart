@@ -29,7 +29,7 @@ class TrainPage extends StatefulWidget {
 }
 
 class _TrainPageState extends State<TrainPage> {
-  static const _historyCount = 5;
+  static const _historyCount = 3;
 
   final _repo = locator<TrainRepository>();
   final _active = locator<ActiveWorkoutCubit>();
@@ -123,7 +123,6 @@ class _TrainPageState extends State<TrainPage> {
   }
 
   List<Widget> _sections(_TrainData d) {
-    final k = context.k;
     return [
       Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -178,7 +177,6 @@ class _TrainPageState extends State<TrainPage> {
                   KRow(
                     title: w.name,
                     sub: TrainUi.dayAndDuration(w),
-                    titleStyle: KType.headline.copyWith(color: k.ink),
                     trailing: KRowValue(
                       KFormat.integer(WorkoutMath.workoutVolume(w)),
                       unit: 'kg',
@@ -215,13 +213,11 @@ class _TrainPageState extends State<TrainPage> {
   }
 
   Widget _routineRow(Routine r, List<Workout> finished) {
-    final k = context.k;
     final last = TrainUi.workoutsOf(r.id, finished).firstOrNull;
     final n = r.exercises.length;
     final count = '$n ${n == 1 ? 'exercise' : 'exercises'}';
     return KRow(
       title: r.name,
-      titleStyle: KType.headline.copyWith(color: k.ink),
       sub: last == null
           ? count
           : '$count. Last time ${TrainUi.shortDay(last.startedAt)}',

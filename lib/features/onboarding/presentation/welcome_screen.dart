@@ -105,7 +105,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
         ],
       ),
       children: [
-        const SizedBox(height: KSpace.s12),
+        const SizedBox(height: KSpace.s8),
         KCascade(
           gap: KSpace.s8,
           children: [
@@ -122,33 +122,43 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 const SizedBox(height: KSpace.s3),
                 Text(
                   'Your food and your training in one place.',
-                  style: KType.title.copyWith(color: k.ink2),
+                  style: KType.body.copyWith(
+                    fontSize: 20,
+                    height: 26 / 20,
+                    color: k.ink2,
+                  ),
                 ),
               ],
             ),
-            const KList(
-              topRule: true,
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                KRow(
-                  lead: KLeadIcon(KIcons.forkKnife),
-                  title: 'Log food',
-                  sub: 'Search, scan a barcode or a label, or say it',
+                const KList(
+                  topRule: true,
+                  children: [
+                    KRow(
+                      lead: KLeadIcon(KIcons.forkKnife),
+                      title: 'Log food',
+                      sub: 'Search, scan a barcode or a label, or say it',
+                    ),
+                    KRow(
+                      lead: KLeadIcon(KIcons.barbell),
+                      title: 'Log workouts',
+                      sub: 'Sets, reps and kg, with last time beside them',
+                    ),
+                    KRow(
+                      lead: KLeadIcon(KIcons.chartLineUp),
+                      title: 'See progress',
+                      sub: 'Weight, calories and lifts over time',
+                    ),
+                  ],
                 ),
-                KRow(
-                  lead: KLeadIcon(KIcons.barbell),
-                  title: 'Log workouts',
-                  sub: 'Sets, reps and kg, with last time beside them',
-                ),
-                KRow(
-                  lead: KLeadIcon(KIcons.chartLineUp),
-                  title: 'See progress',
-                  sub: 'Weight, calories and lifts over time',
+                const SizedBox(height: KSpace.s4),
+                Text(
+                  'No account needed. Everything stays on this iPhone.',
+                  style: KType.label.copyWith(color: k.ink2),
                 ),
               ],
-            ),
-            Text(
-              'No account needed. Everything stays on this iPhone.',
-              style: KType.callout.copyWith(color: k.ink2),
             ),
           ],
         ),
