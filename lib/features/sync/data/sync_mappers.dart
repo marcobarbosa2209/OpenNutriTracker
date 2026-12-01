@@ -328,6 +328,16 @@ abstract final class SyncMappers {
               'exerciseName': e.exerciseName,
               'sets': e.sets,
               'warmupSets': e.warmupSets,
+              if (e.substituteIds?.isNotEmpty ?? false)
+                'substitutes': [
+                  for (var i = 0; i < e.substituteIds!.length; i++)
+                    {
+                      'exerciseId': e.substituteIds![i],
+                      'exerciseName': i < (e.substituteNames?.length ?? 0)
+                          ? e.substituteNames![i]
+                          : e.substituteIds![i],
+                    },
+                ],
             },
         ],
       },
@@ -345,6 +355,14 @@ abstract final class SyncMappers {
           exerciseName: e['exerciseName'] as String,
           sets: (e['sets'] as num).toInt(),
           warmupSets: (e['warmupSets'] as num?)?.toInt() ?? 0,
+          substituteIds: [
+            for (final x in (e['substitutes'] as List? ?? const []))
+              x['exerciseId'] as String,
+          ],
+          substituteNames: [
+            for (final x in (e['substitutes'] as List? ?? const []))
+              (x['exerciseName'] ?? x['exerciseId']) as String,
+          ],
         ),
     ],
     createdAt: _date(r['created_at']) ?? DateTime.now(),

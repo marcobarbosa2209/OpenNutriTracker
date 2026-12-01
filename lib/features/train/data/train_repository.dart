@@ -139,6 +139,15 @@ class TrainRepository {
                   exerciseName: e.exerciseName,
                   sets: e.sets,
                   warmupSets: e.warmupSets,
+                  substitutes: [
+                    for (var i = 0; i < (e.substituteIds?.length ?? 0); i++)
+                      ExerciseRef(
+                        exerciseId: e.substituteIds![i],
+                        exerciseName: i < (e.substituteNames?.length ?? 0)
+                            ? e.substituteNames![i]
+                            : e.substituteIds![i],
+                      ),
+                  ],
                 ),
             ],
           ),
@@ -162,6 +171,8 @@ class TrainRepository {
               exerciseName: e.exerciseName,
               sets: e.sets,
               warmupSets: e.warmupSets,
+              substituteIds: [for (final s in e.substitutes) s.exerciseId],
+              substituteNames: [for (final s in e.substitutes) s.exerciseName],
             ),
         ],
         createdAt: existing?.createdAt ?? now,

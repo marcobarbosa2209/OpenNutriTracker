@@ -63,6 +63,8 @@ void main() {
           exerciseName: 'Bench press',
           sets: 3,
           warmupSets: 1,
+          substituteIds: ['0047'],
+          substituteNames: ['Dumbbell bench press'],
         ),
       ],
     );
@@ -79,6 +81,8 @@ void main() {
     expect(back.order, 2);
     expect(back.exercises.single.exerciseName, 'Bench press');
     expect(back.exercises.single.warmupSets, 1);
+    expect(back.exercises.single.substituteIds, ['0047']);
+    expect(back.exercises.single.substituteNames, ['Dumbbell bench press']);
     expect(back.updatedAt, t1);
     expect(back.deletedAt, isNull);
   });

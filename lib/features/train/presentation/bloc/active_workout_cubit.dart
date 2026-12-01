@@ -172,6 +172,70 @@ class ActiveWorkoutCubit extends Cubit<ActiveWorkoutState> {
     await _save(w.copyWith(exercises: list));
   }
 
+  /// The routine exercise [e] was planned as (it, or one of its
+  /// substitutes), when the workout came from a routine.
+  RoutineExercise? plannedFor(WorkoutExercise e) {
+    final routineId = state.workout?.routineId;
+    if (routineId == null) return null;
+    for (final r in _repo.routines()) {
+      if (r.id != routineId) continue;
+      for (final re in r.exercises) {
+        if (re.covers(e.exerciseId)) return re;
+      }
+    }
+    return null;
+  }
+
+  /// Swaps an exercise for [to] (the machine is taken). Sets already done
+  /// (or with a clip) stay with the old exercise; the rest move to the new
+  /// one, emptied, right below it. Returns the workout before the swap, for
+  /// Undo ([restore]).
+  Future<Workout?> swapExercise(
+    String workoutExerciseId,
+    ExerciseRef to,
+  ) async {
+    final w = state.workout;
+    if (w == null) return null;
+    final i = w.exercises.indexWhere((x) => x.id == workoutExerciseId);
+    if (i < 0) return null;
+    final e = w.exercises[i];
+    if (e.exerciseId == to.exerciseId) return null;
+    bool keep(WorkoutSet s) => s.done || s.clipId != null;
+    final kept = e.sets.where(keep).toList();
+    var moved = [
+      for (final s in e.sets)
+        if (!keep(s))
+          WorkoutSet(id: IdGenerator.getUniqueID(), isWarmup: s.isWarmup),
+    ];
+    if (moved.isEmpty) {
+      final n = e.workingSlots.isEmpty ? 1 : e.workingSlots.length;
+      moved = [
+        for (var j = 0; j < n; j++) WorkoutSet(id: IdGenerator.getUniqueID()),
+      ];
+    }
+    final fresh = WorkoutExercise(
+      id: IdGenerator.getUniqueID(),
+      exerciseId: to.exerciseId,
+      exerciseName: to.exerciseName,
+      sets: moved,
+    );
+    final list = List.of(w.exercises);
+    if (kept.isEmpty) {
+      list[i] = fresh;
+    } else {
+      list[i] = e.copyWith(sets: kept);
+      list.insert(i + 1, fresh);
+    }
+    await _save(w.copyWith(exercises: list));
+    return w;
+  }
+
+  /// Puts back a workout returned by [swapExercise] (Undo).
+  Future<void> restore(Workout previous) async {
+    if (state.workout?.id != previous.id) return;
+    await _save(previous);
+  }
+
   /// Adds a working set (or a warm-up, which sits above the numbered sets).
   Future<void> addSet(String workoutExerciseId, {bool warmup = false}) async {
     await _updateExercise(workoutExerciseId, (e) {

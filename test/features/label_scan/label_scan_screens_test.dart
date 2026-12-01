@@ -180,9 +180,7 @@ void main() {
 
     testWidgets('without a key it explains and offers settings', (t) async {
       _phone(t);
-      await t.pumpWidget(
-        _app(LabelScanScreen(args: args, useCamera: false, settings: settings)),
-      );
+      await t.pumpWidget(_app(LabelScanScreen(args: args, settings: settings)));
       await t.pumpAndSettle();
       expect(find.text('Label scan needs a key'), findsOneWidget);
       expect(find.text('Open label scan settings'), findsOneWidget);
@@ -200,7 +198,6 @@ void main() {
         _app(
           LabelScanScreen(
             args: args,
-            useCamera: false,
             settings: settings,
             preparer: _FakePreparer(),
             pickPhoto: () async => '/x.jpg',
@@ -212,8 +209,6 @@ void main() {
           ),
         ),
       );
-      await t.pumpAndSettle();
-      await t.tap(find.bySemanticsIdentifier('label-scan-gallery'));
       await t.pumpAndSettle();
       expect(calls, 1);
       // 140 KB of bytes, base64 inflated, plus the prompt: never a raw photo.
@@ -233,7 +228,6 @@ void main() {
         _app(
           LabelScanScreen(
             args: args,
-            useCamera: false,
             settings: settings,
             preparer: _FakePreparer(),
             pickPhoto: () async => '/x.jpg',
@@ -250,8 +244,6 @@ void main() {
           ),
         ),
       );
-      await t.pumpAndSettle();
-      await t.tap(find.bySemanticsIdentifier('label-scan-gallery'));
       await t.pumpAndSettle();
       expect(find.text('The label was not readable'), findsOneWidget);
       expect(find.text('Take another photo'), findsOneWidget);

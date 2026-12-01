@@ -21,13 +21,15 @@ class RoutineExerciseDBOAdapter extends TypeAdapter<RoutineExerciseDBO> {
       exerciseName: fields[1] as String,
       sets: (fields[2] as num).toInt(),
       warmupSets: (fields[3] as num).toInt(),
+      substituteIds: (fields[4] as List?)?.cast<String>(),
+      substituteNames: (fields[5] as List?)?.cast<String>(),
     );
   }
 
   @override
   void write(BinaryWriter writer, RoutineExerciseDBO obj) {
     writer
-      ..writeByte(4)
+      ..writeByte(6)
       ..writeByte(0)
       ..write(obj.exerciseId)
       ..writeByte(1)
@@ -35,7 +37,11 @@ class RoutineExerciseDBOAdapter extends TypeAdapter<RoutineExerciseDBO> {
       ..writeByte(2)
       ..write(obj.sets)
       ..writeByte(3)
-      ..write(obj.warmupSets);
+      ..write(obj.warmupSets)
+      ..writeByte(4)
+      ..write(obj.substituteIds)
+      ..writeByte(5)
+      ..write(obj.substituteNames);
   }
 
   @override

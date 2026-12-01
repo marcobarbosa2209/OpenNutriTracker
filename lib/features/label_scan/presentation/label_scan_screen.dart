@@ -1,13 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'package:image_picker/image_picker.dart';
-import 'package:logging/logging.dart';
 import 'package:opennutritracker/core/design/kilo.dart';
 import 'package:opennutritracker/core/domain/entity/meal_slot_entity.dart';
+import 'package:opennutritracker/core/presentation/widgets/media_source_sheet.dart';
 import 'package:opennutritracker/core/utils/locator.dart';
 import 'package:opennutritracker/features/add_meal/domain/meal_photo_interpreter.dart';
 import 'package:opennutritracker/features/label_scan/data/label_scan_config.dart';
@@ -28,14 +26,13 @@ class LabelScanArgs {
 
 enum _Phase { idle, preparing, reading, failed }
 
-/// Kilo: Label scan. An always-dark camera with a frame. The photo is cropped
-/// to the frame and compressed with ONT's encoder before it is sent; the
-/// result opens Create food in label mode to be checked.
+/// Kilo: Label scan. Always dark. The photo comes from the system camera,
+/// library or Files (a source sheet), and is compressed with ONT's encoder
+/// before it is sent; the result opens Create food in label mode to be checked.
 class LabelScanScreen extends StatefulWidget {
   final LabelScanArgs args;
 
   // Replaced in tests, which have no camera, Keychain or network.
-  final bool useCamera;
   final LabelScanSettings? settings;
   final http.Client? httpClient;
   final LabelPhotoPreparer? preparer;
@@ -44,7 +41,6 @@ class LabelScanScreen extends StatefulWidget {
   const LabelScanScreen({
     super.key,
     required this.args,
-    this.useCamera = true,
     this.settings,
     this.httpClient,
     this.preparer,
@@ -56,16 +52,12 @@ class LabelScanScreen extends StatefulWidget {
 }
 
 class _LabelScanScreenState extends State<LabelScanScreen> {
-  static final _log = Logger('LabelScanScreen');
-
   late final LabelScanSettings _settings =
       widget.settings ?? locator<LabelScanSettings>();
   late final http.Client _http = widget.httpClient ?? locator<http.Client>();
   late final LabelPhotoPreparer _preparer =
       widget.preparer ?? LabelPhotoPreparer();
 
-  CameraController? _camera;
-  bool _cameraFailed = false;
   _Phase _phase = _Phase.idle;
   MealPhoto? _photo;
   String? _errorTitle;
@@ -76,42 +68,15 @@ class _LabelScanScreenState extends State<LabelScanScreen> {
   @override
   void initState() {
     super.initState();
-    if (widget.useCamera) {
-      unawaited(_initCamera());
-    } else {
-      _cameraFailed = true;
-    }
-    WidgetsBinding.instance.addPostFrameCallback((_) => _ensureKey());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _first());
   }
 
-  @override
-  void dispose() {
-    unawaited(_camera?.dispose());
-    super.dispose();
-  }
-
-  Future<void> _initCamera() async {
-    try {
-      final cameras = await availableCameras();
-      final back = cameras.where(
-        (c) => c.lensDirection == CameraLensDirection.back,
-      );
-      if (cameras.isEmpty) throw CameraException('none', 'No camera');
-      final controller = CameraController(
-        back.isNotEmpty ? back.first : cameras.first,
-        ResolutionPreset.high,
-        enableAudio: false,
-        imageFormatGroup: ImageFormatGroup.jpeg,
-      );
-      await controller.initialize();
-      if (!mounted) {
-        await controller.dispose();
-        return;
-      }
-      setState(() => _camera = controller);
-    } catch (e) {
-      _log.info('Camera not available: ${e.runtimeType}');
-      if (mounted) setState(() => _cameraFailed = true);
+  /// On open: check the key, then go straight to the source sheet. Dismissing
+  /// it on this first open leaves the screen.
+  Future<void> _first() async {
+    if (!await _ensureKey() || !mounted) return;
+    if (!await _pick() && mounted && _phase == _Phase.idle) {
+      unawaited(Navigator.of(context).maybePop());
     }
   }
 
@@ -165,42 +130,28 @@ class _LabelScanScreenState extends State<LabelScanScreen> {
     return false;
   }
 
-  Future<void> _shutter() async {
-    if (_phase != _Phase.idle) return;
-    final camera = _camera;
-    if (camera == null || !camera.value.isInitialized) return;
-    if (!await _ensureKey()) return;
-    try {
-      final file = await camera.takePicture();
-      final size = camera.value.previewSize;
-      // Preview sizes are reported landscape; the screen is portrait.
-      final imageAspect = size == null ? 3 / 4 : size.height / size.width;
-      await _process(
-        file.path,
-        coverCrop(frameAspect: labelFrameAspect, imageAspect: imageAspect),
-      );
-    } catch (e) {
-      _fail(
-        'Could not take the photo',
-        'Try again, or choose a photo from your library.',
-      );
-    }
-  }
-
-  Future<void> _gallery() async {
-    if (_phase != _Phase.idle) return;
-    if (!await _ensureKey()) return;
+  /// Shows the source sheet and reads the photo. False when nothing was
+  /// chosen.
+  Future<bool> _pick() async {
+    if (_phase != _Phase.idle && _phase != _Phase.failed) return false;
+    if (!await _ensureKey() || !mounted) return false;
     try {
       final path = widget.pickPhoto != null
           ? await widget.pickPhoto!()
-          : (await ImagePicker().pickImage(source: ImageSource.gallery))?.path;
-      if (path == null) return;
-      // A library photo is already framed by the person who took it: it is
-      // compressed whole, not cut down to the live frame.
+          : await MediaSourceSheet.pick(context, MediaKind.photo);
+      if (path == null || !mounted) return false;
+      // The preparer still crops (here: whole) and compresses the photo.
       await _process(path, const CropRect(0, 0, 1, 1));
+      return true;
     } catch (e) {
       _fail('Could not open the photo', 'Choose another photo.');
+      return true;
     }
+  }
+
+  Future<void> _retake() async {
+    _reset();
+    await _pick();
   }
 
   Future<void> _process(String path, CropRect crop) async {
@@ -243,7 +194,7 @@ class _LabelScanScreenState extends State<LabelScanScreen> {
     } on LabelParseException {
       _fail(
         'The label was not readable',
-        'No values could be read. Fit the whole nutrition table in the frame '
+        'No values could be read. Fit the whole nutrition table in the photo '
             'and take it again.',
       );
     } catch (_) {
@@ -355,13 +306,7 @@ class _LabelScanScreenState extends State<LabelScanScreen> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         if (_phase != _Phase.failed) ...[
-                          _Frame(
-                            width: w,
-                            height: h,
-                            camera: _camera,
-                            cameraFailed: _cameraFailed,
-                            busy: busy,
-                          ),
+                          _Frame(width: w, height: h, busy: busy),
                           const SizedBox(height: KSpace.s4),
                         ],
                         _Caption(
@@ -369,7 +314,7 @@ class _LabelScanScreenState extends State<LabelScanScreen> {
                           bytes: _photo?.bytes.length,
                           title: _errorTitle,
                           text: _errorText,
-                          onRetry: _errorResend ? _send : _reset,
+                          onRetry: _errorResend ? _send : _retake,
                           retryLabel: _errorResend
                               ? 'Try again'
                               : 'Take another photo',
@@ -380,49 +325,17 @@ class _LabelScanScreenState extends State<LabelScanScreen> {
                 ),
               ),
             ),
-            Center(
-              child: Semantics(
-                button: true,
-                enabled: !busy,
-                identifier: 'label-scan-shutter',
-                label: 'Take photo of the label',
-                excludeSemantics: true,
-                child: KPressable(
-                  onTap: busy ? null : _shutter,
-                  child: Container(
-                    width: KSpace.s16 + KSpace.s2,
-                    height: KSpace.s16 + KSpace.s2,
-                    padding: const EdgeInsets.all(KSpace.s1),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: KiloPrimitives.grey0,
-                        width: KSize.hairline * 4,
-                      ),
-                    ),
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: busy ? k.track : KiloPrimitives.grey50,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+            KButton(
+              'Take photo of the label',
+              icon: KIcons.camera,
+              block: true,
+              semanticsId: 'label-scan-shutter',
+              onPressed: busy ? null : _pick,
             ),
-            const SizedBox(height: KSpace.s2),
-            Center(
-              child: KButton.ghost(
-                'Choose a photo instead',
-                icon: KIcons.images,
-                semanticsId: 'label-scan-gallery',
-                onPressed: busy ? null : _gallery,
-              ),
-            ),
-            const SizedBox(height: KSpace.s2),
+            const SizedBox(height: KSpace.s3),
             Text(
-              'Works when there is no barcode. The photo is cropped to the '
-              'frame and made smaller, then read by your AI provider.',
+              'Works when there is no barcode. The photo is made smaller, '
+              'then read by your AI provider.',
               textAlign: TextAlign.center,
               style: KType.label.copyWith(color: k.ink2),
             ),
@@ -436,22 +349,13 @@ class _LabelScanScreenState extends State<LabelScanScreen> {
 class _Frame extends StatelessWidget {
   final double width;
   final double height;
-  final CameraController? camera;
-  final bool cameraFailed;
   final bool busy;
 
-  const _Frame({
-    required this.width,
-    required this.height,
-    required this.camera,
-    required this.cameraFailed,
-    required this.busy,
-  });
+  const _Frame({required this.width, required this.height, required this.busy});
 
   @override
   Widget build(BuildContext context) {
     final k = context.k;
-    final controller = camera;
     Widget inner;
     if (busy) {
       inner = Padding(
@@ -472,17 +376,6 @@ class _Frame extends StatelessWidget {
           ],
         ),
       );
-    } else if (controller != null && controller.value.isInitialized) {
-      final size = controller.value.previewSize ?? const Size(4, 3);
-      inner = FittedBox(
-        fit: BoxFit.cover,
-        clipBehavior: Clip.hardEdge,
-        child: SizedBox(
-          width: size.height,
-          height: size.width,
-          child: CameraPreview(controller),
-        ),
-      );
     } else {
       inner = Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -490,7 +383,7 @@ class _Frame extends StatelessWidget {
           Icon(KIcons.scan, size: 40, color: KiloPrimitives.grey0),
           const SizedBox(height: KSpace.s2),
           Text(
-            cameraFailed ? 'Camera not available' : 'Camera',
+            'Fit the whole nutrition table in the photo',
             style: KType.callout.copyWith(color: k.ink),
           ),
         ],
@@ -498,7 +391,7 @@ class _Frame extends StatelessWidget {
     }
     return Semantics(
       identifier: 'label-scan-frame',
-      label: 'Frame for the nutrition label',
+      label: 'Nutrition label photo',
       child: Container(
         width: width,
         height: height,
@@ -548,7 +441,7 @@ class _Caption extends StatelessWidget {
         return Semantics(
           liveRegion: true,
           child: Text(
-            'Cropping and shrinking the photo',
+            'Shrinking the photo',
             style: KType.body.copyWith(color: k.ink),
           ),
         );
@@ -571,7 +464,7 @@ class _Caption extends StatelessWidget {
         );
       case _Phase.idle:
         return Text(
-          'Fit the nutrition table inside the frame',
+          'Take a clear photo of the nutrition table',
           style: KType.body.copyWith(color: k.ink),
         );
     }

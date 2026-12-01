@@ -202,20 +202,34 @@ class _RoutineScreenState extends State<RoutineScreen> {
     final sets = TrainUi.lastSets(re.exerciseId, finished);
     final base = TrainUi.setsLine(re.sets, re.warmupSets);
     final label = KType.label.copyWith(color: k.ink2);
-    if (sets.isEmpty) return Text(base, style: label);
-    return Text.rich(
-      TextSpan(
-        style: label,
-        children: [
-          TextSpan(text: '$base. Last time '),
-          TextSpan(
-            text: [
-              for (final s in sets) KFormat.set(s.weightKg, s.reps),
-            ].join(', '),
-            style: KType.numXs.copyWith(color: k.ink3),
-          ),
-        ],
-      ),
+    final main = sets.isEmpty
+        ? Text(base, style: label)
+        : Text.rich(
+            TextSpan(
+              style: label,
+              children: [
+                TextSpan(text: '$base. Last time '),
+                TextSpan(
+                  text: [
+                    for (final s in sets) KFormat.set(s.weightKg, s.reps),
+                  ].join(', '),
+                  style: KType.numXs.copyWith(color: k.ink3),
+                ),
+              ],
+            ),
+          );
+    if (re.substitutes.isEmpty) return main;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        main,
+        Text(
+          'Or ${re.substitutes.map((x) => x.exerciseName).join(', ')}',
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: label,
+        ),
+      ],
     );
   }
 }

@@ -50,28 +50,64 @@ class Exercise extends Equatable {
   List<Object?> get props => [id, name, bodyPart, equipment, target];
 }
 
+/// An exercise referred to by id and display name (a routine substitute).
+class ExerciseRef extends Equatable {
+  final String exerciseId;
+  final String exerciseName;
+
+  const ExerciseRef({required this.exerciseId, required this.exerciseName});
+
+  @override
+  List<Object?> get props => [exerciseId, exerciseName];
+}
+
 class RoutineExercise extends Equatable {
   final String exerciseId;
   final String exerciseName;
   final int sets;
   final int warmupSets;
 
+  /// Exercises he can do instead when the machine is taken, in order.
+  final List<ExerciseRef> substitutes;
+
   const RoutineExercise({
     required this.exerciseId,
     required this.exerciseName,
     required this.sets,
     this.warmupSets = 0,
+    this.substitutes = const [],
   });
 
-  RoutineExercise copyWith({int? sets, int? warmupSets}) => RoutineExercise(
+  /// The planned exercise first, then its substitutes.
+  List<ExerciseRef> get options => [
+    ExerciseRef(exerciseId: exerciseId, exerciseName: exerciseName),
+    ...substitutes,
+  ];
+
+  /// True when [id] is this exercise or one of its substitutes.
+  bool covers(String id) =>
+      id == exerciseId || substitutes.any((s) => s.exerciseId == id);
+
+  RoutineExercise copyWith({
+    int? sets,
+    int? warmupSets,
+    List<ExerciseRef>? substitutes,
+  }) => RoutineExercise(
     exerciseId: exerciseId,
     exerciseName: exerciseName,
     sets: sets ?? this.sets,
     warmupSets: warmupSets ?? this.warmupSets,
+    substitutes: substitutes ?? this.substitutes,
   );
 
   @override
-  List<Object?> get props => [exerciseId, exerciseName, sets, warmupSets];
+  List<Object?> get props => [
+    exerciseId,
+    exerciseName,
+    sets,
+    warmupSets,
+    substitutes,
+  ];
 }
 
 class Routine extends Equatable {

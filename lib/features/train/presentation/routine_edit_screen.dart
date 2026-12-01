@@ -118,6 +118,36 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> {
     });
   }
 
+  Future<void> _addSubstitute(_Item item) async {
+    final picked = await TrainRoutes.exercises(context, pick: true);
+    if (picked == null || !mounted) return;
+    final current = item.value;
+    if (current.covers(picked.id)) {
+      showKToast(context, '${picked.displayName} is already in this slot');
+      return;
+    }
+    _exercises[picked.id] = picked;
+    _update(
+      item.uid,
+      (e) => e.copyWith(
+        substitutes: [
+          ...e.substitutes,
+          ExerciseRef(exerciseId: picked.id, exerciseName: picked.displayName),
+        ],
+      ),
+    );
+  }
+
+  void _removeSubstitute(_Item item, ExerciseRef sub) => _update(
+    item.uid,
+    (e) => e.copyWith(
+      substitutes: [
+        for (final x in e.substitutes)
+          if (x != sub) x,
+      ],
+    ),
+  );
+
   void _reorder(int oldIndex, int newIndex) {
     setState(() {
       final list = [..._items];
@@ -316,6 +346,9 @@ class _RoutineEditScreenState extends State<RoutineEditScreen> {
                           (e) => e.copyWith(warmupSets: v),
                         ),
                         onRemove: () => _remove(_items[i]),
+                        onAddSubstitute: () => _addSubstitute(_items[i]),
+                        onRemoveSubstitute: (sub) =>
+                            _removeSubstitute(_items[i], sub),
                       ),
                   ],
                 ),
@@ -362,6 +395,8 @@ class _ExerciseRow extends StatelessWidget {
   final ValueChanged<int> onSets;
   final ValueChanged<int> onWarmups;
   final VoidCallback onRemove;
+  final VoidCallback onAddSubstitute;
+  final ValueChanged<ExerciseRef> onRemoveSubstitute;
 
   const _ExerciseRow({
     super.key,
@@ -373,6 +408,8 @@ class _ExerciseRow extends StatelessWidget {
     required this.onSets,
     required this.onWarmups,
     required this.onRemove,
+    required this.onAddSubstitute,
+    required this.onRemoveSubstitute,
   });
 
   @override
@@ -443,6 +480,15 @@ class _ExerciseRow extends StatelessWidget {
                                     line,
                                     style: KType.label.copyWith(color: k.ink2),
                                   ),
+                                  if (e.substitutes.isNotEmpty)
+                                    Text(
+                                      'Or ${e.substitutes.map((x) => x.exerciseName).join(', ')}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: KType.label.copyWith(
+                                        color: k.ink2,
+                                      ),
+                                    ),
                                 ],
                               ),
                             ),
@@ -494,6 +540,62 @@ class _ExerciseRow extends StatelessWidget {
                             noun: 'warm-up sets',
                             semanticsId: 'routine-warmups-${e.exerciseId}',
                             onChanged: (v) => onWarmups(v.round()),
+                          ),
+                        ),
+                        const SizedBox(height: KSpace.s3),
+                        Text(
+                          'Substitutes',
+                          style: KType.bodyStrong.copyWith(color: k.ink),
+                        ),
+                        Text(
+                          'For when the machine is taken. Swap to one '
+                          'during the workout.',
+                          style: KType.label.copyWith(color: k.ink2),
+                        ),
+                        for (final sub in e.substitutes)
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(
+                              minHeight: KSize.tapMin,
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  KIcons.arrowsLeftRight,
+                                  size: 20,
+                                  color: k.ink2,
+                                ),
+                                const SizedBox(width: KSpace.s3),
+                                Expanded(
+                                  child: Text(
+                                    sub.exerciseName,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: KType.body.copyWith(color: k.ink),
+                                  ),
+                                ),
+                                KIconButton(
+                                  icon: KIcons.x,
+                                  label:
+                                      'Remove substitute ${sub.exerciseName}',
+                                  small: true,
+                                  semanticsId:
+                                      'routine-sub-remove-${e.exerciseId}-${sub.exerciseId}',
+                                  onPressed: () => onRemoveSubstitute(sub),
+                                ),
+                              ],
+                            ),
+                          ),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: Transform.translate(
+                            offset: const Offset(-KSpace.s3, 0),
+                            child: KButton.ghost(
+                              'Add substitute',
+                              icon: KIcons.plus,
+                              small: true,
+                              semanticsId: 'routine-sub-add-${e.exerciseId}',
+                              onPressed: onAddSubstitute,
+                            ),
                           ),
                         ),
                         Align(

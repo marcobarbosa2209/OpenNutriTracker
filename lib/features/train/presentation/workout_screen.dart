@@ -9,6 +9,7 @@ import 'package:opennutritracker/features/train/data/train_repository.dart';
 import 'package:opennutritracker/features/train/domain/train_entities.dart';
 import 'package:opennutritracker/features/train/domain/workout_math.dart';
 import 'package:opennutritracker/features/train/presentation/bloc/active_workout_cubit.dart';
+import 'package:opennutritracker/features/train/presentation/exercise_reorder.dart';
 import 'package:opennutritracker/features/train/presentation/train_routes.dart';
 import 'package:opennutritracker/features/train/presentation/workout_format.dart';
 import 'package:opennutritracker/features/train/presentation/workout_still.dart';
@@ -145,29 +146,20 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     await showKSheet<void>(
       context: context,
       title: e.exerciseName,
+      subtitle: w.exercises.length > 1
+          ? 'To reorder, hold an exercise and drag it.'
+          : null,
       builder: (ctx) => KList(
         children: [
           KRow(
-            lead: const KLeadIcon(KIcons.arrowUp),
-            title: 'Move up',
-            semanticsId: 'exercise-move-up',
-            onTap: index == 0
-                ? null
-                : () {
-                    Navigator.of(ctx).pop();
-                    _cubit.moveExercise(index, index - 1);
-                  },
-          ),
-          KRow(
-            lead: const KLeadIcon(KIcons.arrowDown),
-            title: 'Move down',
-            semanticsId: 'exercise-move-down',
-            onTap: index >= w.exercises.length - 1
-                ? null
-                : () {
-                    Navigator.of(ctx).pop();
-                    _cubit.moveExercise(index, index + 1);
-                  },
+            lead: const KLeadIcon(KIcons.arrowsLeftRight),
+            title: 'Swap exercise',
+            chevron: true,
+            semanticsId: 'exercise-swap',
+            onTap: () {
+              Navigator.of(ctx).pop();
+              _swap(e);
+            },
           ),
           KRow(
             lead: const KLeadIcon(KIcons.trash),
@@ -182,6 +174,80 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
         ],
       ),
     );
+  }
+
+  /// Machine taken: pick the planned exercise, one of its substitutes, or
+  /// any other exercise.
+  Future<void> _swap(WorkoutExercise e) async {
+    final planned = _cubit.plannedFor(e);
+    final options = [
+      for (final o in planned?.options ?? const <ExerciseRef>[])
+        if (o.exerciseId != e.exerciseId) o,
+    ];
+    final done = e.sets.where((s) => s.done).length;
+    final picked = await showKSheet<Object>(
+      context: context,
+      title: 'Swap ${e.exerciseName}',
+      subtitle: done == 0
+          ? 'Its sets move to the exercise you pick.'
+          : 'The $done ${done == 1 ? 'set' : 'sets'} you did stay. The '
+                'rest move to the exercise you pick.',
+      builder: (ctx) => KList(
+        children: [
+          for (final o in options)
+            KRow(
+              lead: WorkoutStill(o.exerciseId),
+              title: o.exerciseName,
+              sub: o.exerciseId == planned?.exerciseId
+                  ? 'Planned'
+                  : 'Substitute',
+              semanticsId: 'swap-to-${o.exerciseId}',
+              onTap: () => Navigator.of(ctx).pop(o),
+            ),
+          KRow(
+            lead: const KLeadIcon(KIcons.magnifyingGlass),
+            title: 'Another exercise',
+            chevron: true,
+            semanticsId: 'swap-to-other',
+            onTap: () => Navigator.of(ctx).pop(true),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || picked == null) return;
+    ExerciseRef? to;
+    if (picked is ExerciseRef) {
+      to = picked;
+    } else {
+      final ex = await TrainRoutes.exercises(context, pick: true);
+      if (ex == null || !mounted) return;
+      to = ExerciseRef(exerciseId: ex.id, exerciseName: ex.displayName);
+    }
+    HapticFeedback.selectionClick();
+    final before = await _cubit.swapExercise(e.id, to);
+    if (before == null || !mounted) return;
+    showKToast(
+      context,
+      'Swapped to ${to.exerciseName}',
+      actionLabel: 'Undo',
+      onAction: () => _cubit.restore(before),
+    );
+  }
+
+  List<ReorderEntry> _reorderEntries(Workout w) => [
+    for (final e in w.exercises)
+      ReorderEntry(
+        exerciseId: e.exerciseId,
+        title: e.exerciseName,
+        detail: _setsDetail(e),
+      ),
+  ];
+
+  static String _setsDetail(WorkoutExercise e) {
+    final n = e.workingSlots.length;
+    final done = e.sets.where((s) => s.done && !s.isWarmup).length;
+    final sets = '$n ${n == 1 ? 'set' : 'sets'}';
+    return done == 0 ? sets : '$done of $sets done';
   }
 
   Future<void> _removeExercise(WorkoutExercise e, int index) async {
@@ -335,6 +401,21 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                           w.exercises[i].exerciseId,
                         ),
                         onOptions: () => _options(w, w.exercises[i], i),
+                        index: i,
+                        reorderEntries: _reorderEntries(w),
+                        onReorder: (from, to) {
+                          if (from == to) return;
+                          _cubit.moveExercise(from, to);
+                        },
+                        onSwap:
+                            _cubit.plannedFor(w.exercises[i]) == null ||
+                                _cubit
+                                        .plannedFor(w.exercises[i])!
+                                        .options
+                                        .length <
+                                    2
+                            ? null
+                            : () => _swap(w.exercises[i]),
                         lastTime: (s) => _lastTime(w, w.exercises[i], s),
                         onToggle: (s) => _toggle(w, w.exercises[i], s),
                         onRemoveSet: (s) => _removeSet(w.exercises[i], s),
@@ -493,6 +574,12 @@ class _ExerciseBlock extends StatelessWidget {
   final WorkoutExercise exercise;
   final VoidCallback onOpen;
   final VoidCallback onOptions;
+  final int index;
+  final List<ReorderEntry> reorderEntries;
+  final void Function(int from, int to) onReorder;
+
+  /// Null when the exercise has no substitutes (Swap is still in options).
+  final VoidCallback? onSwap;
   final SetFigure? Function(WorkoutSet) lastTime;
   final void Function(WorkoutSet) onToggle;
   final void Function(WorkoutSet) onRemoveSet;
@@ -506,6 +593,10 @@ class _ExerciseBlock extends StatelessWidget {
     required this.exercise,
     required this.onOpen,
     required this.onOptions,
+    required this.index,
+    required this.reorderEntries,
+    required this.onReorder,
+    required this.onSwap,
     required this.lastTime,
     required this.onToggle,
     required this.onRemoveSet,
@@ -575,49 +666,76 @@ class _ExerciseBlock extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Semantics(
-                button: true,
-                identifier: 'exercise-open-${e.id}',
-                label: '${e.exerciseName}: history and how to do it',
-                excludeSemantics: true,
-                child: KPressable(
-                  onTap: onOpen,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: KSize.tapMin),
-                    child: Row(
-                      children: [
-                        WorkoutStill(e.exerciseId),
-                        const SizedBox(width: KSpace.s3),
-                        Flexible(
-                          child: Text(
-                            e.exerciseName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: KType.headline.copyWith(color: k.ink),
+        ExerciseReorderHold(
+          index: index,
+          entries: reorderEntries,
+          onReorder: onReorder,
+          child: Row(
+            children: [
+              if (reorderEntries.length > 1)
+                Semantics(
+                  label: 'Hold to reorder',
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: KSpace.s2),
+                    child: Icon(
+                      KIcons.dotsSixVertical,
+                      size: 20,
+                      color: k.ink3,
+                    ),
+                  ),
+                ),
+              Expanded(
+                child: Semantics(
+                  button: true,
+                  identifier: 'exercise-open-${e.id}',
+                  label: '${e.exerciseName}: history and how to do it',
+                  excludeSemantics: true,
+                  child: KPressable(
+                    onTap: onOpen,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minHeight: KSize.tapMin,
+                      ),
+                      child: Row(
+                        children: [
+                          WorkoutStill(e.exerciseId),
+                          const SizedBox(width: KSpace.s3),
+                          Flexible(
+                            child: Text(
+                              e.exerciseName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: KType.headline.copyWith(color: k.ink),
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: KSpace.s3),
-                        Icon(KIcons.caretRight, size: 16, color: k.ink),
-                      ],
+                          const SizedBox(width: KSpace.s3),
+                          Icon(KIcons.caretRight, size: 16, color: k.ink),
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-            Transform.translate(
-              offset: const Offset(KSpace.s2, 0),
-              child: KIconButton(
-                icon: KIcons.dotsThree,
-                label: '${e.exerciseName} options',
-                small: true,
-                semanticsId: 'exercise-options-${e.id}',
-                onPressed: onOptions,
+              if (onSwap != null)
+                KIconButton(
+                  icon: KIcons.arrowsLeftRight,
+                  label: 'Swap ${e.exerciseName}',
+                  small: true,
+                  semanticsId: 'exercise-swap-${e.id}',
+                  onPressed: onSwap,
+                ),
+              Transform.translate(
+                offset: const Offset(KSpace.s2, 0),
+                child: KIconButton(
+                  icon: KIcons.dotsThree,
+                  label: '${e.exerciseName} options',
+                  small: true,
+                  semanticsId: 'exercise-options-${e.id}',
+                  onPressed: onOptions,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         Container(
           margin: const EdgeInsets.only(top: KSpace.s2, bottom: KSpace.s2),

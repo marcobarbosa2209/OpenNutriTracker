@@ -17,11 +17,20 @@ class RoutineExerciseDBO {
   @HiveField(3)
   int warmupSets;
 
+  /// Substitutes (ids and names in step). Null on records written before
+  /// substitutes existed.
+  @HiveField(4)
+  List<String>? substituteIds;
+  @HiveField(5)
+  List<String>? substituteNames;
+
   RoutineExerciseDBO({
     required this.exerciseId,
     required this.exerciseName,
     required this.sets,
     required this.warmupSets,
+    this.substituteIds,
+    this.substituteNames,
   });
 }
 
