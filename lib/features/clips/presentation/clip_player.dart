@@ -35,7 +35,11 @@ class _ClipPlayerScreenState extends State<ClipPlayerScreen> {
     if (clip == null) return setState(() => _failed = true);
     final f = await _service.file(clip);
     if (!await f.exists()) return _fail();
-    final v = VideoPlayerController.file(File(f.path));
+    final v = VideoPlayerController.file(
+      File(f.path),
+      // Silent clips: never stop his music (mix with other audio).
+      videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
+    );
     try {
       await v.initialize();
       await v.setVolume(0);

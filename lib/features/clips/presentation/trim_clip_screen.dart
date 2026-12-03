@@ -46,7 +46,11 @@ class _TrimClipScreenState extends State<TrimClipScreen> {
       final config = await locator<GetConfigUsecase>().getConfig();
       _quality = config.clipQuality;
     } catch (_) {}
-    final v = VideoPlayerController.file(File(widget.path));
+    final v = VideoPlayerController.file(
+      File(widget.path),
+      // Silent clips: never stop his music (mix with other audio).
+      videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
+    );
     try {
       await v.initialize();
       await v.setVolume(0);
@@ -75,10 +79,13 @@ class _TrimClipScreenState extends State<TrimClipScreen> {
     _video?.seekTo(Duration(milliseconds: r.startMs));
   }
 
+  /// True while a handle is held: playback pauses on the frame under it.
+  bool _dragging = false;
+
   /// Loops the kept range.
   void _loop() {
     final v = _video;
-    if (v == null || !v.value.isInitialized || _saving) return;
+    if (v == null || !v.value.isInitialized || _saving || _dragging) return;
     final pos = v.value.position.inMilliseconds;
     if (pos >= _range.endMs || (!v.value.isPlaying && pos >= _total - 50)) {
       v.seekTo(Duration(milliseconds: _range.startMs));
@@ -94,6 +101,23 @@ class _TrimClipScreenState extends State<TrimClipScreen> {
       File(widget.path).delete().catchError((_) => File(widget.path));
     }
     super.dispose();
+  }
+
+  /// Holding a handle pauses the loop so the frame under the handle stays
+  /// on screen (the start frame for the left, the end frame for the right).
+  void _dragStart() {
+    _dragging = true;
+    _video?.pause();
+  }
+
+  /// Letting go plays the kept range again from its start.
+  void _dragEnd() {
+    if (!_dragging) return;
+    _dragging = false;
+    final v = _video;
+    if (v == null || _saving) return;
+    v.seekTo(Duration(milliseconds: _range.startMs));
+    v.play();
   }
 
   void _drag(bool start, double dx, double width) {
@@ -116,7 +140,15 @@ class _TrimClipScreenState extends State<TrimClipScreen> {
       _range = next;
       _touched = true;
     });
-    _video?.seekTo(Duration(milliseconds: start ? next.startMs : next.endMs));
+    // The end handle shows the last kept frame (a hair before the end, so
+    // the seek lands on a frame inside the clip).
+    _video?.seekTo(
+      Duration(
+        milliseconds: start
+            ? next.startMs
+            : (next.endMs - 30).clamp(next.startMs, _total),
+      ),
+    );
   }
 
   Future<void> _save() async {
@@ -198,6 +230,8 @@ class _TrimClipScreenState extends State<TrimClipScreen> {
             range: _range,
             enabled: ready && !_saving,
             onDrag: _drag,
+            onDragStart: _dragStart,
+            onDragEnd: _dragEnd,
           ),
           if (_proposed)
             const KBanner(
@@ -277,12 +311,16 @@ class _TrimBar extends StatelessWidget {
   final TrimRange range;
   final bool enabled;
   final void Function(bool start, double dx, double width) onDrag;
+  final VoidCallback onDragStart;
+  final VoidCallback onDragEnd;
 
   const _TrimBar({
     required this.total,
     required this.range,
     required this.enabled,
     required this.onDrag,
+    required this.onDragStart,
+    required this.onDragEnd,
   });
 
   static const double _h = 56;
@@ -307,9 +345,12 @@ class _TrimBar extends StatelessWidget {
               label: start ? 'Trim start' : 'Trim end',
               child: GestureDetector(
                 behavior: HitTestBehavior.translucent,
+                onHorizontalDragStart: enabled ? (_) => onDragStart() : null,
                 onHorizontalDragUpdate: enabled
                     ? (d) => onDrag(start, d.delta.dx, w)
                     : null,
+                onHorizontalDragEnd: enabled ? (_) => onDragEnd() : null,
+                onHorizontalDragCancel: enabled ? onDragEnd : null,
                 child: Center(
                   child: Container(
                     width: 6,
